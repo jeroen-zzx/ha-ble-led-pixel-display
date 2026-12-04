@@ -604,6 +604,13 @@ out is easy and undoing it needs physical access to the power supply.
 
 ### Added
 
+- **Resync for groups.** A group remembers what it shows; its new Resync
+  button sends that to all panels again at the same moment, for when they
+  have drifted apart.
+- **Choosing the part of a photo.** The pixel editor and the carousel's
+  Photo screen show the photo with a frame in the panel's shape that can be
+  dragged and zoomed. `send_photo` and the pixel-art endpoint take a new
+  `zoom` option next to `focus_x` / `focus_y`.
 - **A wake light for a child's room.** On the chosen days the display turns
   on red, turns green when it is time to get up, and goes off (and is
   switched off) afterwards. A colour can be set by hand and holds until the
@@ -681,6 +688,17 @@ out is easy and undoing it needs physical access to the power supply.
   several panels. `send_image_file` now reads the file and hands the bytes to
   the same code path, so both share the preview recording, the "newer content
   wins" check and the slot-save guard.
+### Fixed
+
+- **The carousel and the wake light never started.** Their start-up
+  functions ran in a worker thread, where Home Assistant refuses to start
+  tasks and timers, so screens were not shown and the wake light only
+  switched the power on. They now run on the event loop.
+- **Pressing Red or Green on the wake light** shows the colour again and
+  switches the display on, also when that colour was already active.
+- **The screen dialog on the LED Panels page is no longer see-through** with
+  themes that make cards transparent.
+
 
 ## [2.5.2] - 2026-11-29
 

@@ -42,6 +42,7 @@ ENTITY_KEYS: dict[str, tuple[str, str]] = {
     "carousel_screen": ("carousel_screen", "sensor"),
     "carousel_next": ("carousel_next", "button"),
     "orientation": ("orientation_select", "select"),
+    "resync": ("resync", "button"),
 }
 
 

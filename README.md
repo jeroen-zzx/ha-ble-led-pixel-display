@@ -486,6 +486,11 @@ but each panel starts its half when it has received it; the panels share no
 clock, so the halves can run a fraction of a second apart. Rainbow modes are
 drawn by the firmware and are not available across panels.
 
+When the panels have drifted apart (or one missed a message), press the
+group's **Resync** button (`button.<group>_resync`, also on the LED Panels
+page): the group sends what it shows now to all its panels again, at the
+same moment, so they start together.
+
 All members must be set up, and their sizes must fit together: equally tall
 side by side, equally wide when stacked, all the same in a grid. A member that is out of range
 fails only its own slice (or, mirrored, its own copy); the others still update.
@@ -498,7 +503,8 @@ instead of shrinking it into a smear:
 1. It crops to the panel's shape around the **busiest part** of the photo
    (edges in any colour; flat sky or lawn does not count) — or the middle
    (`crop: center`), or keeps everything with black bars (`crop: fit`).
-   `focus_x` / `focus_y` (0–1) pick the centre by hand.
+   `focus_x` / `focus_y` (0–1) pick the centre by hand, and `zoom` (1–8)
+   takes a smaller part around it: 2 is half as wide and high.
 2. It raises contrast and saturation, shrinks by averaging, and reduces the
    result to a few clear colours: picked from the photo (`palette: adaptive`,
    `colors` 2–64), sixteen bright LED colours (`vivid`) or `grayscale`.
@@ -537,8 +543,9 @@ A card opens that display's own page:
 - **Preview and control**: power, brightness, text for the Display, and the
   pixel editor.
 - **Layout** (groups): mirror, side by side, stacked or 2×2, and which panel
-  goes where. Saving reloads the group. **Rotation** (panels): 0°, 90°, 180°
-  or 270°.
+  goes where. Saving reloads the group. **Resync** sends what the group shows
+  to all its panels again when they run out of step. **Rotation** (panels):
+  0°, 90°, 180° or 270°.
 - **Carousel**: the screens, with an icon and what each shows. *Add screen*
   asks what the screen should show and gives a form for it, with entity
   pickers instead of YAML:
@@ -550,7 +557,8 @@ A card opens that display's own page:
   | Weather | a weather icon for the condition and the temperature |
   | Calendar | the next appointment, scrolling; skipped when there is none |
   | Clock | the time, optionally with the date |
-  | Text, Drawing, Photo | your own text (templates allowed), a saved drawing, a photo as pixel art |
+  | Text, Drawing | your own text (templates allowed), a saved drawing |
+  | Photo | a photo as pixel art; drag the frame on it to choose the part |
   | Advanced | any carousel action with JSON data |
 
   Every screen except Advanced can be shown **only when** an entity is above
@@ -614,7 +622,10 @@ title: Draw
   any colour, undo and clear. Works with a mouse, a pen or a finger.
 - **Start from a photo**: choose a picture on your phone or computer. The
   browser shrinks it, the integration converts it with the same code as
-  `send_photo`, and the result lands in the grid to touch up. Crop, palette
+  `send_photo`, and the result lands in the grid to touch up. The photo
+  appears with a frame in the panel's shape: drag the frame to the part you
+  want, zoom in with the slider, or press *Centre*. *Smart* lets the
+  integration choose, *Whole photo* keeps everything with black bars. Palette
   and number of colours can be changed and the photo is converted again.
 - **Send to panel** calls `send_image_data` on the Display entity.
 - **Save** (administrators) stores the drawing under a name as

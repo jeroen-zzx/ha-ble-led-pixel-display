@@ -27,7 +27,8 @@ const EDITOR_TEXTS = {
     pen: "Pen", eraser: "Eraser", fill: "Fill", picker: "Pick colour",
     undo: "Undo", clear: "Clear", send: "Send to panel", sent: "Sent",
     photo: "Start from a photo", converting: "Converting…",
-    crop: "Crop", smart: "Smart", center: "Centre", fit: "Whole photo",
+    crop: "Crop", smart: "Smart", center: "Centre", fit: "Whole photo", manual: "Choose the part",
+    recenter: "Centre", zoom: "Zoom", frame_hint: "Drag the frame to the part you want.",
     colors: "Colours", palette: "Palette", adaptive: "From the photo",
     vivid: "Vivid", grayscale: "Greys",
     save: "Save", name: "Name", saved: "Saved drawings", none: "No saved drawings yet",
@@ -41,7 +42,8 @@ const EDITOR_TEXTS = {
     pen: "Pen", eraser: "Gum", fill: "Vullen", picker: "Kleur kiezen",
     undo: "Ongedaan maken", clear: "Wissen", send: "Naar paneel sturen", sent: "Verstuurd",
     photo: "Begin met een foto", converting: "Omzetten…",
-    crop: "Uitsnede", smart: "Slim", center: "Midden", fit: "Hele foto",
+    crop: "Uitsnede", smart: "Slim", center: "Midden", fit: "Hele foto", manual: "Zelf kiezen",
+    recenter: "Centreren", zoom: "Inzoomen", frame_hint: "Sleep het kader naar het deel dat je wilt.",
     colors: "Kleuren", palette: "Palet", adaptive: "Uit de foto",
     vivid: "Fel", grayscale: "Grijstinten",
     save: "Opslaan", name: "Naam", saved: "Opgeslagen tekeningen", none: "Nog geen opgeslagen tekeningen",
@@ -55,7 +57,8 @@ const EDITOR_TEXTS = {
     pen: "Stift", eraser: "Radierer", fill: "Füllen", picker: "Farbe aufnehmen",
     undo: "Rückgängig", clear: "Leeren", send: "An Panel senden", sent: "Gesendet",
     photo: "Mit einem Foto beginnen", converting: "Wird umgewandelt…",
-    crop: "Ausschnitt", smart: "Automatisch", center: "Mitte", fit: "Ganzes Foto",
+    crop: "Ausschnitt", smart: "Automatisch", center: "Mitte", fit: "Ganzes Foto", manual: "Selbst wählen",
+    recenter: "Zentrieren", zoom: "Zoom", frame_hint: "Ziehe den Rahmen auf den gewünschten Teil.",
     colors: "Farben", palette: "Palette", adaptive: "Aus dem Foto",
     vivid: "Kräftig", grayscale: "Graustufen",
     save: "Speichern", name: "Name", saved: "Gespeicherte Zeichnungen", none: "Noch keine Zeichnungen gespeichert",
@@ -184,6 +187,169 @@ async function shrinkPhoto(dataUrl, maxSide = 1024) {
   return canvas.toDataURL("image/jpeg", 0.9).split(",")[1];
 }
 
+// --- choosing the part of a photo --------------------------------------------
+
+/**
+ * Where the integration cuts a photo (pixelart._crop_to_shape with a focus):
+ * the largest window of the panel's shape, divided by the zoom, centred on
+ * the focus and kept inside the photo. Pure; in photo pixels.
+ */
+function frameRect(imgW, imgH, ratio, frame = {}) {
+  let w = imgW;
+  let h = imgH;
+  if (imgW / imgH > ratio) w = imgH * ratio; else h = imgW / ratio;
+  const zoom = Math.max(1, Number(frame.zoom) || 1);
+  w /= zoom;
+  h /= zoom;
+  const fx = frame.focus_x ?? 0.5;
+  const fy = frame.focus_y ?? 0.5;
+  return {
+    left: Math.max(0, Math.min(imgW - w, fx * imgW - w / 2)),
+    top: Math.max(0, Math.min(imgH - h, fy * imgH - h / 2)),
+    width: w,
+    height: h,
+  };
+}
+
+/** The focus that puts a window of this size at (left, top). Pure. */
+function frameFocus(imgW, imgH, rect) {
+  return {
+    focus_x: Math.round(((rect.left + rect.width / 2) / imgW) * 1000) / 1000,
+    focus_y: Math.round(((rect.top + rect.height / 2) / imgH) * 1000) / 1000,
+  };
+}
+
+/**
+ * <ble-led-pixel-photo-frame>: a photo with a frame in the panel's shape on
+ * it. Drag the frame (or tap where it should go), zoom in, or centre it.
+ * Properties: src, ratio (width / height), value {focus_x, focus_y, zoom},
+ * hass (for the language). Fires "frame-changed" with the new value.
+ */
+class BleLedPixelPhotoFrame extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._value = { focus_x: 0.5, focus_y: 0.5, zoom: 1 };
+    this._ratio = 4;
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (!this._built) this._build();
+    this.shadowRoot.querySelectorAll("[data-t]").forEach((el) => { el.textContent = et(hass, el.dataset.t); });
+  }
+  set ratio(r) { this._ratio = r > 0 ? r : 4; this._draw(); }
+  set value(v) { this._value = { focus_x: 0.5, focus_y: 0.5, zoom: 1, ...(v || {}) }; this._draw(); }
+  get value() { return { ...this._value }; }
+  set src(src) {
+    if (!this._built) this._build();
+    this._img.src = src || "";
+    this.shadowRoot.querySelector(".wrap").hidden = !src;
+  }
+
+  connectedCallback() { if (!this._built) this._build(); }
+
+  _build() {
+    this._built = true;
+    const h = this._hass;
+    this.shadowRoot.innerHTML = `
+      <style>
+        :host { display: block; }
+        .wrap { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+        .stage { position: relative; align-self: center; overflow: hidden; border-radius: 8px;
+          touch-action: none; user-select: none; cursor: crosshair; max-width: 100%; }
+        img { display: block; max-width: 100%; max-height: 260px; pointer-events: none; }
+        .win { position: absolute; border: 2px solid #fff; border-radius: 2px; cursor: move;
+          box-shadow: 0 0 0 9999px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.6) inset; }
+        .ctl { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--secondary-text-color); }
+        .ctl input { flex: 1; accent-color: var(--primary-color); }
+        button { font: inherit; font-size: 13px; padding: 6px 10px; border-radius: 8px; cursor: pointer;
+          border: 1px solid var(--divider-color, #555); background: none; color: var(--primary-text-color); }
+        .hint { font-size: 12px; color: var(--secondary-text-color); }
+      </style>
+      <div class="wrap" hidden>
+        <div class="hint" data-t="frame_hint">${et(h, "frame_hint")}</div>
+        <div class="stage"><img alt=""><div class="win"></div></div>
+        <div class="ctl"><span data-t="zoom">${et(h, "zoom")}</span>
+          <input type="range" min="1" max="4" step="0.1" value="1">
+          <button type="button" data-t="recenter">${et(h, "recenter")}</button></div>
+      </div>`;
+    this._img = this.shadowRoot.querySelector("img");
+    this._win = this.shadowRoot.querySelector(".win");
+    this._zoom = this.shadowRoot.querySelector("input");
+    this._img.addEventListener("load", () => this._draw());
+    this._zoom.addEventListener("input", () => { this._value.zoom = Number(this._zoom.value); this._draw(); });
+    this._zoom.addEventListener("change", () => this._changed());
+    this.shadowRoot.querySelector("button").addEventListener("click", () => {
+      this._value = { ...this._value, focus_x: 0.5, focus_y: 0.5 };
+      this._draw();
+      this._changed();
+    });
+    const stage = this.shadowRoot.querySelector(".stage");
+    let drag = null;
+    stage.addEventListener("pointerdown", (ev) => {
+      const nat = this._natural();
+      if (!nat) return;
+      const scale = this._img.clientWidth / nat.w;
+      let rect = frameRect(nat.w, nat.h, this._ratio, this._value);
+      if (ev.target !== this._win) {
+        // Tapped beside the frame: move it there first.
+        const box = stage.getBoundingClientRect();
+        rect = { ...rect, left: (ev.clientX - box.left) / scale - rect.width / 2, top: (ev.clientY - box.top) / scale - rect.height / 2 };
+        this._moveTo(rect, nat);
+        rect = frameRect(nat.w, nat.h, this._ratio, this._value);
+      }
+      drag = { x: ev.clientX, y: ev.clientY, rect, scale, nat };
+      stage.setPointerCapture(ev.pointerId);
+    });
+    stage.addEventListener("pointermove", (ev) => {
+      if (!drag) return;
+      this._moveTo({
+        ...drag.rect,
+        left: drag.rect.left + (ev.clientX - drag.x) / drag.scale,
+        top: drag.rect.top + (ev.clientY - drag.y) / drag.scale,
+      }, drag.nat);
+    });
+    const end = () => { if (drag) { drag = null; this._changed(); } };
+    stage.addEventListener("pointerup", end);
+    stage.addEventListener("pointercancel", end);
+  }
+
+  _natural() {
+    const w = this._img && this._img.naturalWidth;
+    const h = this._img && this._img.naturalHeight;
+    return w && h ? { w, h } : null;
+  }
+
+  _moveTo(rect, nat) {
+    const left = Math.max(0, Math.min(nat.w - rect.width, rect.left));
+    const top = Math.max(0, Math.min(nat.h - rect.height, rect.top));
+    this._value = { ...this._value, ...frameFocus(nat.w, nat.h, { ...rect, left, top }) };
+    this._draw();
+  }
+
+  _draw() {
+    if (!this._built) return;
+    this._zoom.value = this._value.zoom;
+    const nat = this._natural();
+    if (!nat || !this._img.clientWidth) return;
+    const scale = this._img.clientWidth / nat.w;
+    const r = frameRect(nat.w, nat.h, this._ratio, this._value);
+    Object.assign(this._win.style, {
+      left: `${r.left * scale}px`, top: `${r.top * scale}px`,
+      width: `${r.width * scale}px`, height: `${r.height * scale}px`,
+    });
+  }
+
+  _changed() {
+    this.dispatchEvent(new CustomEvent("frame-changed", { detail: { value: this.value }, bubbles: true, composed: true }));
+  }
+}
+
+if (!customElements.get("ble-led-pixel-photo-frame")) {
+  customElements.define("ble-led-pixel-photo-frame", BleLedPixelPhotoFrame);
+}
+
 class BleLedPixelEditorCard extends HTMLElement {
   constructor() {
     super();
@@ -192,7 +358,9 @@ class BleLedPixelEditorCard extends HTMLElement {
     this._history = [];
     this._grid = null;
     this._drawings = null;
-    this._photoOptions = { crop: "smart", colors: 16, palette: "adaptive" };
+    this._photoOptions = { crop: "manual", colors: 16, palette: "adaptive" };
+    this._photoData = null;
+    this._frame = { focus_x: 0.5, focus_y: 0.5, zoom: 1 };
   }
 
   setConfig(config) {
@@ -313,7 +481,7 @@ class BleLedPixelEditorCard extends HTMLElement {
           <div class="row">
             <label>${et(h, "crop")}
               <select data-opt="crop">
-                ${["smart", "center", "fit"].map((v) => `<option value="${v}" ${this._photoOptions.crop === v ? "selected" : ""}>${et(h, v)}</option>`).join("")}
+                ${["manual", "smart", "fit"].map((v) => `<option value="${v}" ${this._photoOptions.crop === v ? "selected" : ""}>${et(h, v)}</option>`).join("")}
               </select></label>
             <label>${et(h, "palette")}
               <select data-opt="palette">
@@ -322,6 +490,7 @@ class BleLedPixelEditorCard extends HTMLElement {
             <label>${et(h, "colors")}
               <input type="number" data-opt="colors" min="2" max="64" value="${this._photoOptions.colors}" style="width:4em"></label>
           </div>
+          <ble-led-pixel-photo-frame></ble-led-pixel-photo-frame>
         </details>
         <details class="saved" open>
           <summary>${et(h, "saved")}</summary>
@@ -358,9 +527,20 @@ class BleLedPixelEditorCard extends HTMLElement {
     root.querySelectorAll("[data-opt]").forEach((el) =>
       el.addEventListener("change", () => {
         this._photoOptions[el.dataset.opt] = el.type === "number" ? parseInt(el.value, 10) || 16 : el.value;
-        const file = root.querySelector("input[type=file]");
-        if (file.files && file.files[0]) this._photo(file);
+        this._showFrame();
+        if (this._photoData) this._convert();
       }));
+    const frame = root.querySelector("ble-led-pixel-photo-frame");
+    frame.hass = this._hass;
+    frame.addEventListener("frame-changed", (ev) => {
+      this._frame = ev.detail.value;
+      if (this._photoOptions.crop !== "manual") {
+        // Moving the frame means: this part, not the automatic choice.
+        this._photoOptions.crop = "manual";
+        root.querySelector('[data-opt="crop"]').value = "manual";
+      }
+      if (this._photoData) this._convert();
+    });
 
     const canvas = this._canvas;
     let drawing = false;
@@ -492,12 +672,35 @@ class BleLedPixelEditorCard extends HTMLElement {
   async _photo(input) {
     const file = input.files && input.files[0];
     if (!file) return;
-    this._status(et(this._hass, "converting"));
     try {
-      const data = await shrinkPhoto(await readFile(file));
-      const result = await this._hass.callApi("POST", "ble_led_pixel/pixelart", {
-        data, width: this._grid.width, height: this._grid.height, ...this._photoOptions,
-      });
+      this._photoData = await shrinkPhoto(await readFile(file));
+    } catch (err) {
+      this._status(`${et(this._hass, "failed")}: ${err.message || err}`);
+      return;
+    }
+    this._frame = { focus_x: 0.5, focus_y: 0.5, zoom: 1 };
+    this._showFrame();
+    await this._convert();
+  }
+
+  /** The frame on the photo, only while choosing the part by hand. */
+  _showFrame() {
+    const frame = this.shadowRoot.querySelector("ble-led-pixel-photo-frame");
+    if (!frame) return;
+    frame.hass = this._hass;
+    frame.ratio = this._grid.width / this._grid.height;
+    frame.value = this._frame;
+    frame.src = this._photoData && this._photoOptions.crop !== "fit" ? `data:image/jpeg;base64,${this._photoData}` : "";
+  }
+
+  async _convert() {
+    this._status(et(this._hass, "converting"));
+    const { crop, ...rest } = this._photoOptions;
+    const body = { data: this._photoData, width: this._grid.width, height: this._grid.height, ...rest };
+    if (crop === "manual") Object.assign(body, { crop: "center" }, this._frame);
+    else body.crop = crop;
+    try {
+      const result = await this._hass.callApi("POST", "ble_led_pixel/pixelart", body);
       await this._loadPicture(result.data);
       this._status("");
     } catch (err) {
@@ -618,4 +821,4 @@ if (!customElements.get(EDITOR_CARD_TYPE)) {
   });
 }
 
-globalThis.__bleLedPixelEditorCard = { PixelGrid, hexToRgb, rgbToHex, EDITOR_VERSION };
+globalThis.__bleLedPixelEditorCard = { PixelGrid, hexToRgb, rgbToHex, frameRect, frameFocus, EDITOR_VERSION };

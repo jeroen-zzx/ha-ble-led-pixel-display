@@ -79,6 +79,28 @@ def test_focus_picks_the_part_of_the_photo():
     assert bottom.getpixel((32, 8))[2] > bottom.getpixel((32, 8))[0]
 
 
+
+def test_zoom_takes_a_smaller_part_around_the_focus():
+    # 400x100 (same shape as 64x16): green with a red square right of centre.
+    wide = Image.new("RGB", (400, 100), (30, 200, 30))
+    ImageDraw.Draw(wide).rectangle([280, 30, 320, 70], fill=(220, 30, 30))
+    out = io.BytesIO()
+    wide.save(out, format="PNG")
+    whole = pixelart.photo_to_pixel_art_image(out.getvalue(), 64, 16, PixelArtOptions(crop="center"))
+    close = pixelart.photo_to_pixel_art_image(
+        out.getvalue(), 64, 16, PixelArtOptions(crop="center", focus_x=0.75, focus_y=0.5, zoom=4))
+    red = lambda img: sum(1 for p in img.getdata() if p[0] > 150 and p[1] < 100)
+    assert red(close) > 3 * red(whole)
+    assert red(close) > 0.4 * 64 * 16
+
+
+def test_the_card_may_ask_for_zoom():
+    from custom_components.ble_led_pixel.http_api import options_from_request
+
+    assert options_from_request({"zoom": "2.5"}).zoom == 2.5
+    assert options_from_request({"zoom": 50}).zoom == 8.0
+    assert options_from_request({}).zoom == 1.0
+
 def test_dark_pixels_are_switched_off():
     dim = Image.new("RGB", (64, 16), (10, 10, 10))
     ImageDraw.Draw(dim).rectangle([20, 4, 40, 12], fill=(250, 250, 250))

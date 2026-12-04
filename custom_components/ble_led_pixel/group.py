@@ -74,6 +74,27 @@ class PanelGroup:
         # Told when a member reports its size, so the group's size follows.
         self._size_listeners: list[Callable[[], None]] = []
         self._member_watches: dict[str, tuple[Any, Callable[[], None]]] = {}
+        # Sends the last thing shown on the group again (see async_resync).
+        self._last_shown: Callable[[], Awaitable[Any]] | None = None
+
+    # --- resync ------------------------------------------------------------
+
+    def remember(self, replay: Callable[[], Awaitable[Any]]) -> None:
+        """Keep how to send what the group shows now, for async_resync."""
+        self._last_shown = replay
+
+    async def async_resync(self) -> None:
+        """Send the last text, picture or action to every member again.
+
+        The members run their own animations and scrolling, so after a while
+        (or after one missed a message) they drift apart. Sending the same
+        thing to all of them at once starts them together again.
+        """
+        if self._last_shown is None:
+            raise HomeAssistantError(
+                f"Nothing has been shown on group '{self.name}' since it was set up."
+            )
+        await self._last_shown()
 
     # --- members -----------------------------------------------------------
 

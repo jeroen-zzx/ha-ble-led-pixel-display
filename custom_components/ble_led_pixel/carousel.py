@@ -494,7 +494,10 @@ async def async_setup_carousel(hass: HomeAssistant, entry: Any, address: str) ->
     await carousel.async_load()
     hass.data.setdefault(CAROUSELS_KEY, {})[entry.entry_id] = carousel
 
-    def _start(_hass: HomeAssistant) -> None:
+    # A coroutine function, so Home Assistant runs it on the event loop. A
+    # plain function without @callback would run in a worker thread, where
+    # starting the loop is refused -- and the carousel would never run.
+    async def _start(_hass: HomeAssistant) -> None:
         carousel.start()
 
     entry.async_on_unload(async_at_started(hass, _start))

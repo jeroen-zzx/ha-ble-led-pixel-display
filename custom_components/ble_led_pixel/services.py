@@ -458,6 +458,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             vol.Optional("black_point", default=24): vol.All(vol.Coerce(int), vol.Range(min=0, max=128)),
             vol.Optional("focus_x"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1)),
             vol.Optional("focus_y"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1)),
+            vol.Optional("zoom", default=1.0): vol.All(vol.Coerce(float), vol.Range(min=1, max=8)),
             vol.Optional("save_slot", default=0): vol.All(
                 vol.Coerce(int), vol.Range(min=0, max=10)
             ),

@@ -179,12 +179,14 @@ class WakeLight:
             else:
                 self.override = mode
                 self.override_until = next_change(self.settings, self._now())
-        await self.async_update()
+        # A button pressed shows its colour again, even if that colour was
+        # already on (and something else was typed over it since).
+        await self.async_update(force=mode is not None or bool(settings))
 
-    async def async_update(self) -> None:
+    async def async_update(self, force: bool = False) -> None:
         """Bring the display in line with what the schedule or override asks."""
         wanted = self.wanted_phase()
-        if wanted == self.phase:
+        if wanted == self.phase and not (force and wanted != "off"):
             return
         previous, self.phase = self.phase, wanted
         try:
@@ -193,7 +195,7 @@ class WakeLight:
                 if self.settings["turn_off"] and previous != "off":
                     await self._service("switch", "turn_off", "power", "switch")
             else:
-                if previous == "off":
+                if previous == "off" or force:
                     await self._service("switch", "turn_on", "power", "switch")
                     await self._service(
                         "number", "set_value", "brightness", "number",
@@ -250,9 +252,10 @@ async def async_setup_wake_light(
         except Exception:  # noqa: BLE001 - try again at the next tick
             _LOGGER.exception("Wake light %s could not update", address)
 
-    def _start(_hass: HomeAssistant) -> None:
+    # A coroutine function, so it runs on the event loop (see the carousel).
+    async def _start(_hass: HomeAssistant) -> None:
         entry.async_on_unload(async_track_time_interval(hass, _tick, timedelta(seconds=20)))
-        hass.async_create_task(_tick())
+        await _tick()
 
     entry.async_on_unload(async_at_started(hass, _start))
     return light

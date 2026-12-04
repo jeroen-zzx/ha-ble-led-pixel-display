@@ -169,6 +169,7 @@ def make_group(hass, members=("a", "b"), mode=GROUP_MODE_MIRROR):
     grp._device_info = None
     grp._size_listeners = []
     grp._member_watches = {}
+    grp._last_shown = None
     return grp
 
 
@@ -511,3 +512,17 @@ def test_every_step_id_in_the_flows_names_a_method():
     }
     missing = sorted(name for name in names if f"async_step_{name}" not in defined)
     assert not missing
+
+
+def test_resync_sends_the_last_shown_thing_again():
+    ent, displays, grp = group_display()
+    from homeassistant.exceptions import HomeAssistantError
+
+    with pytest.raises(HomeAssistantError):
+        asyncio.run(grp.async_resync())
+    asyncio.run(ent.async_set_value("hello"))
+    asyncio.run(ent.async_delete_slot(slot=3))  # managing slots is not "showing"
+    for d in displays.values():
+        d.calls.clear()
+    asyncio.run(grp.async_resync())
+    assert [d.calls for d in displays.values()] == [[("update", "hello")], [("update", "hello")]]

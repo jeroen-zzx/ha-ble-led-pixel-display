@@ -126,3 +126,48 @@ def test_pinned_item_stays_and_only_critical_cuts_in(monkeypatch):
     shown = asyncio.run(go())
     assert shown[:4] == ["A", "RED", "ALARM", "RED"]
     assert "NORMAL" in shown[4:]  # waited until the pin was gone
+
+
+def test_start_functions_run_on_the_event_loop(monkeypatch):
+    """Home Assistant runs a plain function given to async_at_started in a
+    worker thread (unless marked @callback), where starting the carousel loop
+    and the wake light's timer is refused. Both must be coroutine functions."""
+    import inspect
+    import sys
+    import types
+
+    started = []
+    fake_start = types.ModuleType("homeassistant.helpers.start")
+    fake_start.async_at_started = lambda hass, job: started.append(job) or (lambda: None)
+    fake_event = types.ModuleType("homeassistant.helpers.event")
+    fake_event.async_track_time_interval = lambda *a, **k: (lambda: None)
+    monkeypatch.setitem(sys.modules, "homeassistant.helpers.start", fake_start)
+    monkeypatch.setitem(sys.modules, "homeassistant.helpers.event", fake_event)
+    monkeypatch.setattr(carousel_module, "Store", lambda *a, **k: FakeStore())
+    monkeypatch.setattr(wakelight, "Store", lambda *a, **k: FakeStore())
+
+    hass = SimpleNamespace(data={})
+    entry = SimpleNamespace(entry_id="e1", async_on_unload=lambda unsub: None)
+
+    async def go():
+        c = await carousel_module.async_setup_carousel(hass, entry, "aa")
+        await wakelight.async_setup_wake_light(hass, entry, "aa", c)
+
+    asyncio.run(go())
+    assert len(started) == 2
+    for job in started:
+        assert inspect.iscoroutinefunction(job), job
+
+
+def test_pressing_a_colour_again_shows_it_and_switches_on():
+    clock = [at(0, 6, 31)]
+    light, carousel, calls = make_light(clock)
+    asyncio.run(light.async_configure("red"))
+    calls.clear()
+    carousel.pinned = None  # something else took the panel meanwhile
+    asyncio.run(light.async_configure("red"))
+    assert carousel.pinned["data"]["bg_color"] == [255, 0, 0]
+    assert ("switch", "turn_on", {"entity_id": "switch.power"}) in calls
+    calls.clear()
+    asyncio.run(light.async_update())  # the 20-second tick does not force anything
+    assert calls == []
