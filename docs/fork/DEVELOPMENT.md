@@ -88,6 +88,10 @@ Marketplace heeft hetzelfde domein (`ble_led_pixel`), dus installeer niet beide 
 - **OneDrive en branches wisselen.** Op een `feature/*`-branch bestaat `docs/fork/` niet. Na
   terugschakelen naar `fork-main` maakt OneDrive soms een kopie `docs/fork 2/`. Vergelijk die
   met `git archive fork-main docs/fork` en verwijder hem als hij gelijk is.
+- **Startfuncties in HA.** Een gewone functie die aan `async_at_started` (of een andere
+  HA-helper) wordt gegeven zonder `@callback`, draait in een werkthread. Daar weigert HA taken
+  en timers te starten, zonder dat het op de pagina zichtbaar is. Gebruik `async def` of
+  `@callback` (de teststubs maken `callback` tot een no-op, dus test met `async def`).
 - **Geen Node.js.** De JavaScript-tests (`node --test tests/js`) worden hier overgeslagen. De
   pure functies van de pagina en kaarten zijn ook in de browser te controleren via
   `globalThis.__bleLedPixelPanel` en `globalThis.__bleLedPixelEditorCard`, met een nep-`hass`

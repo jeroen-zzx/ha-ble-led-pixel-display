@@ -22,9 +22,9 @@ De branches zijn gestapeld: elke branch begint op de vorige. Een PR naar upstrea
 deze volgorde, of een branch wordt eerst op `main` gerebased.
 
 ```
-main ── send-image-bytes ── panel-group ── pixel-art ── pixel-editor-card ── carousel ── group-layouts ── manage-panel ── group-size ── flow-menu-fix ── panel-redesign
-                                                                                                                                   │
-fork-main (docs + alles hierboven, versie 2.6.0-fork.6) ◄──────────────────────────────────────────────────────────────────────────┘
+main ── send-image-bytes ── panel-group ── pixel-art ── pixel-editor-card ── carousel ── group-layouts ── manage-panel ── group-size ── flow-menu-fix ── panel-redesign ── carousel-start-fix
+                                                                                                                                                         │
+fork-main (docs + alles hierboven, versie 2.6.0-fork.7) ◄────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 Stap 2 en 3 zitten samen in één branch, `feature/panel-group`: mirror en span delen
@@ -42,6 +42,7 @@ config flow, entiteiten en verzendlaag (zie [D-006](DECISIONS.md)).
 | fix | `feature/group-size` | Groep kent zijn totale grootte meteen (tekenkaart en foto kregen eerst 64×16) | 🔄 gevonden bij de eerste test in HA |
 | fix | `feature/flow-menu-fix` | "Item toevoegen" gaf "doesn't support step choose" | 🔄 gevonden bij de eerste test in HA |
 | 6d | `feature/panel-redesign` | Pagina opnieuw ontworpen (in de stijl van roommind): kaart per scherm, detailpagina, indeling/draaiing aanpassen, carrouselschermen via formulieren (sensor, energie, weer, agenda...) met "alleen als"-voorwaarde; wekker rood/groen | 🔄 gebouwd, getest in de browser met nep-HA |
+| fix | `feature/carousel-start-fix` | Carrousel en wekker startten nooit (startfunctie liep in een werkthread); rood/groen-knop toont de kleur opnieuw; dialoog niet meer doorzichtig. Erbij: knop "Gelijkzetten" voor groepen en een kader om het deel van een foto te kiezen (`zoom`) | 🔄 gevonden bij de test in HA; nieuwe delen getest in de browser |
 | 7 | — | Testen in HA met beide panelen ([INSTALL.md](INSTALL.md)); bevindingen hieronder | ⬜ (Jeroen) |
 
 ## Wat na de test nog open staat
