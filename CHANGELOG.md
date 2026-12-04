@@ -633,6 +633,9 @@ out is easy and undoing it needs physical access to the power supply.
   pictures made on the fly such as a drawing from the pixel editor card.
 - **`POST /api/ble_led_pixel/pixelart`** returns the pixel art for a photo
   without sending it, so the card can preview the conversion. Requires login.
+- **Adding a panel or group no longer fails with "doesn't support step
+  choose".** The add-panel-or-group menu is now a flow step of its own, so
+  Home Assistant can load it again by name.
 - **A group knows its full size as soon as its panels have reported theirs.**
   Before, a new group only learned it was 64×32 (or 128×16) after the first
   picture had been spread over it, so the pixel editor drew on one panel's

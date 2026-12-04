@@ -486,3 +486,28 @@ def test_group_size_follows_a_member_that_reports_later():
     for listener in b.listeners:
         listener()
     assert told[-1] == {"width": 64, "height": 32}
+
+
+def test_every_step_id_in_the_flows_names_a_method():
+    """Home Assistant re-runs the current step by its step_id when the flow is
+    (re)loaded, and a menu choice runs the step of that name. A step_id or
+    menu option without an async_step_ method fails with "doesn't support step"."""
+    import re
+    from pathlib import Path
+
+    source = Path(config_flow.__file__).read_text(encoding="utf-8")
+    names = set(re.findall(r'step_id="([a-z_]+)"', source))
+    for options in re.findall(r"menu_options=\[([^\]]*)\]", source):
+        names |= set(re.findall(r'"([a-z_]+)"', options))
+    flows = [
+        obj for obj in vars(config_flow).values()
+        if isinstance(obj, type) and any(n.startswith("async_step_") for n in vars(obj))
+    ]
+    # Only methods written in config_flow.py count: the test stubs of Home
+    # Assistant's base classes answer to any attribute name.
+    defined = {
+        attr for flow in flows for klass in flow.__mro__
+        if klass.__module__ == config_flow.__name__ for attr in vars(klass)
+    }
+    missing = sorted(name for name in names if f"async_step_{name}" not in defined)
+    assert not missing

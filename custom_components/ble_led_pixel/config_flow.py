@@ -212,12 +212,21 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """
         if user_input is None:
             if len(_panel_choices(self.hass)) >= GROUP_MIN_MEMBERS:
-                return self.async_show_menu(
-                    step_id="choose", menu_options=["add_panel", "add_group"]
-                )
+                return await self.async_step_choose()
             return await self._show_discovery_form()
 
         return await self._handle_device_selection(user_input)
+
+    async def async_step_choose(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """The menu: add a panel or a group.
+
+        A step of its own, not only a menu shown from the user step: Home
+        Assistant runs the current step again by its step_id when the
+        frontend (re)loads the flow, so that id must name a method.
+        """
+        return self.async_show_menu(step_id="choose", menu_options=["add_panel", "add_group"])
 
     async def async_step_add_panel(
         self, user_input: dict[str, Any] | None = None
