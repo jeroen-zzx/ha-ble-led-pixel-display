@@ -303,7 +303,7 @@ def gradient(width, height):
 
 
 def test_split_still_picture_into_left_and_right():
-    slices = group_span.split_media(gradient(128, 16), [64, 64], 16)
+    slices = group_span.split_media(gradient(128, 16), [(0, 0, 64, 16), (64, 0, 128, 16)])
     assert [ext for _, ext in slices] == [".png", ".png"]
     left = Image.open(io.BytesIO(slices[0][0]))
     right = Image.open(io.BytesIO(slices[1][0]))
@@ -316,7 +316,7 @@ def test_split_animation_keeps_frames_and_durations():
     frames = [Image.new("RGB", (128, 16), c) for c in [(255, 0, 0), (0, 255, 0), (0, 0, 255)]]
     out = io.BytesIO()
     frames[0].save(out, format="GIF", save_all=True, append_images=frames[1:], duration=[100, 200, 300], loop=0)
-    slices = group_span.split_media(out.getvalue(), [64, 64], 16)
+    slices = group_span.split_media(out.getvalue(), [(0, 0, 64, 16), (64, 0, 128, 16)])
     for data, ext in slices:
         assert ext == ".gif"
         gif = Image.open(io.BytesIO(data))
@@ -351,16 +351,16 @@ class SpanApi:
         return await api_module.BleLedPixelAPI.render_layout(self, width, height, **layout)
 
 
-def span_group(*apis):
+def span_group(*apis, mode=GROUP_MODE_SPAN):
     data = {DOMAIN: {f"p{i}": api for i, api in enumerate(apis)}}
     hass = hass_with(data=data)
-    return make_group(hass, members=[f"p{i}" for i in range(len(apis))], mode=GROUP_MODE_SPAN)
+    return make_group(hass, members=[f"p{i}" for i in range(len(apis))], mode=mode)
 
 
 def test_canvas_is_the_members_side_by_side():
     grp = span_group(SpanApi(), SpanApi())
-    apis, widths, height = run(group_span.async_canvas(grp))
-    assert widths == [64, 64] and height == 16
+    apis, boxes, width, height = run(group_span.async_canvas(grp))
+    assert boxes == [(0, 0, 64, 16), (64, 0, 128, 16)] and (width, height) == (128, 16)
     assert grp.device_info == {"width": 128, "height": 16}
 
 
@@ -369,7 +369,7 @@ def test_canvas_refuses_missing_members_and_mixed_heights():
     grp.members.append("not-set-up")
     with pytest.raises(Exception, match="only 2 are set up"):
         run(group_span.async_canvas(grp))
-    with pytest.raises(Exception, match="differ in height"):
+    with pytest.raises(Exception, match="same height"):
         run(group_span.async_canvas(span_group(SpanApi(64, 16), SpanApi(32, 32))))
 
 
@@ -397,3 +397,51 @@ def test_long_text_scrolls_across_both_panels(monkeypatch):
         assert gif.size == (64, 16) and gif.n_frames > 10
     whole = Image.open(io.BytesIO(grp.preview.image))
     assert whole.size == (128, 16)
+
+
+# --- stacked and 2x2 -----------------------------------------------------------
+
+
+def test_layout_boxes_for_every_span_mode():
+    from custom_components.ble_led_pixel.const import (
+        GROUP_MODE_SPAN_GRID, GROUP_MODE_SPAN_VERTICAL,
+    )
+
+    boxes, w, h = group_span.layout_boxes(GROUP_MODE_SPAN_VERTICAL, [(64, 16), (64, 16)])
+    assert boxes == [(0, 0, 64, 16), (0, 16, 64, 32)] and (w, h) == (64, 32)
+    boxes, w, h = group_span.layout_boxes(GROUP_MODE_SPAN_GRID, [(64, 16)] * 4)
+    assert boxes == [(0, 0, 64, 16), (64, 0, 128, 16), (0, 16, 64, 32), (64, 16, 128, 32)]
+    assert (w, h) == (128, 32)
+    with pytest.raises(ValueError, match="same width"):
+        group_span.layout_boxes(GROUP_MODE_SPAN_VERTICAL, [(64, 16), (32, 16)])
+    with pytest.raises(ValueError, match="four panels"):
+        group_span.layout_boxes(GROUP_MODE_SPAN_GRID, [(64, 16)] * 3)
+
+
+def test_stacked_panels_each_get_their_half():
+    from custom_components.ble_led_pixel.const import GROUP_MODE_SPAN_VERTICAL
+
+    top, bottom = SpanApi(), SpanApi()
+    grp = span_group(top, bottom, mode=GROUP_MODE_SPAN_VERTICAL)
+    # Red on top, blue below, already at the canvas size.
+    img = Image.new("RGB", (64, 32), (255, 0, 0))
+    img.paste((0, 0, 255), (0, 16, 64, 32))
+    out = io.BytesIO()
+    img.save(out, format="PNG")
+    run(group_span.async_span_picture(SpanHass(), grp, out.getvalue()))
+    first = Image.open(io.BytesIO(top.sent[0][0])).convert("RGB")
+    second = Image.open(io.BytesIO(bottom.sent[0][0])).convert("RGB")
+    assert first.size == second.size == (64, 16)
+    assert first.getpixel((10, 8)) == (255, 0, 0)
+    assert second.getpixel((10, 8)) == (0, 0, 255)
+    assert grp.device_info == {"width": 64, "height": 32}
+
+
+def test_grid_needs_four_panels_in_the_flow():
+    from custom_components.ble_led_pixel import config_flow
+    from custom_components.ble_led_pixel.const import GROUP_MODE_SPAN_GRID
+
+    assert config_flow._members_errors(["a", "b", "c"], GROUP_MODE_SPAN_GRID) == {
+        CONF_MEMBERS: "grid_needs_four"
+    }
+    assert config_flow._members_errors(["a", "b", "c", "d"], GROUP_MODE_SPAN_GRID) == {}

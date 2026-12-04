@@ -48,12 +48,12 @@
       },
       "group_order": {
         "title": "Reihenfolge der Panels",
-        "description": "Welches Panel wo sitzt, von links nach rechts.",
+        "description": "Welches Panel wo sitzt. Nebeneinander: von links nach rechts. Übereinander: von oben nach unten. 2×2-Raster: oben links, oben rechts, unten links, unten rechts. Um zwei Panels zu tauschen, tausche sie hier.",
         "data": {
-          "position_1": "Panel ganz links",
-          "position_2": "Zweites Panel",
-          "position_3": "Drittes Panel",
-          "position_4": "Viertes Panel"
+          "position_1": "Position 1 (links / oben)",
+          "position_2": "Position 2",
+          "position_3": "Position 3",
+          "position_4": "Position 4"
         }
       }
     },
@@ -66,7 +66,8 @@
       "unknown": "Unerwarteter Fehler.",
       "too_few_members": "Wähle mindestens zwei Panels.",
       "too_many_members": "Eine Gruppe kann höchstens vier Panels enthalten.",
-      "order_not_unique": "Jedes Panel kann nur eine Position einnehmen."
+      "order_not_unique": "Jedes Panel kann nur eine Position einnehmen.",
+      "grid_needs_four": "Ein 2×2-Raster braucht genau vier Panels."
     },
     "abort": {
       "already_configured": "Das Gerät ist bereits eingerichtet.",
@@ -105,19 +106,20 @@
       },
       "group_order": {
         "title": "Reihenfolge der Panels",
-        "description": "Welches Panel wo sitzt, von links nach rechts.",
+        "description": "Welches Panel wo sitzt. Nebeneinander: von links nach rechts. Übereinander: von oben nach unten. 2×2-Raster: oben links, oben rechts, unten links, unten rechts. Um zwei Panels zu tauschen, tausche sie hier.",
         "data": {
-          "position_1": "Panel ganz links",
-          "position_2": "Zweites Panel",
-          "position_3": "Drittes Panel",
-          "position_4": "Viertes Panel"
+          "position_1": "Position 1 (links / oben)",
+          "position_2": "Position 2",
+          "position_3": "Position 3",
+          "position_4": "Position 4"
         }
       }
     },
     "error": {
       "too_few_members": "Wähle mindestens zwei Panels.",
       "too_many_members": "Eine Gruppe kann höchstens vier Panels enthalten.",
-      "order_not_unique": "Jedes Panel kann nur eine Position einnehmen."
+      "order_not_unique": "Jedes Panel kann nur eine Position einnehmen.",
+      "grid_needs_four": "Ein 2×2-Raster braucht genau vier Panels."
     }
   },
   "entity": {
@@ -137,7 +139,9 @@
     "group_mode": {
       "options": {
         "mirror": "Spiegeln: jedes Panel zeigt dasselbe",
-        "span_horizontal": "Nebeneinander: eine breite Fläche, von links nach rechts"
+        "span_horizontal": "Nebeneinander: eine breite Fläche, von links nach rechts",
+        "span_vertical": "Übereinander: eine hohe Fläche, von oben nach unten",
+        "span_grid": "2×2-Raster: vier Panels, Zeile für Zeile"
       }
     }
   }

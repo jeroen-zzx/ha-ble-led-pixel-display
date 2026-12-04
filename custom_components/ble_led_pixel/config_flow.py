@@ -34,8 +34,9 @@ from .const import (
     CONF_MEMBERS,
     ENTRY_TYPE_GROUP,
     GROUP_MODE_MIRROR,
-    GROUP_MODE_SPAN,
+    GROUP_MODE_SPAN_GRID,
     GROUP_MODES,
+    SPAN_MODES,
     OPT_OVERRIDE_DIMENSIONS,
     OPT_PANEL_WIDTH,
     OPT_PANEL_HEIGHT,
@@ -100,16 +101,21 @@ def _members_schema(
     return vol.Schema(fields)
 
 
-def _members_errors(members: list[str]) -> dict[str, str]:
+def _members_errors(members: list[str], mode: str | None = None) -> dict[str, str]:
     if len(members) < GROUP_MIN_MEMBERS:
         return {CONF_MEMBERS: "too_few_members"}
     if len(members) > GROUP_MAX_MEMBERS:
         return {CONF_MEMBERS: "too_many_members"}
+    if mode == GROUP_MODE_SPAN_GRID and len(members) != 4:
+        return {CONF_MEMBERS: "grid_needs_four"}
     return {}
 
 
 def _order_schema(panels: dict[str, str], members: list[str]) -> vol.Schema:
-    """One dropdown per position, left to right, preset to the current order."""
+    """One dropdown per position, preset to the current order.
+
+    Positions run left to right, top to bottom, or for a grid row by row.
+    """
     choices = {m: panels.get(m, m) for m in members}
     return vol.Schema(
         {
@@ -227,14 +233,14 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             members = list(user_input[CONF_MEMBERS])
-            errors = _members_errors(members)
+            errors = _members_errors(members, user_input[CONF_GROUP_MODE])
             if not errors:
                 self._group = {
                     CONF_GROUP_NAME: user_input[CONF_GROUP_NAME].strip() or "Panel group",
                     CONF_MEMBERS: members,
                     CONF_GROUP_MODE: user_input[CONF_GROUP_MODE],
                 }
-                if self._group[CONF_GROUP_MODE] == GROUP_MODE_SPAN:
+                if self._group[CONF_GROUP_MODE] in SPAN_MODES:
                     return await self.async_step_group_order()
                 return await self._create_group()
 
@@ -596,13 +602,13 @@ class GroupOptionsFlowHandler(config_entries.OptionsFlow):
         errors: dict[str, str] = {}
         if user_input is not None:
             members = list(user_input[CONF_MEMBERS])
-            errors = _members_errors(members)
+            errors = _members_errors(members, user_input[CONF_GROUP_MODE])
             if not errors:
                 self._pending = {
                     CONF_MEMBERS: members,
                     CONF_GROUP_MODE: user_input[CONF_GROUP_MODE],
                 }
-                if self._pending[CONF_GROUP_MODE] == GROUP_MODE_SPAN:
+                if self._pending[CONF_GROUP_MODE] in SPAN_MODES:
                     return await self.async_step_group_order()
                 return self.async_create_entry(title="", data=self._pending)
 

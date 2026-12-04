@@ -29,7 +29,7 @@
 - [Installation](#installation)
 - [Entities you get](#entities-you-get)
 - [Display modes](#display-modes)
-- [Panel groups: mirror or side by side](#panel-groups-mirror-or-side-by-side)
+- [Panel groups: mirror, side by side or stacked](#panel-groups-mirror-side-by-side-or-stacked)
 - [Photos as pixel art](#photos-as-pixel-art)
 - [Pixel editor card: draw and send](#pixel-editor-card-draw-and-send)
 - [Carousel and notifications](#carousel-and-notifications)
@@ -426,17 +426,25 @@ Three rules worth knowing:
 - **`textimage` mode cannot do this.** It renders a whole line into one greyscale mask and tints it afterwards, so there is no per-character colour to give. Tags are stripped there rather than displayed as markup — the text still shows, just in one colour.
 - **With a text gradient active**, the panel colours the text itself. How that interacts with per-character colours has not been tested on hardware.
 
-## Panel groups: mirror or side by side
+## Panel groups: mirror, side by side or stacked
 
 Several panels can be driven as one. Once two or more panels are set up,
 **Add Integration → BLE LED Pixel Display** first asks whether to add a panel
 or a **group**. A group picks two to four of the panels that are already set
-up, and one of two modes:
+up, and one of four modes:
 
 | Mode | What the panels show |
 | --- | --- |
 | **Mirror** | All the same. Every action aimed at the group is handed to each panel, exactly as if it had been aimed at that panel. |
-| **Side by side** | One wide canvas, left to right: two 64×16 panels make 128×16. A second step asks which panel sits where. |
+| **Side by side** | One wide canvas, left to right: two 64×16 panels make 128×16. |
+| **Stacked** | One tall canvas, top to bottom: two 64×16 panels make 64×32. |
+| **2×2 grid** | Four panels of one size, row by row: four 64×16 panels make 128×32. |
+
+For the last three a second step asks which panel sits where (left to right,
+top to bottom, or top left → top right → bottom left → bottom right). To swap
+two panels, swap them there; to change it later use the group's
+**Configure** button. A panel that hangs upside down is turned with its own
+**Orientation** select, which works in every mode.
 
 The group is a device of its own with a **Display** text entity, a power
 switch, a brightness slider and a **Preview** for the dashboard card. Aim the
@@ -456,25 +464,28 @@ The panels stay ordinary panels: they keep their own entities and can still
 be used on their own. The group's power and brightness switch the members'
 own entities, so those stay in step.
 
-**Side by side, in detail.** Pictures, layouts and icons are rendered once at
-the size of the whole group and cut into one slice per panel, which are sent
+**Side by side, stacked and grid, in detail.** Pictures, layouts and icons
+are rendered once at the size of the whole group and cut into one piece per panel, which are sent
 at the same time. The actions that work this way are `send_text`,
-`send_layout`, `send_image_file`, `send_mdi_icon` and `show_gallery_image`,
-plus typing into the group's Display. `show_slot`, `delete_slot` and
+`send_layout`, `send_image_file`, `send_mdi_icon`, `show_gallery_image`,
+`send_photo`, `send_image_data` and `show_drawing`, plus typing into the
+group's Display. Text fills the canvas height, so on a stacked group it is
+twice as tall. `show_slot`, `delete_slot` and
 `delete_all_slots` go to every panel unchanged, so stored slices stay
 together. Other actions (presets, scoreboard, timers, emoji, the test
 pattern) cannot span and are refused with a message — switch the group to
 mirror for those.
 
 Text needs a note: the panel's firmware draws and scrolls text on its own
-screen only, so a side-by-side group renders text itself (in the
+screen only, so a spanning group renders text itself (in the
 `VCR_OSD_MONO` font unless the call names another bundled font) and sends
 scrolling text as an animated GIF. Both halves come from the same frames,
 but each panel starts its half when it has received it; the panels share no
 clock, so the halves can run a fraction of a second apart. Rainbow modes are
 drawn by the firmware and are not available across panels.
 
-All members must be set up and equally tall. A member that is out of range
+All members must be set up, and their sizes must fit together: equally tall
+side by side, equally wide when stacked, all the same in a grid. A member that is out of range
 fails only its own slice (or, mirrored, its own copy); the others still update.
 
 ## Photos as pixel art

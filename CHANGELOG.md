@@ -633,6 +633,10 @@ out is easy and undoing it needs physical access to the power supply.
   pictures made on the fly such as a drawing from the pixel editor card.
 - **`POST /api/ble_led_pixel/pixelart`** returns the pixel art for a photo
   without sending it, so the card can preview the conversion. Requires login.
+- **Panel groups can also stack their panels or form a 2×2 grid.** Stacked
+  makes one tall canvas (two 64×16 panels: 64×32), the grid four panels of
+  one size row by row (128×32). The order step now names positions for every
+  layout, so panels can be swapped there.
 - **Panel groups: mirror several panels, or join them side by side.** With
   two or more panels set up, adding the integration again offers to create a
   group of two to four of them. *Mirror* hands every action aimed at the

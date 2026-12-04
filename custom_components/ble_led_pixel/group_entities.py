@@ -19,7 +19,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 
 from .carousel import CarouselActions
 from .common import get_entity_id_by_unique_id, resolve_template_variables
-from .const import GROUP_MODE_SPAN
+from .const import SPAN_MODES
 from .group import PanelGroup, group_device_info
 from .image import BleLedPixelPreviewImage
 
@@ -103,7 +103,7 @@ class BleLedPixelGroupDisplay(CarouselActions, TextEntity, RestoreEntity):
         resolved = await resolve_template_variables(self.hass, value)
         text = resolved.replace("\\n", "\n").replace("\\t", "\t")
 
-        if self._group.mode == GROUP_MODE_SPAN:
+        if self._group.mode in SPAN_MODES:
             from .group_span import async_span_text_value
 
             await async_span_text_value(self.hass, self._group, text)
@@ -122,7 +122,7 @@ class BleLedPixelGroupDisplay(CarouselActions, TextEntity, RestoreEntity):
 
     async def _run_action(self, action: str, kwargs: dict[str, Any]) -> None:
         """Hand a display action to the members, or render it across them."""
-        if self._group.mode == GROUP_MODE_SPAN and action not in SLOT_ACTIONS:
+        if self._group.mode in SPAN_MODES and action not in SLOT_ACTIONS:
             from .group_span import SPAN_ACTIONS
 
             handler = SPAN_ACTIONS.get(action)

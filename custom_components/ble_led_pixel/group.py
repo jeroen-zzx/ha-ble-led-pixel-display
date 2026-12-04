@@ -4,14 +4,15 @@ A group is a config entry of its own. It owns no Bluetooth link: everything
 it does goes through its members, which stay ordinary panels that can still
 be used on their own.
 
-Two modes:
+The modes:
 
 * mirror -- every member shows the same content. An action aimed at the
   group is handed to each member's own Display entity, so it gets exactly the
   same validation, rendering and preview as when aimed at that panel.
-* span_horizontal -- the members, left to right, form one wide canvas
-  (two 64x16 panels make 128x16). Pictures are rendered for the whole canvas
-  and cut into one slice per panel. See group_span.py.
+* span_horizontal / span_vertical / span_grid -- the members form one
+  canvas: left to right (two 64x16 panels make 128x16), top to bottom
+  (64x32), or four of them as 2x2 (128x32). Pictures are rendered for the
+  whole canvas and cut into one piece per panel. See group_span.py.
 """
 from __future__ import annotations
 
