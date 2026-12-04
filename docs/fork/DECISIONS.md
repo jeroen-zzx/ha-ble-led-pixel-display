@@ -179,3 +179,28 @@ De bestaande kaarten blijven beschikbaar voor eigen dashboards.
 
 **Hoe:** de pagina haalt de lijst uit `GET /api/ble_led_pixel/overview` (alleen beheerders) en
 wijzigt alles via de bestaande entiteiten en acties. Ze verdwijnt als het laatste paneel weg is.
+
+## D-012 Wekker als vastgepind carrouselscherm; schermen uit formulieren
+
+*Datum: 2026-12-04*
+
+**Besluit:** de wekker (rood/groen voor een kinderkamer) is geen eigen weergavelaag maar zet
+een scherm *vast* op de carrousel. Een vastgepind scherm gaat voor op schermen en gewone
+meldingen; alleen een kritieke melding mag ertussen. Een kleur die met de hand is gezet geldt
+tot het volgende moment waarop het schema iets verandert.
+
+Carrouselschermen die op de pagina gemaakt worden blijven gewone schermen (een actie met
+gegevens en `show_if`). De pagina maakt ze uit een formulier (sensor, energie, weer, agenda,
+klok, tekst, tekening, foto) en bewaart dat formulier als `widget` bij het scherm.
+
+**Waarom:** de carrousel bepaalt al wat er op het scherm staat; een tweede baas daarnaast zou
+elkaar overschrijven. Met vastpinnen blijft er één plek die kiest. Een handmatige kleur die
+"tot morgen" duurt is precies wat nodig is om het een kind te leren, zonder dat de volgende
+ochtend misgaat. Schermen als gewone acties houden de backend eenvoudig en werken ook vanuit
+YAML en automatiseringen; het opgeslagen formulier maakt opnieuw bewerken mogelijk zonder dat
+de backend widgets hoeft te kennen.
+
+**Hoe:** `wakelight.py` kijkt elke 20 seconden naar het schema en roept `carousel.pin()` /
+`unpin()` aan; actie `set_wake_light`. De pagina gebruikt `ha-entity-picker` als HA die al
+geladen heeft, anders een eigen zoeklijst gefilterd op domein.
+

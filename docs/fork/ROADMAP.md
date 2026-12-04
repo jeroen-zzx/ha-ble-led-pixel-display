@@ -22,9 +22,9 @@ De branches zijn gestapeld: elke branch begint op de vorige. Een PR naar upstrea
 deze volgorde, of een branch wordt eerst op `main` gerebased.
 
 ```
-main ── send-image-bytes ── panel-group ── pixel-art ── pixel-editor-card ── carousel ── group-layouts ── manage-panel ── group-size ── flow-menu-fix
-                                                                                                                │
-fork-main (docs + alles hierboven, versie 2.6.0-fork.5) ◄───────────────────────────────────────────────────────┘
+main ── send-image-bytes ── panel-group ── pixel-art ── pixel-editor-card ── carousel ── group-layouts ── manage-panel ── group-size ── flow-menu-fix ── panel-redesign
+                                                                                                                                   │
+fork-main (docs + alles hierboven, versie 2.6.0-fork.6) ◄──────────────────────────────────────────────────────────────────────────┘
 ```
 
 Stap 2 en 3 zitten samen in één branch, `feature/panel-group`: mirror en span delen
@@ -41,6 +41,7 @@ config flow, entiteiten en verzendlaag (zie [D-006](DECISIONS.md)).
 | 6c | `feature/manage-panel` | Pagina "LED Panels" in de zijbalk: overzicht, tekenen, carrousel-editor, meldingen | 🔄 gebouwd, getest in de browser met nep-HA |
 | fix | `feature/group-size` | Groep kent zijn totale grootte meteen (tekenkaart en foto kregen eerst 64×16) | 🔄 gevonden bij de eerste test in HA |
 | fix | `feature/flow-menu-fix` | "Item toevoegen" gaf "doesn't support step choose" | 🔄 gevonden bij de eerste test in HA |
+| 6d | `feature/panel-redesign` | Pagina opnieuw ontworpen (in de stijl van roommind): kaart per scherm, detailpagina, indeling/draaiing aanpassen, carrouselschermen via formulieren (sensor, energie, weer, agenda...) met "alleen als"-voorwaarde; wekker rood/groen | 🔄 gebouwd, getest in de browser met nep-HA |
 | 7 | — | Testen in HA met beide panelen ([INSTALL.md](INSTALL.md)); bevindingen hieronder | ⬜ (Jeroen) |
 
 ## Wat na de test nog open staat

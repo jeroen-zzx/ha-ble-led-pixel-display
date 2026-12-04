@@ -82,3 +82,13 @@ pypixelcolor -a 851E4742-E507-79FE-2C6C-773107D624F2 -c send_text "test"
 Testen in Home Assistant: kopieer `custom_components/ble_led_pixel` van de `fork-main`-branch
 naar `/config/custom_components/` en herstart HA. Let op: de upstream-versie uit HACS of de
 Marketplace heeft hetzelfde domein (`ble_led_pixel`), dus installeer niet beide tegelijk.
+
+## Valkuilen op deze Mac
+
+- **OneDrive en branches wisselen.** Op een `feature/*`-branch bestaat `docs/fork/` niet. Na
+  terugschakelen naar `fork-main` maakt OneDrive soms een kopie `docs/fork 2/`. Vergelijk die
+  met `git archive fork-main docs/fork` en verwijder hem als hij gelijk is.
+- **Geen Node.js.** De JavaScript-tests (`node --test tests/js`) worden hier overgeslagen. De
+  pure functies van de pagina en kaarten zijn ook in de browser te controleren via
+  `globalThis.__bleLedPixelPanel` en `globalThis.__bleLedPixelEditorCard`, met een nep-`hass`
+  in een HTML-pagina die via `python3 -m http.server` geserveerd wordt.

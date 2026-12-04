@@ -110,10 +110,12 @@ Stand: upstream v2.5.2 (`ce317ca`), 2026-12-04. Paden zijn relatief aan
 | `pixelart.py` | Foto → pixelart: uitsnede, contrast, verkleinen, kleuren reduceren |
 | `photo.py` | Foto lezen uit bestand, URL of media-source (veilig binnen de map) |
 | `image_data.py` | Base64-afbeelding uit een actie decoderen |
-| `http_api.py` | `/api/ble_led_pixel/pixelart` en `/api/ble_led_pixel/drawings` |
+| `http_api.py` | `/api/ble_led_pixel/pixelart`, `/drawings`, `/overview` en `/group_layout` |
 | `drawings.py` | Opgeslagen tekeningen (PNG in de config-map) |
 | `carousel.py` | Carrousel en meldingen: lus, prioriteiten, opslag, acties (mixin) |
 | `carousel_entities.py` | Carrousel-schakelaar, -sensor en "volgende"-knop |
+| `wakelight.py` | Wekker: schema rood → groen → uit, handmatige kleur, pint een scherm op de carrousel |
+| `www/ble-led-pixel-panel.js` | De pagina "LED Panels": kaarten, detailpagina, schermformulieren, wekker |
 | `www/ble-led-pixel-editor-card.js` | De tekenkaart |
 
 De carrousel wordt per config entry gemaakt in `async_setup_entry`, vóór de platforms, en
