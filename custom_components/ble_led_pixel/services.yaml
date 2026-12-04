@@ -1485,3 +1485,172 @@ set_password:
       default: true
       selector:
         boolean:
+
+set_carousel:
+  name: Set Carousel
+  description: >
+    Replace all screens of the carousel of a panel or group. Each screen is a
+    mapping with name, action (text, send_text, send_layout, send_photo,
+    show_drawing, ...), text or data, duration in seconds (default 10) and
+    optionally show_if, a template that skips the screen while false.
+  target:
+    entity:
+      integration: ble_led_pixel
+      domain: text
+  fields:
+    screens:
+      name: Screens
+      required: true
+      example: >
+        [{"name": "clock", "text": "{{ now().strftime('%H:%M') }}", "duration": 15},
+         {"name": "power", "action": "send_layout", "data": {"icon": "mdi:flash",
+          "text": "{{ states('sensor.power') }} W"}}]
+      selector:
+        object:
+    enabled:
+      name: Enabled
+      description: Also switch the carousel on or off.
+      required: false
+      selector:
+        boolean:
+
+carousel_add_screen:
+  name: Add Carousel Screen
+  description: Add a screen to the carousel, or replace the screen with the same name.
+  target:
+    entity:
+      integration: ble_led_pixel
+      domain: text
+  fields:
+    name:
+      name: Name
+      required: true
+      example: "outside"
+      selector:
+        text:
+    action:
+      name: Action
+      description: What the screen does. "text" shows the text as if typed into the Display.
+      default: "text"
+      selector:
+        select:
+          options: [text, send_text, send_layout, send_mdi_icon, send_image_file, send_photo,
+                    send_image_data, show_drawing, show_gallery_image, show_emoji, show_slot,
+                    show_preset, set_scoreboard, set_countdown, set_stopwatch, send_test_pattern]
+    text:
+      name: Text
+      description: For a text screen. Templates are rendered each time the screen comes round.
+      example: "Outside {{ states('sensor.outside_temperature') }}°"
+      selector:
+        text:
+    data:
+      name: Data
+      description: The fields of the action, as you would give them to that action.
+      example: '{"icon": "mdi:weather-sunny", "text": "{{ states(''sensor.temp'') }}°"}'
+      selector:
+        object:
+    duration:
+      name: Duration
+      description: Seconds the screen stays.
+      default: 10
+      selector:
+        number:
+          min: 2
+          max: 3600
+          unit_of_measurement: s
+    show_if:
+      name: Show if
+      description: A template; the screen is skipped while it is false.
+      example: "{{ is_state('sun.sun', 'above_horizon') }}"
+      selector:
+        template:
+    position:
+      name: Position
+      description: Where to put the screen (1 is first). Empty puts a new screen last.
+      selector:
+        number:
+          min: 1
+          max: 50
+
+carousel_remove_screen:
+  name: Remove Carousel Screen
+  target:
+    entity:
+      integration: ble_led_pixel
+      domain: text
+  fields:
+    name:
+      name: Name
+      required: true
+      selector:
+        text:
+
+carousel_next:
+  name: Next Carousel Screen
+  description: Skip to the next screen of the carousel.
+  target:
+    entity:
+      integration: ble_led_pixel
+      domain: text
+
+show_notification:
+  name: Show Notification
+  description: >
+    Show something on top of the carousel for a while. low waits for the
+    current screen to end; normal and higher show at once; a higher priority
+    also interrupts a lower notification, which is shown again afterwards.
+  target:
+    entity:
+      integration: ble_led_pixel
+      domain: text
+  fields:
+    name:
+      name: Name
+      description: A notification replaces a waiting one of the same name; dismiss uses it too.
+      default: "notification"
+      selector:
+        text:
+    action:
+      name: Action
+      default: "text"
+      selector:
+        select:
+          options: [text, send_text, send_layout, send_mdi_icon, send_image_file, send_photo,
+                    send_image_data, show_drawing, show_gallery_image, show_emoji, show_slot,
+                    show_preset, set_scoreboard, set_countdown, set_stopwatch, send_test_pattern]
+    text:
+      name: Text
+      example: "Doorbell!"
+      selector:
+        text:
+    data:
+      name: Data
+      selector:
+        object:
+    duration:
+      name: Duration
+      default: 8
+      selector:
+        number:
+          min: 2
+          max: 3600
+          unit_of_measurement: s
+    priority:
+      name: Priority
+      default: "normal"
+      selector:
+        select:
+          options: [low, normal, high, critical]
+
+dismiss_notification:
+  name: Dismiss Notification
+  description: Remove a notification by name, or all of them when no name is given.
+  target:
+    entity:
+      integration: ble_led_pixel
+      domain: text
+  fields:
+    name:
+      name: Name
+      selector:
+        text:

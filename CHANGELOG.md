@@ -604,6 +604,16 @@ out is easy and undoing it needs physical access to the power supply.
 
 ### Added
 
+- **A carousel of screens per panel and group, with notifications that
+  interrupt it.** Screens are display actions with data, a duration and an
+  optional `show_if` template; text is re-rendered each round so entity
+  values stay current. Notifications have a priority (`low` waits for the
+  screen to end, higher ones interrupt, and an interrupted notification
+  returns afterwards). New actions: `set_carousel`, `carousel_add_screen`,
+  `carousel_remove_screen`, `carousel_next`, `show_notification`,
+  `dismiss_notification`; new entities: Carousel switch, Carousel screen
+  sensor and Next screen button. Groups now also have the sensor and button
+  platforms.
 - **A pixel editor card to draw on a panel or group and send the drawing.**
   Pen, eraser, fill, colour picker and undo on a grid of the panel's size;
   a photo can be the starting point (converted by the integration, then

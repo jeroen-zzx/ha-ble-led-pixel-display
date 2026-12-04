@@ -32,6 +32,7 @@
 - [Panel groups: mirror or side by side](#panel-groups-mirror-or-side-by-side)
 - [Photos as pixel art](#photos-as-pixel-art)
 - [Pixel editor card: draw and send](#pixel-editor-card-draw-and-send)
+- [Carousel and notifications](#carousel-and-notifications)
 - [Avoiding flicker: how updates actually work](#avoiding-flicker-how-updates-actually-work)
 - [Examples](#examples)
 - [Fonts](#fonts)
@@ -543,6 +544,74 @@ data:
 
 The optional `width` and `height` set the canvas size by hand, for example
 when the Preview entity is disabled.
+
+## Carousel and notifications
+
+Every panel and every group has a **carousel**: a list of screens it shows
+in turn, and notifications that interrupt it. Three entities come with it:
+a **Carousel** switch, a **Carousel screen** sensor (what is shown now) and a
+**Next screen** button.
+
+A screen is any display action with its data and a duration. `text` shows
+text as if typed into the Display; templates are rendered each time the
+screen comes round, so entity values stay current. `show_if` skips a screen
+while a template is false.
+
+```yaml
+action: ble_led_pixel.set_carousel
+target:
+  entity_id: text.living_room_display
+data:
+  enabled: true
+  screens:
+    - name: clock
+      text: "{{ now().strftime('%H:%M') }}"
+      duration: 15
+    - name: power
+      action: send_layout
+      data:
+        icon: mdi:flash
+        text: "{{ states('sensor.house_power') }} W"
+    - name: sun
+      action: show_drawing
+      data: { name: sun }
+      show_if: "{{ is_state('sun.sun', 'above_horizon') }}"
+```
+
+`carousel_add_screen` adds or replaces one screen by name (handy from the
+action editor in the app), `carousel_remove_screen` removes one, and
+`carousel_next` skips ahead. Screens and the switch survive a restart.
+
+**Notifications** go in front of the carousel:
+
+```yaml
+action: ble_led_pixel.show_notification
+target:
+  entity_id: text.living_room_display
+data:
+  name: doorbell
+  text: "Doorbell!"
+  duration: 10
+  priority: high
+```
+
+- `low` waits until the current screen has ended; `normal`, `high` and
+  `critical` show at once.
+- A higher priority also interrupts a lower notification; that one is shown
+  again afterwards for the time it had left.
+- A notification with the name of one still waiting replaces it;
+  `dismiss_notification` removes one by name, or all.
+- When no notification is left the carousel continues. With the carousel
+  off, notifications are still shown and the last one stays on the panel.
+
+Notes:
+
+- Content you send by hand or from an automation stays only until the next
+  screen; switch the carousel off to keep it.
+- Run a carousel on a group *or* on its members, not both: they would take
+  turns overwriting each other.
+- Screens are shown through the same actions as everything else, so a group
+  that spans its panels can only use the actions a spanning group supports.
 
 ## Avoiding flicker: how updates actually work
 

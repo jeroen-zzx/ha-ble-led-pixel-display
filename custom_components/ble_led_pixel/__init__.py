@@ -37,7 +37,9 @@ PLATFORMS: list[Platform] = [Platform.SWITCH, Platform.TEXT, Platform.SENSOR, Pl
 
 # A panel group has no Bluetooth link of its own and only these entities:
 # Display, power, brightness and the preview. See group.py.
-GROUP_PLATFORMS: list[Platform] = [Platform.SWITCH, Platform.TEXT, Platform.NUMBER, Platform.IMAGE]
+GROUP_PLATFORMS: list[Platform] = [
+    Platform.SWITCH, Platform.TEXT, Platform.NUMBER, Platform.IMAGE, Platform.SENSOR, Platform.BUTTON,
+]
 
 # Longest the initial connect may hold up setup. Home Assistant's start-up
 # waits for every integration, so an unresponsive panel must not stall it;
@@ -158,6 +160,9 @@ async def _async_setup_group_entry(hass: HomeAssistant, entry: ConfigEntry) -> b
         await hass.config_entries.async_reload(entry.entry_id)
 
     entry.async_on_unload(entry.add_update_listener(_reload))
+    from .carousel import async_setup_carousel
+
+    await async_setup_carousel(hass, entry, group.address)
     await hass.config_entries.async_forward_entry_setups(entry, GROUP_PLATFORMS)
     return True
 
@@ -255,6 +260,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     api.setup_options = dict(entry.options)
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
 
+    # The carousel exists before the platforms, whose entities control it.
+    from .carousel import async_setup_carousel
+
+    await async_setup_carousel(hass, entry, address)
+
     # Set up platforms
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
@@ -295,14 +305,18 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     _LOGGER.debug("Unloading BLE LED Pixel Display integration")
 
+    from .carousel import async_unload_carousel
+
     if is_group_entry(entry):
         if unload_ok := await hass.config_entries.async_unload_platforms(entry, GROUP_PLATFORMS):
+            await async_unload_carousel(hass, entry.entry_id)
             group: PanelGroup = hass.data[DOMAIN].pop(entry.entry_id)
             await group.preview.async_save_now()
         return unload_ok
     
     # Unload platforms
     if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        await async_unload_carousel(hass, entry.entry_id)
         # Disconnect from device
         api: BleLedPixelAPI = hass.data[DOMAIN].pop(entry.entry_id)
         api.stop_identity_watch()

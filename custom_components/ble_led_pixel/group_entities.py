@@ -17,6 +17,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.restore_state import RestoreEntity
 
+from .carousel import CarouselActions
 from .common import get_entity_id_by_unique_id, resolve_template_variables
 from .const import GROUP_MODE_SPAN
 from .group import PanelGroup, group_device_info
@@ -53,7 +54,7 @@ MIRRORED_ACTIONS: tuple[str, ...] = (
 SLOT_ACTIONS: tuple[str, ...] = ("show_slot", "delete_slot", "delete_all_slots")
 
 
-class BleLedPixelGroupDisplay(TextEntity, RestoreEntity):
+class BleLedPixelGroupDisplay(CarouselActions, TextEntity, RestoreEntity):
     """The Display of a group: text typed here, and every display action."""
 
     _attr_has_entity_name = True
@@ -71,9 +72,17 @@ class BleLedPixelGroupDisplay(TextEntity, RestoreEntity):
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
+        self._attach_carousel()
         last_state = await self.async_get_last_state()
         if last_state is not None and last_state.state not in ("unknown", "unavailable"):
             self._current_text = last_state.state
+
+    @property
+    def _carousel_entry_id(self) -> str:
+        return self._group.entry_id
+
+    async def _carousel_show_text(self, value: str) -> None:
+        await self.async_set_value(value)
 
     @property
     def native_value(self) -> str | None:

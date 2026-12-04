@@ -13,6 +13,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 
 from .api import BleLedPixelAPI, BleLedPixelConnectionError
 from .fonts import resolve_font_for_library
+from .carousel import CarouselActions
 from .const import DOMAIN, CONF_ADDRESS, CONF_NAME, DISPLAYS_KEY, VERTICAL_TEXT_EFFECTS
 from .group import is_group_entry
 from .entity import panel_device_info
@@ -73,7 +74,7 @@ async def _require_allowed_path(hass: HomeAssistant, path: str) -> None:
         )
 
 
-class BleLedPixelTextDisplay(TextEntity, RestoreEntity):
+class BleLedPixelTextDisplay(CarouselActions, TextEntity, RestoreEntity):
     """Representation of an BLE LED Pixel Display text display."""
 
     _attr_has_entity_name = True
@@ -112,6 +113,7 @@ class BleLedPixelTextDisplay(TextEntity, RestoreEntity):
     async def async_added_to_hass(self) -> None:
         """Run when entity about to be added to hass."""
         await super().async_added_to_hass()
+        self._attach_carousel()
         
         # Restore last state if available
         last_state = await self.async_get_last_state()
@@ -155,6 +157,17 @@ class BleLedPixelTextDisplay(TextEntity, RestoreEntity):
             # Don't set unavailable to allow retry
         except Exception as err:
             _LOGGER.error("Unexpected error while displaying text: %s", err)
+
+    @property
+    def _carousel_entry_id(self) -> str:
+        return self._entry.entry_id
+
+    async def _carousel_show_text(self, value: str) -> None:
+        """A carousel text screen: like typing it, but sent even without Auto Update."""
+        self._current_text = value
+        self.async_write_ha_state()
+        resolved = await resolve_template_variables(self.hass, value)
+        await self._update_display(resolved.replace("\\n", "\n").replace("\\t", "\t"))
 
     async def _update_display(self, text: str | None = None) -> None:
         """Update the physical display with text and current settings.

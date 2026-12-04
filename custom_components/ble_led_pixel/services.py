@@ -495,6 +495,76 @@ def async_setup_services(hass: HomeAssistant) -> None:
         func="async_show_drawing",
     )
 
+    # --- carousel and notifications (carousel.py) ---------------------------
+    from .carousel import PRIORITIES, SCREEN_ACTIONS
+
+    screen_fields = {
+        vol.Optional("action", default="text"): vol.In(SCREEN_ACTIONS),
+        vol.Optional("text"): cv.string,
+        vol.Optional("data", default=dict): dict,
+        vol.Optional("duration"): vol.All(vol.Coerce(float), vol.Range(min=2, max=3600)),
+    }
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        "set_carousel",
+        entity_domain=Platform.TEXT,
+        schema={
+            vol.Required("screens"): [dict],
+            vol.Optional("enabled"): cv.boolean,
+        },
+        func="async_set_carousel",
+    )
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        "carousel_add_screen",
+        entity_domain=Platform.TEXT,
+        schema={
+            vol.Required("name"): cv.string,
+            **screen_fields,
+            vol.Optional("show_if"): cv.string,
+            vol.Optional("position"): vol.All(vol.Coerce(int), vol.Range(min=1, max=50)),
+        },
+        func="async_carousel_add_screen",
+    )
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        "carousel_remove_screen",
+        entity_domain=Platform.TEXT,
+        schema={vol.Required("name"): cv.string},
+        func="async_carousel_remove_screen",
+    )
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        "carousel_next",
+        entity_domain=Platform.TEXT,
+        schema={},
+        func="async_carousel_next",
+    )
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        "show_notification",
+        entity_domain=Platform.TEXT,
+        schema={
+            vol.Optional("name", default="notification"): cv.string,
+            **screen_fields,
+            vol.Optional("priority", default="normal"): vol.In(list(PRIORITIES)),
+        },
+        func="async_show_notification",
+    )
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        "dismiss_notification",
+        entity_domain=Platform.TEXT,
+        schema={vol.Optional("name"): cv.string},
+        func="async_dismiss_notification",
+    )
+
     service.async_register_platform_entity_service(
         hass,
         DOMAIN,

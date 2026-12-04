@@ -14,6 +14,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from .api import BleLedPixelAPI, BleLedPixelConnectionError
 from .const import DOMAIN, CONF_ADDRESS, CONF_NAME
 from .entity import panel_device_info
+from .carousel_entities import carousel_entities
 from .group import is_group_entry
 from .common import get_entity_id_by_unique_id
 from .common import update_panel_display
@@ -34,7 +35,13 @@ async def async_setup_entry(
     if is_group_entry(entry):
         from .group_entities import BleLedPixelGroupPower
 
-        async_add_entities([BleLedPixelGroupPower(hass, hass.data[DOMAIN][entry.entry_id])])
+        from .group import group_device_info
+
+        group = hass.data[DOMAIN][entry.entry_id]
+        async_add_entities([
+            BleLedPixelGroupPower(hass, group),
+            *carousel_entities(hass, entry.entry_id, group.address, group_device_info(group), "switch"),
+        ])
         return
 
     address = entry.data[CONF_ADDRESS]
@@ -48,6 +55,7 @@ async def async_setup_entry(
         BleLedPixelAutoUpdateSwitch(api, entry, address, name),
         BleLedPixelClock24HSwitch(hass, api, entry, address, name),
         BleLedPixelClockShowDateSwitch(hass, api, entry, address, name),
+        *carousel_entities(hass, entry.entry_id, address, panel_device_info(api, address, name), "switch"),
     ])
 
 
