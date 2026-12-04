@@ -67,6 +67,9 @@ class PixelArtOptions:
     # Centre of interest as fractions of the photo (0..1); overrides "smart".
     focus_x: float | None = None
     focus_y: float | None = None
+    # 1 = the largest part of the photo with the panel's shape; 2 = half as
+    # wide and high (closer in), and so on.
+    zoom: float = 1.0
 
 
 def _open(data: bytes) -> Image.Image:
@@ -152,6 +155,9 @@ def _crop_to_shape(img: Image.Image, width: int, height: int, options: PixelArtO
         win_w, win_h = max(1, round(src_h * target_ratio)), src_h
     else:
         win_w, win_h = src_w, max(1, round(src_w / target_ratio))
+    zoom = max(1.0, float(options.zoom or 1.0))
+    if zoom > 1.0:
+        win_w, win_h = max(1, round(win_w / zoom)), max(1, round(win_h / zoom))
 
     focus = None
     if options.focus_x is not None or options.focus_y is not None:

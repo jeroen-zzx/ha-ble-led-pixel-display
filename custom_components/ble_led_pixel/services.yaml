@@ -1185,6 +1185,18 @@ send_photo:
           min: 0
           max: 1
           step: 0.05
+    zoom:
+      name: Zoom
+      description: >
+        1 uses the largest part of the photo that has the panel's shape; 2
+        uses half its width and height around the focus, and so on.
+      required: false
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 8
+          step: 0.1
     colors:
       name: Colours
       description: How many colours the result may use (adaptive palette).

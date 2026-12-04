@@ -29,6 +29,7 @@ _FLOAT_LIMITS = {
     "brightness": (0.3, 2.0),
     "focus_x": (0.0, 1.0),
     "focus_y": (0.0, 1.0),
+    "zoom": (1.0, 8.0),
 }
 
 

@@ -35,6 +35,7 @@ const PANEL_TEXTS = {
     show: "Show", text_placeholder: "Type text, templates allowed",
     layout: "Layout", layout_hint: "How the panels hang together. Saving reloads the group.",
     save: "Save", saved: "Saved", rotation: "Rotation",
+    resync: "Resync", resync_hint: "Panels drifted apart? Sends what is shown to all of them at once.", resynced: "Sent again to all panels",
     rotation_hint: "Turns everything this panel shows, e.g. when it hangs upside down.",
     pos_left: "Left", pos_right: "Right", pos_top: "Top", pos_bottom: "Bottom",
     pos_tl: "Top left", pos_tr: "Top right", pos_bl: "Bottom left", pos_br: "Bottom right", pos_n: "Position",
@@ -76,6 +77,7 @@ const PANEL_TEXTS = {
     show: "Tonen", text_placeholder: "Typ tekst, templates mogen",
     layout: "Indeling", layout_hint: "Hoe de panelen samen hangen. Opslaan laadt de groep opnieuw.",
     save: "Opslaan", saved: "Opgeslagen", rotation: "Draaiing",
+    resync: "Gelijkzetten", resync_hint: "Lopen de panelen uit de pas? Stuurt wat er staat opnieuw naar alle panelen tegelijk.", resynced: "Opnieuw naar alle panelen gestuurd",
     rotation_hint: "Draait alles wat dit paneel toont, bijvoorbeeld als het ondersteboven hangt.",
     pos_left: "Links", pos_right: "Rechts", pos_top: "Boven", pos_bottom: "Onder",
     pos_tl: "Linksboven", pos_tr: "Rechtsboven", pos_bl: "Linksonder", pos_br: "Rechtsonder", pos_n: "Positie",
@@ -112,7 +114,7 @@ PANEL_TEXTS.de = {
   ...PANEL_TEXTS.en,
   title: "LED-Panels", displays: "Anzeigen", draw: "Zeichnen", add: "Panel oder Gruppe hinzufügen",
   panel: "Panel", group: "Gruppe", on: "An", off: "Aus", back: "Zurück", save: "Speichern",
-  carousel: "Karussell", wake: "Wecklicht", notifications: "Meldungen", layout: "Anordnung",
+  carousel: "Karussell", resync: "Synchronisieren", wake: "Wecklicht", notifications: "Meldungen", layout: "Anordnung",
   red: "Rot", green: "Grün", auto: "Auto", delete: "Löschen", cancel: "Abbrechen",
 };
 
@@ -265,6 +267,10 @@ function widgetToScreen(widget, size) {
       if (!w.media) throw new Error("need_entity");
       action = "send_photo";
       data = /^https?:/.test(w.media) ? { url: w.media } : { media: w.media };
+      if (w.focus_x != null && w.focus_y != null) {
+        // The part chosen with the frame on the photo.
+        Object.assign(data, { crop: "center", focus_x: Number(w.focus_x), focus_y: Number(w.focus_y), zoom: Number(w.zoom) || 1 });
+      }
       break;
     case "advanced":
       action = w.action || "text";
@@ -442,9 +448,13 @@ const STYLES = `
   .wake-state { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 10px; background: var(--lp-soft); margin-bottom: 10px; }
   .swatch { width: 14px; height: 14px; border-radius: 50%; border: var(--lp-border); flex: none; }
   .wake-state .swatch { width: 22px; height: 22px; }
-  .backdrop { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.55); display: flex; align-items: center;
+  .backdrop { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.7); display: flex; align-items: center;
     justify-content: center; padding: 16px; }
-  .dialog { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: var(--lp-card);
+  /* Themes often make cards see-through; the dialog gets the card colour
+     painted over a solid base so it is always readable. */
+  .dialog { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto;
+    background-color: var(--primary-background-color, #111);
+    background-image: linear-gradient(var(--lp-card), var(--lp-card)); box-shadow: 0 8px 32px rgba(0,0,0,.5);
     border: var(--lp-border); border-radius: 16px; padding: 20px; }
   .dialog h2 { margin: 0 0 16px; font-size: 18px; font-weight: 500; display: flex; align-items: center; gap: 10px; }
   .tiles { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
@@ -741,6 +751,9 @@ class BleLedPixelPanel extends HTMLElement {
           <span class="mini"><button data-action="layout-move" data-index="${i}" data-delta="-1" title="${esc(pt(h, "up"))}">▲</button>
           <button data-action="layout-move" data-index="${i}" data-delta="1" title="${esc(pt(h, "down"))}">▼</button></span></div>`).join("")}
       <div class="actions"><span class="grow"></span><button class="btn primary" data-action="layout-save" ${changed ? "" : "disabled"}>${esc(pt(h, "save"))}</button></div>
+      ${d.entities.resync ? `<div class="row" style="margin-top:8px;border-top:var(--lp-border)"><span class="ic">${icon("mdi:sync")}</span>
+        <span class="txt"><div class="t1">${esc(pt(h, "resync"))}</div><div class="t2" style="white-space:normal">${esc(pt(h, "resync_hint"))}</div></span>
+        <button class="btn" data-action="resync" data-entity="${esc(d.entities.resync)}">${icon("mdi:sync", 16)} ${esc(pt(h, "resync"))}</button></div>` : ""}
     </div>`;
   }
 
@@ -928,6 +941,9 @@ class BleLedPixelPanel extends HTMLElement {
         break;
       }
       case "press": if (target.dataset.entity) await this._call("button", "press", {}, { entity_id: target.dataset.entity }); break;
+      case "resync":
+        if (await this._call("button", "press", {}, { entity_id: target.dataset.entity })) this._toast(pt(this._hass, "resynced"));
+        break;
       case "show-text": {
         const input = this.shadowRoot.querySelector('input[data-bind="text"]');
         if (await this._call("text", "set_value", { value: input.value }, { entity_id: target.dataset.entity })) {
@@ -951,14 +967,14 @@ class BleLedPixelPanel extends HTMLElement {
         const widget = { type, name: pt(this._hass, `w_${type}`), duration: 10, color: "#ffffff" };
         if (type === "energy") widget.icon = "mdi:flash";
         if (type === "drawing") await this._loadDrawings();
-        this._dialog = { kind: "edit", index: -1, widget };
+        this._dialog = { kind: "edit", index: -1, widget, size: this._size(d) };
         this._render(); break;
       }
       case "edit-screen": {
         const index = Number(target.dataset.index);
         const widget = screenToWidget(d.carousel.screens[index]);
         if (widget.type === "drawing") await this._loadDrawings();
-        this._dialog = { kind: "edit", index, widget };
+        this._dialog = { kind: "edit", index, widget, size: this._size(d) };
         this._render(); break;
       }
       case "move-screen":
@@ -1108,7 +1124,8 @@ class BleLedPixelPanel extends HTMLElement {
         fields = f("drawing", `<select data-field="drawing">${(this._drawings || []).map((x) => `<option ${x.name === w.drawing ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`);
         break;
       case "photo":
-        fields = f("media", `<input type="text" data-field="media" value="${esc(w.media || "")}" placeholder="media-source://media_source/local/photo.jpg">`);
+        fields = f("media", `<input type="text" data-field="media" value="${esc(w.media || "")}" placeholder="media-source://media_source/local/photo.jpg">`)
+          + `<ble-led-pixel-photo-frame></ble-led-pixel-photo-frame>`;
         break;
       default:
         fields = f("action", `<select data-field="action" data-rerender="1">${SCREEN_ACTIONS.map((x) => `<option ${x === (w.action || "text") ? "selected" : ""}>${x}</option>`).join("")}</select>`)
@@ -1143,6 +1160,7 @@ class BleLedPixelPanel extends HTMLElement {
   _wireDialog() {
     const w = this._dialog?.widget;
     if (!w) return;
+    this._wirePhotoFrame(w);
     this.shadowRoot.querySelectorAll("[data-picker]").forEach((slot) => {
       const key = slot.dataset.picker;
       const domains = slot.dataset.domains ? slot.dataset.domains.split(",") : null;
@@ -1172,6 +1190,40 @@ class BleLedPixelPanel extends HTMLElement {
         <datalist id="${id}">${options.map((e) => `<option value="${esc(e)}">${esc(states[e].attributes.friendly_name || "")}</option>`).join("")}</datalist>`;
       slot.querySelector("input").addEventListener("change", (ev) => set(ev.target.value.trim()));
     });
+  }
+
+  /** The frame to choose the part of a photo screen's photo. */
+  _wirePhotoFrame(w) {
+    const frame = this.shadowRoot.querySelector(".dialog ble-led-pixel-photo-frame");
+    if (!frame) return;
+    const [width, height] = this._dialog.size || [64, 16];
+    frame.hass = this._hass;
+    frame.ratio = width / height;
+    if (w.focus_x != null) frame.value = { focus_x: w.focus_x, focus_y: w.focus_y, zoom: w.zoom || 1 };
+    frame.addEventListener("frame-changed", (ev) => Object.assign(w, ev.detail.value));
+    const show = async (media) => {
+      frame.src = (await this._photoUrl(media)) || "";
+    };
+    const input = this.shadowRoot.querySelector('.dialog [data-field="media"]');
+    input.addEventListener("change", () => {
+      w.media = input.value.trim();
+      delete w.focus_x; delete w.focus_y; delete w.zoom;
+      frame.value = {};
+      show(w.media);
+    });
+    show(w.media);
+  }
+
+  /** A URL the browser can show for a media id or URL, or null. */
+  async _photoUrl(media) {
+    if (!media) return null;
+    if (/^https?:|^\//.test(media)) return media;
+    try {
+      const result = await this._hass.callWS({ type: "media_source/resolve_media", media_content_id: media });
+      return this._hass.hassUrl ? this._hass.hassUrl(result.url) : result.url;
+    } catch (err) {
+      return null;
+    }
   }
 
   /** Fill in what an entity tells about itself: name, icon, unit. */

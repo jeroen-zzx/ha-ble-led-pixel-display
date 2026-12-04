@@ -100,6 +100,7 @@ class BleLedPixelGroupDisplay(CarouselActions, TextEntity, RestoreEntity):
         """
         self._current_text = value
         self.async_write_ha_state()
+        self._group.remember(lambda: self.async_set_value(value))
         resolved = await resolve_template_variables(self.hass, value)
         text = resolved.replace("\\n", "\n").replace("\\t", "\t")
 
@@ -122,6 +123,8 @@ class BleLedPixelGroupDisplay(CarouselActions, TextEntity, RestoreEntity):
 
     async def _run_action(self, action: str, kwargs: dict[str, Any]) -> None:
         """Hand a display action to the members, or render it across them."""
+        if action not in SLOT_ACTIONS or action == "show_slot":
+            self._group.remember(lambda: self._run_action(action, dict(kwargs)))
         if self._group.mode in SPAN_MODES and action not in SLOT_ACTIONS:
             from .group_span import SPAN_ACTIONS
 

@@ -30,9 +30,10 @@ async def async_setup_entry(
 
     if is_group_entry(entry):
         group = hass.data[DOMAIN][entry.entry_id]
-        async_add_entities(
-            carousel_entities(hass, entry.entry_id, group.address, group_device_info(group), "button")
-        )
+        async_add_entities([
+            *carousel_entities(hass, entry.entry_id, group.address, group_device_info(group), "button"),
+            BleLedPixelGroupResyncButton(group),
+        ])
         return
 
     address = entry.data[CONF_ADDRESS]
@@ -221,3 +222,20 @@ class BleLedPixelSyncTimeButton(ButtonEntity):
     def available(self) -> bool:
         """Return True if entity is available."""
         return True
+
+class BleLedPixelGroupResyncButton(ButtonEntity):
+    """Send what a group shows to all its panels again, so they run in step."""
+
+    _attr_has_entity_name = True
+    _attr_name = "Resync"
+    _attr_icon = "mdi:sync"
+
+    def __init__(self, group: Any) -> None:
+        from .group import group_device_info
+
+        self._group = group
+        self._attr_unique_id = f"{group.address}_resync"
+        self._attr_device_info = group_device_info(group)
+
+    async def async_press(self) -> None:
+        await self._group.async_resync()
