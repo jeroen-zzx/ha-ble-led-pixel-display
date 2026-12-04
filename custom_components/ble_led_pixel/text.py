@@ -428,6 +428,19 @@ class BleLedPixelTextDisplay(TextEntity, RestoreEntity):
         ):
             raise HomeAssistantError("Failed to send the photo - check the logs for details")
 
+    async def async_show_drawing(
+        self, name: str, resize_method: str = "fit", save_slot: int = 0
+    ) -> None:
+        """Show a drawing saved with the pixel editor card (service: show_drawing)."""
+        from .drawings import read_drawing
+
+        picture = await self.hass.async_add_executor_job(read_drawing, self.hass, name)
+        if not await self._api.send_image_bytes(
+            picture, ".png", resize_method=resize_method, save_slot=save_slot,
+            label=f"drawing '{name}'",
+        ):
+            raise HomeAssistantError(f"Failed to show the drawing '{name}' - check the logs for details")
+
     async def async_send_image_data(
         self,
         data: str,

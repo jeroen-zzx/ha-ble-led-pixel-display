@@ -311,9 +311,10 @@ def test_card_is_registered_once_and_never_raises():
     hass = CardHass()
     asyncio.run(card.async_register_card(hass))
     asyncio.run(card.async_register_card(hass))
-    assert len(registered) == 1 and len(loaded) == 1
+    assert len(registered) == 2 and len(loaded) == 2
     assert loaded[0].startswith("/ble_led_pixel/ble-led-pixel-card.js?v=")
-    assert card.CARD_FILE.is_file()
+    assert loaded[1].startswith("/ble_led_pixel/ble-led-pixel-editor-card.js?v=")
+    assert card.CARD_FILE.is_file() and card.EDITOR_CARD_FILE.is_file()
 
     class Broken(CardHass):
         data = {}
@@ -413,7 +414,7 @@ def test_the_card_effects_hold_up_in_node():
         pytest.skip("node is not installed")
     root = Path(__file__).resolve().parent.parent
     result = subprocess.run(
-        [node, "--test", "tests/js/card_effects.test.mjs"],
+        [node, "--test", "tests/js/card_effects.test.mjs", "tests/js/editor_grid.test.mjs"],
         cwd=root, capture_output=True, text=True, timeout=60,
     )
     assert result.returncode == 0, result.stdout + result.stderr

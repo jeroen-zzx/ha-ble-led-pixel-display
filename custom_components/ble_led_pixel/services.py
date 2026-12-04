@@ -483,6 +483,21 @@ def async_setup_services(hass: HomeAssistant) -> None:
     service.async_register_platform_entity_service(
         hass,
         DOMAIN,
+        "show_drawing",
+        entity_domain=Platform.TEXT,
+        schema={
+            vol.Required("name"): cv.string,
+            vol.Optional("resize_method", default="fit"): vol.In(["crop", "fit"]),
+            vol.Optional("save_slot", default=0): vol.All(
+                vol.Coerce(int), vol.Range(min=0, max=10)
+            ),
+        },
+        func="async_show_drawing",
+    )
+
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
         "show_preset",
         entity_domain=Platform.TEXT,
         schema={

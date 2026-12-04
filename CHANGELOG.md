@@ -604,6 +604,14 @@ out is easy and undoing it needs physical access to the power supply.
 
 ### Added
 
+- **A pixel editor card to draw on a panel or group and send the drawing.**
+  Pen, eraser, fill, colour picker and undo on a grid of the panel's size;
+  a photo can be the starting point (converted by the integration, then
+  touched up). Served by the integration like the preview card.
+- **Drawings can be saved by name and shown with `show_drawing`.** They are
+  PNG files in `<config>/ble_led_pixel/drawings/`; `GET/POST/DELETE
+  /api/ble_led_pixel/drawings` lists, saves and deletes them (saving and
+  deleting for administrators only).
 - **`send_photo` turns a photo into pixel art for the panel.** It crops to the
   panel's shape around the busiest part of the photo (or the middle, a chosen
   point, or the whole photo with black bars), raises contrast and saturation,

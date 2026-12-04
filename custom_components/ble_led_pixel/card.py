@@ -20,6 +20,8 @@ _LOGGER = logging.getLogger(__name__)
 
 CARD_FILE = Path(__file__).parent / "www" / "ble-led-pixel-card.js"
 CARD_URL = f"/{DOMAIN}/ble-led-pixel-card.js"
+EDITOR_CARD_FILE = Path(__file__).parent / "www" / "ble-led-pixel-editor-card.js"
+EDITOR_CARD_URL = f"/{DOMAIN}/ble-led-pixel-editor-card.js"
 
 
 def _version() -> str:
@@ -37,11 +39,15 @@ async def async_register_card(hass: HomeAssistant) -> None:
     try:
         version = await hass.async_add_executor_job(_version)
         await hass.http.async_register_static_paths(
-            [StaticPathConfig(CARD_URL, str(CARD_FILE), False)]
+            [
+                StaticPathConfig(CARD_URL, str(CARD_FILE), False),
+                StaticPathConfig(EDITOR_CARD_URL, str(EDITOR_CARD_FILE), False),
+            ]
         )
         # The version in the URL makes browsers fetch the new file after an
         # update instead of running the cached old one.
         add_extra_js_url(hass, f"{CARD_URL}?v={version}")
+        add_extra_js_url(hass, f"{EDITOR_CARD_URL}?v={version}")
         hass.data[f"{DOMAIN}_card_registered"] = True
     except Exception as err:  # noqa: BLE001
         _LOGGER.warning("Could not register the dashboard card: %s", err)

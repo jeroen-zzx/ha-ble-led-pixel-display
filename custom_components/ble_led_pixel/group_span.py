@@ -311,6 +311,18 @@ async def span_send_image_data(
     )
 
 
+async def span_show_drawing(
+    hass: HomeAssistant, group: PanelGroup, name: str,
+    resize_method: str = "fit", save_slot: int = 0,
+) -> None:
+    from .drawings import read_drawing
+
+    picture = await hass.async_add_executor_job(read_drawing, hass, name)
+    await async_span_picture(
+        hass, group, picture, resize_method=resize_method, save_slot=save_slot
+    )
+
+
 async def async_span_text_value(hass: HomeAssistant, group: PanelGroup, text: str) -> None:
     """Text typed into the group's Display: scrolls when it is too wide."""
     _apis, widths, height = await async_canvas(group)
@@ -329,4 +341,5 @@ SPAN_ACTIONS = {
     "send_mdi_icon": span_send_mdi_icon,
     "send_photo": span_send_photo,
     "send_image_data": span_send_image_data,
+    "show_drawing": span_show_drawing,
 }

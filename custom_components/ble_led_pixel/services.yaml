@@ -1301,6 +1301,40 @@ send_image_data:
         number:
           min: 0
           max: 10
+show_drawing:
+  name: Show Drawing
+  description: >
+    Show a drawing saved with the pixel editor card. Saved drawings are files
+    in <config>/ble_led_pixel/drawings/.
+  target:
+    entity:
+      integration: ble_led_pixel
+      domain: text
+  fields:
+    name:
+      name: Name
+      description: The name the drawing was saved under.
+      required: true
+      example: "heart"
+      selector:
+        text:
+    resize_method:
+      name: Resize Method
+      required: false
+      default: "fit"
+      selector:
+        select:
+          options:
+            - "crop"
+            - "fit"
+    save_slot:
+      name: Save Slot
+      required: false
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 10
 show_preset:
   name: Show preset
   description: >-

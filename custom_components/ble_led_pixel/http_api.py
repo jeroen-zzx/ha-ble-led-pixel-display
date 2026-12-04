@@ -91,3 +91,64 @@ class PixelArtPreviewView(HomeAssistantView):
         except Exception:  # noqa: BLE001 - anything Pillow cannot read
             return self.json_message("Could not read the photo", 400)
         return self.json({"data": base64.b64encode(art).decode("ascii"), "width": width, "height": height})
+
+
+DRAWINGS_URL = "/api/ble_led_pixel/drawings"
+
+
+class DrawingsView(HomeAssistantView):
+    """List, save and delete the pixel editor's drawings.
+
+    Anyone logged in may look at them; saving and deleting writes files in
+    the configuration directory and is for administrators only.
+    """
+
+    url = DRAWINGS_URL
+    name = "api:ble_led_pixel:drawings"
+    requires_auth = True
+
+    async def get(self, request: web.Request) -> web.Response:
+        from .drawings import list_drawings
+
+        hass = request.app["hass"]
+        return self.json({"drawings": await hass.async_add_executor_job(list_drawings, hass)})
+
+    async def post(self, request: web.Request) -> web.Response:
+        from homeassistant.exceptions import HomeAssistantError
+
+        from .drawings import normalize_name, save_drawing
+
+        hass = request.app["hass"]
+        user = request.get("hass_user")
+        if user is None or not user.is_admin:
+            return self.json_message("Only administrators can save drawings", 403)
+        try:
+            body = await request.json()
+            name = normalize_name(body["name"])
+            text = str(body["data"])
+            if text.startswith("data:"):
+                text = text.partition(",")[2]
+            png = base64.b64decode(text, validate=True)
+            path = await hass.async_add_executor_job(save_drawing, hass, name, png)
+        except (KeyError, TypeError, ValueError, binascii.Error):
+            return self.json_message("Expected JSON with name and data (base64 PNG)", 400)
+        except HomeAssistantError as err:
+            return self.json_message(str(err), 400)
+        return self.json({"name": name, "path": str(path)})
+
+    async def delete(self, request: web.Request) -> web.Response:
+        from homeassistant.exceptions import HomeAssistantError
+
+        from .drawings import delete_drawing
+
+        hass = request.app["hass"]
+        user = request.get("hass_user")
+        if user is None or not user.is_admin:
+            return self.json_message("Only administrators can delete drawings", 403)
+        try:
+            removed = await hass.async_add_executor_job(
+                delete_drawing, hass, request.query.get("name", "")
+            )
+        except HomeAssistantError as err:
+            return self.json_message(str(err), 400)
+        return self.json({"removed": removed})

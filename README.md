@@ -31,6 +31,7 @@
 - [Display modes](#display-modes)
 - [Panel groups: mirror or side by side](#panel-groups-mirror-or-side-by-side)
 - [Photos as pixel art](#photos-as-pixel-art)
+- [Pixel editor card: draw and send](#pixel-editor-card-draw-and-send)
 - [Avoiding flicker: how updates actually work](#avoiding-flicker-how-updates-actually-work)
 - [Examples](#examples)
 - [Fonts](#fonts)
@@ -507,6 +508,41 @@ data:
 Aimed at a side-by-side group, the photo is converted once for the whole
 canvas. `send_image_data` shows a PNG or GIF passed inline as base64 — this
 is what the pixel editor card sends.
+
+## Pixel editor card: draw and send
+
+The integration also brings a second card, **BLE LED Pixel Editor**, for
+drawing on a panel pixel by pixel. Pick the panel's (or group's) **Display**
+entity; the size comes from the device's Preview entity, so a side-by-side
+group of two 64×16 panels gives a 128×16 canvas.
+
+```yaml
+type: custom:ble-led-pixel-editor-card
+entity: text.living_room_display
+title: Draw
+```
+
+- **Pen, eraser, fill and colour picker**, sixteen LED-friendly colours plus
+  any colour, undo and clear. Works with a mouse, a pen or a finger.
+- **Start from a photo**: choose a picture on your phone or computer. The
+  browser shrinks it, the integration converts it with the same code as
+  `send_photo`, and the result lands in the grid to touch up. Crop, palette
+  and number of colours can be changed and the photo is converted again.
+- **Send to panel** calls `send_image_data` on the Display entity.
+- **Save** (administrators) stores the drawing under a name as
+  `<config>/ble_led_pixel/drawings/<name>.png`. Saved drawings are listed in
+  the card to open again, and automations show them by name:
+
+```yaml
+action: ble_led_pixel.show_drawing
+target:
+  entity_id: text.living_room_display
+data:
+  name: heart
+```
+
+The optional `width` and `height` set the canvas size by hand, for example
+when the Preview entity is disabled.
 
 ## Avoiding flicker: how updates actually work
 
