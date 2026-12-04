@@ -1654,3 +1654,64 @@ dismiss_notification:
       name: Name
       selector:
         text:
+
+set_wake_light:
+  name: Set Wake Light
+  description: >
+    Red while it is too early to get up, green when it is time. On the chosen
+    days the display turns on at on_time (red), turns green at green_time and
+    goes off at off_time. mode red or green sets the colour by hand until the
+    schedule next changes something; auto follows the schedule again.
+  target:
+    entity:
+      integration: ble_led_pixel
+      domain: text
+  fields:
+    mode:
+      name: Mode
+      selector:
+        select:
+          options: [auto, red, green, "off"]
+    enabled:
+      name: Enabled
+      selector:
+        boolean:
+    days:
+      name: Days
+      description: 0 is Monday, 6 is Sunday.
+      example: "[0, 1, 2, 3, 4]"
+      selector:
+        object:
+    on_time:
+      name: On (red)
+      example: "06:30"
+      selector:
+        time:
+    green_time:
+      name: Green
+      example: "07:00"
+      selector:
+        time:
+    off_time:
+      name: Off
+      example: "08:00"
+      selector:
+        time:
+    brightness:
+      name: Brightness
+      selector:
+        number:
+          min: 1
+          max: 100
+    turn_off:
+      name: Turn off at the end
+      selector:
+        boolean:
+    red_color:
+      name: Red colour
+      selector:
+        color_rgb:
+    green_color:
+      name: Green colour
+      selector:
+        color_rgb:

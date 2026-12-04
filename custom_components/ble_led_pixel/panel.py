@@ -41,6 +41,7 @@ ENTITY_KEYS: dict[str, tuple[str, str]] = {
     "carousel": ("carousel", "switch"),
     "carousel_screen": ("carousel_screen", "sensor"),
     "carousel_next": ("carousel_next", "button"),
+    "orientation": ("orientation_select", "select"),
 }
 
 
@@ -93,10 +94,12 @@ def async_remove_panel_if_unused(hass: HomeAssistant, leaving_entry_id: str) -> 
 def build_overview(hass: HomeAssistant) -> dict[str, Any]:
     """Every set-up panel and group, its entities and its carousel."""
     from .carousel import CAROUSELS_KEY
+    from .wakelight import WAKE_LIGHTS_KEY
     from .common import get_entity_id_by_unique_id
     from .group import group_unique_prefix, is_group_entry
 
     carousels = hass.data.get(CAROUSELS_KEY, {})
+    wake_lights = hass.data.get(WAKE_LIGHTS_KEY, {})
     loaded = hass.data.get(DOMAIN, {})
     displays: list[dict[str, Any]] = []
     for entry in hass.config_entries.async_entries(DOMAIN):
@@ -116,6 +119,7 @@ def build_overview(hass: HomeAssistant) -> dict[str, Any]:
             for key, (suffix, platform) in ENTITY_KEYS.items()
         }
         carousel = carousels.get(entry.entry_id)
+        wake = wake_lights.get(entry.entry_id)
         displays.append({
             "entry_id": entry.entry_id,
             "title": entry.title or entry.data.get(CONF_NAME) or address,
@@ -124,11 +128,13 @@ def build_overview(hass: HomeAssistant) -> dict[str, Any]:
             "members": members,
             "loaded": entry.entry_id in loaded,
             "entities": entities,
+            "wake_light": None if wake is None else wake.as_dict(),
             "carousel": None if carousel is None else {
                 "enabled": carousel.enabled,
                 "current": carousel.current_name,
                 "queued": carousel.queued,
                 "screens": carousel.screens,
+                "pinned": (carousel.pinned or {}).get("name"),
             },
         })
     # Panels first, then groups, each by name.

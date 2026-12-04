@@ -111,6 +111,10 @@ def normalize_screen(raw: dict[str, Any], index: int = 0) -> dict[str, Any]:
     }
     if raw.get("show_if"):
         screen["show_if"] = str(raw["show_if"])
+    # What the LED Panels page built the screen from (a sensor, the weather,
+    # the calendar...), so it can be edited in that form again. Not used here.
+    if isinstance(raw.get("widget"), dict):
+        screen["widget"] = raw["widget"]
     return screen
 
 
@@ -182,7 +186,12 @@ class Carousel:
         # Set by the Display entity: shows text as if typed into it.
         self.show_text: Callable[[str], Awaitable[None]] | None = None
 
-        # What is on the panel now: ("screen", screen) or ("notification", note).
+        # Shown until unpinned, in front of screens and notifications (only a
+        # critical notification still goes first). Used by the wake light.
+        self._pinned: dict[str, Any] | None = None
+
+        # What is on the panel now: ("screen", screen), ("notification", note)
+        # or ("pinned", item).
         self.current: tuple[str, dict[str, Any]] | None = None
         self._current_started = 0.0
         self._current_length = 0.0
@@ -217,7 +226,9 @@ class Carousel:
         if self.current is None:
             return None
         kind, item = self.current
-        return item["name"] if kind == "screen" else f"notification: {item['name']}"
+        if kind == "notification":
+            return f"notification: {item['name']}"
+        return item["name"]
 
     @property
     def queued(self) -> int:
@@ -290,6 +301,23 @@ class Carousel:
     def next_screen(self) -> None:
         self._interrupt_screen()
 
+    @property
+    def pinned(self) -> dict[str, Any] | None:
+        return self._pinned
+
+    def pin(self, item: dict[str, Any]) -> None:
+        """Show this until unpin(); replaces whatever is on the panel now."""
+        self._pinned = normalize_screen({**item, "duration": item.get("duration", MAX_SECONDS)})
+        self._wake.set()
+        self._changed()
+
+    def unpin(self) -> None:
+        if self._pinned is None:
+            return
+        self._pinned = None
+        self._wake.set()
+        self._changed()
+
     def notify(
         self,
         *,
@@ -336,6 +364,8 @@ class Carousel:
         if self.current is None:
             return True
         kind, item = self.current
+        if kind == "pinned":
+            return note["priority"] >= PRIORITIES["critical"]
         if kind == "screen":
             return note["priority"] >= PRIORITIES["normal"]
         return note["priority"] > item["priority"]
@@ -347,6 +377,10 @@ class Carousel:
     # --- the loop ------------------------------------------------------------
 
     async def _next_item(self) -> tuple[str, dict[str, Any]] | None:
+        if self._pinned is not None:
+            if self._notes and -self._notes[0][0] >= PRIORITIES["critical"]:
+                return ("notification", heapq.heappop(self._notes)[2])
+            return ("pinned", self._pinned)
         if self._notes:
             return ("notification", heapq.heappop(self._notes)[2])
         if not self.enabled or not self.screens:
@@ -402,6 +436,11 @@ class Carousel:
                 raise
             except Exception as err:  # noqa: BLE001 - one failing screen must not stop the loop
                 _LOGGER.warning("Carousel %s: '%s' failed: %s", self.key, entry["name"], err)
+
+            if kind == "pinned":
+                # Stays until something changes; then the loop decides again.
+                await self._wake.wait()
+                continue
 
             # Time spent sending counts towards the screen's time.
             remaining = entry["duration"] - (self._clock() - started)
@@ -517,3 +556,9 @@ class CarouselActions:
     async def async_dismiss_notification(self, name: str | None = None) -> None:
         """Drop notifications (service: dismiss_notification)."""
         self._carousel().dismiss(name)
+
+    async def async_set_wake_light(self, mode: str | None = None, **settings: Any) -> None:
+        """Change the wake light's settings or colour (service: set_wake_light)."""
+        from .wakelight import get_wake_light
+
+        await get_wake_light(self.hass, self._carousel_entry_id).async_configure(mode, **settings)

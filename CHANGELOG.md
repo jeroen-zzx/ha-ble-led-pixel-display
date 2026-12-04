@@ -604,6 +604,19 @@ out is easy and undoing it needs physical access to the power supply.
 
 ### Added
 
+- **A wake light for a child's room.** On the chosen days the display turns
+  on red, turns green when it is time to get up, and goes off (and is
+  switched off) afterwards. A colour can be set by hand and holds until the
+  schedule's next change. It is pinned on the carousel, so only critical
+  notifications cut in. New action `set_wake_light`; settings survive a
+  restart.
+- **The LED Panels page is redesigned.** Cards per display with a detail page
+  per panel or group; carousel screens are made from forms (sensor, energy,
+  weather, calendar, clock, text, drawing, photo) with entity pickers and an
+  optional "only when" condition; a group's layout and panel order can be
+  changed on the page (`POST /api/ble_led_pixel/group_layout`), a panel's
+  rotation too. Carousel screens keep the form they were made from
+  (`widget`).
 - **A carousel of screens per panel and group, with notifications that
   interrupt it.** Screens are display actions with data, a duration and an
   optional `show_if` template; text is re-rendered each round so entity

@@ -168,3 +168,44 @@ class OverviewView(HomeAssistantView):
         if user is None or not user.is_admin:
             return self.json_message("Administrators only", 403)
         return self.json(build_overview(request.app["hass"]))
+
+
+class GroupLayoutView(HomeAssistantView):
+    """Change a group's mode and the order of its panels from the LED Panels page."""
+
+    url = "/api/ble_led_pixel/group_layout"
+    name = "api:ble_led_pixel:group_layout"
+    requires_auth = True
+
+    async def post(self, request: web.Request) -> web.Response:
+        from .config_flow import _members_errors
+        from .const import CONF_GROUP_MODE, CONF_MEMBERS, DOMAIN, GROUP_MODES
+        from .group import is_group_entry
+
+        hass = request.app["hass"]
+        user = request.get("hass_user")
+        if user is None or not user.is_admin:
+            return self.json_message("Administrators only", 403)
+        try:
+            body = await request.json()
+            entry = hass.config_entries.async_get_entry(str(body["entry_id"]))
+            mode = str(body["mode"])
+            members = [str(m) for m in body["members"]]
+        except (KeyError, TypeError, ValueError):
+            return self.json_message("Expected entry_id, mode and members", 400)
+        if entry is None or entry.domain != DOMAIN or not is_group_entry(entry):
+            return self.json_message("Not a panel group", 404)
+        panels = {
+            e.entry_id for e in hass.config_entries.async_entries(DOMAIN)
+            if not is_group_entry(e) and e.source != "ignore"
+        }
+        if mode not in GROUP_MODES or len(set(members)) != len(members) or not set(members) <= panels:
+            return self.json_message("Unknown mode or panel", 400)
+        errors = _members_errors(members, mode)
+        if errors:
+            return self.json_message(next(iter(errors.values())), 400)
+        # The group reloads itself when its options change.
+        hass.config_entries.async_update_entry(
+            entry, options={**entry.options, CONF_MEMBERS: members, CONF_GROUP_MODE: mode}
+        )
+        return self.json({"ok": True})
