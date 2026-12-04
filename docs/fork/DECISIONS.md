@@ -85,3 +85,62 @@ OneDrive. De repo gebruikt hem via `git config core.sshCommand`. PR's naar upstr
 Jeroen zelf op GitHub; Claude bereidt titel en beschrijving voor.
 
 **Intrekken:** verwijder de key onder *Settings → Deploy keys* van de fork.
+
+---
+
+## D-006 Mirror en span in één branch
+
+*Datum: 2026-12-04*
+
+**Besluit:** stap 2 (mirror) en stap 3 (span) zitten samen in `feature/panel-group`.
+
+**Waarom:** ze delen de config flow, de groepsentiteiten en de manier waarop acties naar de
+leden gaan. Los zou stap 2 een config-optie "modus" krijgen met maar één keuze.
+
+**Hoe:** een groep is een eigen config entry (`entry_type: group`). Mirror stuurt elke actie naar
+de Display-entiteit van elk lid. Span rendert eerst op het hele canvas, knipt in stukken en
+stuurt die tegelijk (`group_span.py`). Acties die het paneel zelf tekent (presets, scorebord,
+timers, emoji) kunnen niet spannen en geven een duidelijke fout.
+
+---
+
+## D-007 Tekeningen als PNG-bestanden
+
+*Datum: 2026-12-04*
+
+**Besluit:** opgeslagen tekeningen zijn PNG's in `<config>/ble_led_pixel/drawings/`, niet in
+een HA-`Store`.
+
+**Waarom:** een bestand kun je ook buiten de kaart gebruiken (`send_image_file`, back-up,
+zelf neerzetten). Buiten `www/`, zodat ze niet zonder login op te halen zijn. Opslaan en
+verwijderen mag alleen een beheerder; bekijken mag iedere ingelogde gebruiker.
+
+---
+
+## D-008 Carrousel via de bestaande acties
+
+*Datum: 2026-12-04*
+
+**Besluit:** een scherm in de carrousel is gewoon een actie (`send_layout`, `send_text`,
+`show_drawing`, ...) met data en een duur, en de carrousel roept die actie aan op de
+Display-entiteit, zoals een automation zou doen. Instellen gaat via acties
+(`set_carousel`, `carousel_add_screen`), die in de app met de actie-editor te gebruiken zijn.
+
+**Waarom:** geen tweede "app"-systeem naast de acties. Panelen en groepen werken vanzelf
+hetzelfde, en elke actie houdt zijn eigen controles. Een options flow met lijsten van
+schermen is in HA erg onhandig; een beheerkaart kan later.
+
+**Gevolg:** tekstschermen gaan rechtstreeks naar de Display (ook als Auto Update uit staat).
+Meldingen worden niet bewaard over een herstart, schermen wel.
+
+---
+
+## D-009 Versienummer van de fork
+
+*Datum: 2026-12-04*
+
+**Besluit:** `fork-main` heeft versie `2.6.0-fork.1` in `manifest.json`. De feature-branches
+laten de versie ongemoeid; die bepaalt upstream bij een release.
+
+**Waarom:** de kaarten worden geladen met `?v=<versie>`, dus een nieuwe versie zorgt dat de
+browser de nieuwe JS haalt. Het achtervoegsel maakt duidelijk dat het geen upstream-release is.

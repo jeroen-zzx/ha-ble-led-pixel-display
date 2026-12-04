@@ -15,70 +15,40 @@ Ontwerpkeuzes die tijdens het werk vallen, komen in [DECISIONS.md](DECISIONS.md)
 | 0.4 | Upstream v2.5.2 ongewijzigd in je eigen HA installeren en paneel 1 koppelen | ⬜ (Jeroen) |
 | 0.5 | Paneel 2 uitpakken, koppelen en gegevens in [HARDWARE.md](HARDWARE.md) noteren | ⬜ (Jeroen) |
 
-## Stap 1 — `send_image_bytes` (voorbereiding)
+## Branches en volgorde
 
-Branch: `feature/send-image-bytes`
+Alle stappen zijn gebouwd op 2026-12-04, nog **niet getest op echte hardware of in HA**.
+De branches zijn gestapeld: elke branch begint op de vorige. Een PR naar upstream gaat dus in
+deze volgorde, of een branch wordt eerst op `main` gerebased.
 
-Een API-methode (en eventueel een service) die afbeeldingsbytes accepteert in plaats van een
-bestandspad, met dezelfde preview-registratie en "nieuwste wint"-logica als `send_image_file`.
-Die laatste gaat er intern gebruik van maken. Klein, goed testbaar en upstream-vriendelijk.
-Groepen en fotoconversie hebben dit nodig.
+```
+main ── send-image-bytes ── panel-group ── pixel-art ── pixel-editor-card ── carousel
+                                                                                │
+fork-main (docs + alles hierboven, versie 2.6.0-fork.1) ◄───────────────────────┘
+```
 
-## Stap 2 — Panelgroep: dupliceren (mirror)
+Stap 2 en 3 zitten samen in één branch, `feature/panel-group`: mirror en span delen
+config flow, entiteiten en verzendlaag (zie [D-006](DECISIONS.md)).
 
-Branch: `feature/panel-group` (vanaf stap 1)
+| Stap | Branch | Wat | Status |
+|---|---|---|---|
+| 1 | `feature/send-image-bytes` | `send_image_bytes()`: afbeeldingsbytes versturen, met preview en "nieuwste wint" | 🔄 gebouwd, wacht op test |
+| 2+3 | `feature/panel-group` | Panelgroep: mirror en naast elkaar (span, 128×16); `render_layout()` | 🔄 gebouwd, wacht op test |
+| 4 | `feature/pixel-art` | `send_photo` (foto → pixelart), `send_image_data`, endpoint `/api/ble_led_pixel/pixelart` | 🔄 gebouwd, wacht op test |
+| 5 | `feature/pixel-editor-card` | Tekenkaart, opgeslagen tekeningen, `show_drawing` | 🔄 gebouwd, wacht op test |
+| 6 | `feature/carousel` | Carrousel van schermen en meldingen met prioriteit | 🔄 gebouwd, wacht op test |
+| 7 | — | Testen in HA met beide panelen; bevindingen hieronder | ⬜ (Jeroen) |
 
-- Een nieuw soort config entry: **panelgroep**. Je kiest de leden (bestaande panelen) en de modus.
-  Daarvoor komt er een keuzemenu in de config flow: "Paneel toevoegen" of "Groep toevoegen".
-- De groep krijgt zijn eigen `text`-entiteit, preview, helderheid en aan/uit. De bestaande
-  entity services werken ook op de groep, en elke actie gaat parallel naar alle leden.
-- Er komt een gedeelde verzendlaag, zodat paneel en groep dezelfde interface hebben. Dat vermijdt
-  `if group:`-takken door de hele code.
+## Wat na de test nog open staat
 
-Open vragen: wat doet de groep als één lid offline is (overslaan of falen)?
-Mogen leden tegelijk zelfstandig gebruikt worden?
-
-## Stap 3 — Panelgroep: uitbreiden (span)
-
-Branch: `feature/panel-group-span` (vanaf stap 2)
-
-- Modus `span_horizontal` (later eventueel verticaal of een raster). Het canvas wordt de som van
-  de leden, bij ons 128×16.
-- Afbeeldingen en indelingen worden op het volle canvas gerenderd, per frame in stukken geknipt
-  en tegelijk verstuurd.
-- **Tekst die het paneel zelf tekent, kan niet over twee panelen lopen.** In span-modus renderen
-  we tekst dus zelf (via de composer) als GIF, en knippen die in stukken.
-- Met echte hardware meten: hoeveel lopen de twee helften uit elkaar bij scrollen? Hoe lang duurt
-  het versturen van twee GIF's? Komt er een herstart- of synchronisatietruc?
-
-## Stap 4 — Foto → pixelart
-
-Branch: `feature/pixel-art-conversion` (vanaf stap 1)
-
-- Een conversiepijplijn: uitsnede (midden, of een gekozen punt), contrast en verzadiging opvoeren,
-  verkleinen met een pixel-vriendelijke methode, en terugbrengen tot N kleuren of een vast palet
-  (bijvoorbeeld het galerijpalet). Dithering is optioneel, en staat standaard uit.
-- Bronnen: een bestand, een URL, of een **media-source** van HA. Met dat laatste kun je vanuit de app
-  uploaden via *Media → Lokale media*.
-- Eerst als preview bekijken, daarna versturen. Dit werkt ook voor groepen (na stap 3: 128×16).
-
-## Stap 5 — Tekenkaart
-
-Branch: `feature/pixel-editor-card`
-
-Een Lovelace-kaart met een pixelraster ter grootte van het paneel of de groep. Functies:
-penseel, kleuren, gum, vullen en "foto als ondergrond". Tekeningen kun je opslaan als favoriet en
-gebruiken in automations. Daarvoor is nog een opslagkeuze nodig: een HA-`Store` of bestanden.
-
-## Stap 6 — Carrousel en meldingen
-
-Branch: `feature/carousel`
-
-- "Apps" (klok, sensorwaarde met icoon en drempelkleur, tekst, afbeelding), elk met een duur.
-  Die rouleren per paneel of groep.
-- Meldingen met prioriteit en duur onderbreken de carrousel. Dit bouwt voort op het
-  "nieuwste wint"-mechanisme dat er al is.
-- Instellen vanuit de app: een options flow of een eigen kaart. Ontwerp volgt.
+- **Span:** hoeveel lopen de twee helften uit elkaar bij scrollende tekst? Zo ja: een
+  synchronisatietruc zoeken (bijvoorbeeld beide eerst leegmaken en dan tegelijk sturen).
+- **Groep met een offline lid:** nu slaagt een actie als minstens één lid hem uitvoert;
+  de fout van het andere lid staat in het log. Is dat wat we willen?
+- **Carrousel:** zijn de standaardduren (scherm 10 s, melding 8 s) prettig? Hoe snel is een
+  wissel via Bluetooth in de praktijk (een GIF-scherm duurt langer dan tekst)?
+- **Tekenkaart:** werkt tekenen met de vinger goed op de telefoon? Is 12 px per LED een goede maat?
+- **Pixelart:** de slimme uitsnede beoordelen op echte foto's.
 
 ## Ideeën voor later
 
@@ -86,3 +56,6 @@ Branch: `feature/carousel`
 - Uit als er niemand thuis is.
 - Kleine upstream-fix: `send_mdi_icon` en `send_layout` gebruiken de afmeting-override niet.
 - Bijwerken voor de verouderde Pillow-functie `Image.getdata` (verdwijnt in Pillow 14).
+- Een kaart om de carrousel te beheren (schermen slepen, toevoegen) in plaats van via acties.
+- Span verticaal of als raster (2×2).
+- `nl`-vertaling van de integratie als losse PR (de tekenkaart heeft al Nederlandse teksten).

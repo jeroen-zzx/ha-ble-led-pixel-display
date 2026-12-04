@@ -99,3 +99,23 @@ Stand: upstream v2.5.2 (`ce317ca`), 2026-12-04. Paden zijn relatief aan
   `ServiceValidationError`.
 - Verwijderde entiteiten worden opgeruimd via `REMOVED_ENTITIES` (`__init__.py`).
 - Versies: `manifest.json` 2.5.2; de kaart heeft een eigen `VERSION` ("2.5.0").
+
+## Toevoegingen in de fork
+
+| Bestand | Wat |
+|---|---|
+| `group.py` | `PanelGroup`: leden, modus, canvasgrootte, `async_each` (parallel naar leden) |
+| `group_entities.py` | Display, aan/uit, helderheid en preview van een groep |
+| `group_span.py` | Renderen op het hele canvas en in stukken knippen (`split_media`), per actie |
+| `pixelart.py` | Foto → pixelart: uitsnede, contrast, verkleinen, kleuren reduceren |
+| `photo.py` | Foto lezen uit bestand, URL of media-source (veilig binnen de map) |
+| `image_data.py` | Base64-afbeelding uit een actie decoderen |
+| `http_api.py` | `/api/ble_led_pixel/pixelart` en `/api/ble_led_pixel/drawings` |
+| `drawings.py` | Opgeslagen tekeningen (PNG in de config-map) |
+| `carousel.py` | Carrousel en meldingen: lus, prioriteiten, opslag, acties (mixin) |
+| `carousel_entities.py` | Carrousel-schakelaar, -sensor en "volgende"-knop |
+| `www/ble-led-pixel-editor-card.js` | De tekenkaart |
+
+De carrousel wordt per config entry gemaakt in `async_setup_entry`, vóór de platforms, en
+staat in `hass.data["ble_led_pixel_carousels"][entry_id]`. Hij start pas als HA helemaal
+gestart is.
