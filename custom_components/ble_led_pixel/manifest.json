@@ -23,7 +23,8 @@
   "dependencies": [
     "bluetooth",
     "http",
-    "frontend"
+    "frontend",
+    "panel_custom"
   ],
   "documentation": "https://github.com/sphings79/ha-ble-led-pixel-display",
   "integration_type": "device",

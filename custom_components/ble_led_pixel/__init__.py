@@ -72,10 +72,11 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await async_register_card(hass)
 
     # Lets the pixel editor card preview a photo as pixel art.
-    from .http_api import DrawingsView, PixelArtPreviewView
+    from .http_api import DrawingsView, OverviewView, PixelArtPreviewView
 
     hass.http.register_view(PixelArtPreviewView())
     hass.http.register_view(DrawingsView())
+    hass.http.register_view(OverviewView())
     return True
 
 
@@ -169,6 +170,10 @@ async def _async_setup_group_entry(hass: HomeAssistant, entry: ConfigEntry) -> b
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up BLE LED Pixel Display from a config entry."""
+    from .panel import async_ensure_panel
+
+    # The LED Panels page appears with the first panel or group.
+    await async_ensure_panel(hass)
     if is_group_entry(entry):
         return await _async_setup_group_entry(hass, entry)
 
@@ -306,12 +311,14 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     _LOGGER.debug("Unloading BLE LED Pixel Display integration")
 
     from .carousel import async_unload_carousel
+    from .panel import async_remove_panel_if_unused
 
     if is_group_entry(entry):
         if unload_ok := await hass.config_entries.async_unload_platforms(entry, GROUP_PLATFORMS):
             await async_unload_carousel(hass, entry.entry_id)
             group: PanelGroup = hass.data[DOMAIN].pop(entry.entry_id)
             await group.preview.async_save_now()
+            async_remove_panel_if_unused(hass, entry.entry_id)
         return unload_ok
     
     # Unload platforms
@@ -319,6 +326,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await async_unload_carousel(hass, entry.entry_id)
         # Disconnect from device
         api: BleLedPixelAPI = hass.data[DOMAIN].pop(entry.entry_id)
+        async_remove_panel_if_unused(hass, entry.entry_id)
         api.stop_identity_watch()
         await api.preview.async_save_now()
         await api.stop_watcher()

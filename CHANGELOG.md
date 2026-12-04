@@ -633,6 +633,11 @@ out is easy and undoing it needs physical access to the power supply.
   pictures made on the fly such as a drawing from the pixel editor card.
 - **`POST /api/ble_led_pixel/pixelart`** returns the pixel art for a photo
   without sending it, so the card can preview the conversion. Requires login.
+- **An "LED Panels" page in the sidebar to manage everything.** It appears
+  with the first panel and shows every panel and group (preview, power,
+  brightness, text, carousel), the pixel editor, a carousel editor (add, edit,
+  reorder, delete screens without YAML) and test notifications. For
+  administrators; reads the new `GET /api/ble_led_pixel/overview`.
 - **Panel groups can also stack their panels or form a 2×2 grid.** Stacked
   makes one tall canvas (two 64×16 panels: 64×32), the grid four panels of
   one size row by row (128×32). The order step now names positions for every

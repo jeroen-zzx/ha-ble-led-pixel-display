@@ -152,3 +152,19 @@ class DrawingsView(HomeAssistantView):
         except HomeAssistantError as err:
             return self.json_message(str(err), 400)
         return self.json({"removed": removed})
+
+
+class OverviewView(HomeAssistantView):
+    """Panels, groups, their entities and carousels, for the LED Panels page."""
+
+    url = "/api/ble_led_pixel/overview"
+    name = "api:ble_led_pixel:overview"
+    requires_auth = True
+
+    async def get(self, request: web.Request) -> web.Response:
+        from .panel import build_overview
+
+        user = request.get("hass_user")
+        if user is None or not user.is_admin:
+            return self.json_message("Administrators only", 403)
+        return self.json(build_overview(request.app["hass"]))
