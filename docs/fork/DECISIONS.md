@@ -139,7 +139,7 @@ Meldingen worden niet bewaard over een herstart, schermen wel.
 
 *Datum: 2026-12-04*
 
-**Besluit:** `fork-main` heeft versie `2.6.0-fork.N` (nu `.2`) in `manifest.json`. De feature-branches
+**Besluit:** `fork-main` heeft versie `2.6.0-fork.N` (nu `.3`) in `manifest.json`. De feature-branches
 laten de versie ongemoeid; die bepaalt upstream bij een release.
 
 **Waarom:** de kaarten worden geladen met `?v=<versie>`, dus een nieuwe versie zorgt dat de
@@ -161,3 +161,21 @@ gelijke panelen; andere rasters kunnen later met dezelfde `layout_boxes()`.
 
 **Uitgesloten:** spiegelen (beeld omkeren) per paneel; dat is iets anders dan de volgorde, en
 de Orientation-select van het paneel dekt de praktijk (ondersteboven hangen).
+
+---
+
+## D-011 Beheerpagina in de zijbalk in plaats van een dashboard
+
+*Datum: 2026-12-04*
+
+**Besluit:** de integratie registreert zelf een pagina "LED Panels" in de zijbalk
+(`panel_custom`, alleen voor beheerders) zodra er een paneel of groep is. Er wordt geen
+dashboard aangemaakt.
+
+**Waarom:** een dashboard dat de integratie aanmaakt is van de gebruiker: als die het aanpast,
+kunnen we het niet meer bijwerken, en bij elk nieuw paneel zou het opnieuw moeten. Een eigen
+pagina toont altijd alle panelen en groepen, en kan de carrousel bewerken zonder YAML.
+De bestaande kaarten blijven beschikbaar voor eigen dashboards.
+
+**Hoe:** de pagina haalt de lijst uit `GET /api/ble_led_pixel/overview` (alleen beheerders) en
+wijzigt alles via de bestaande entiteiten en acties. Ze verdwijnt als het laatste paneel weg is.

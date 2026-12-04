@@ -22,9 +22,9 @@ De branches zijn gestapeld: elke branch begint op de vorige. Een PR naar upstrea
 deze volgorde, of een branch wordt eerst op `main` gerebased.
 
 ```
-main ── send-image-bytes ── panel-group ── pixel-art ── pixel-editor-card ── carousel ── group-layouts
-                                                                                                │
-fork-main (docs + alles hierboven, versie 2.6.0-fork.2) ◄───────────────────────────────────────┘
+main ── send-image-bytes ── panel-group ── pixel-art ── pixel-editor-card ── carousel ── group-layouts ── manage-panel
+                                                                                                                │
+fork-main (docs + alles hierboven, versie 2.6.0-fork.3) ◄───────────────────────────────────────────────────────┘
 ```
 
 Stap 2 en 3 zitten samen in één branch, `feature/panel-group`: mirror en span delen
@@ -38,6 +38,7 @@ config flow, entiteiten en verzendlaag (zie [D-006](DECISIONS.md)).
 | 5 | `feature/pixel-editor-card` | Tekenkaart, opgeslagen tekeningen, `show_drawing` | 🔄 gebouwd, wacht op test |
 | 6 | `feature/carousel` | Carrousel van schermen en meldingen met prioriteit | 🔄 gebouwd, wacht op test |
 | 6b | `feature/group-layouts` | Groepen ook boven elkaar (64×32) en als 2×2-raster (128×32); posities omwisselen in de volgordestap | 🔄 gebouwd, wacht op test |
+| 6c | `feature/manage-panel` | Pagina "LED Panels" in de zijbalk: overzicht, tekenen, carrousel-editor, meldingen | 🔄 gebouwd, getest in de browser met nep-HA |
 | 7 | — | Testen in HA met beide panelen ([INSTALL.md](INSTALL.md)); bevindingen hieronder | ⬜ (Jeroen) |
 
 ## Wat na de test nog open staat
@@ -57,5 +58,4 @@ config flow, entiteiten en verzendlaag (zie [D-006](DECISIONS.md)).
 - Uit als er niemand thuis is.
 - Kleine upstream-fix: `send_mdi_icon` en `send_layout` gebruiken de afmeting-override niet.
 - Bijwerken voor de verouderde Pillow-functie `Image.getdata` (verdwijnt in Pillow 14).
-- Een kaart om de carrousel te beheren (schermen slepen, toevoegen) in plaats van via acties.
 - `nl`-vertaling van de integratie als losse PR (de tekenkaart heeft al Nederlandse teksten).

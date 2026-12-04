@@ -13,7 +13,7 @@ bestaande panelen en automations blijven werken.
    File editor-add-on). Een bestaande map van die naam vervang je helemaal.
 3. Installeer **niet** daarnaast de upstream-versie via de Marketplace of HACS. Staat hij daar
    al: laat de bestanden vervangen zoals hierboven, en negeer een "update" die HACS aanbiedt
-   (die zet upstream terug). Onze versie heet `2.6.0-fork.2`.
+   (die zet upstream terug). Onze versie heet `2.6.0-fork.3`.
 4. Herstart Home Assistant (*Instellingen → Systeem → Herstarten*).
 5. Ververs de browser (of de app) hard, zodat de nieuwe kaarten geladen worden.
 
@@ -22,7 +22,13 @@ bestaande panelen en automations blijven werken.
 *Instellingen → Apparaten en diensten → Integratie toevoegen → BLE LED Pixel Display*.
 HA vindt de panelen (`LED_BLE_…`) via Bluetooth. Voeg ze één voor één toe.
 
-## 3. Wat je daarna kunt testen
+## 3. De pagina "LED Panels"
+
+Na het toevoegen van het eerste paneel staat **LED Panels** in de zijbalk (alleen voor
+beheerders; ververs de browser als hij niet meteen verschijnt). Daar beheer je alles:
+overzicht, tekenen, carrousel en meldingen.
+
+## 4. Wat je daarna kunt testen
 
 | Wat | Hoe |
 |---|---|
@@ -36,7 +42,7 @@ HA vindt de panelen (`LED_BLE_…`) via Bluetooth. Voeg ze één voor één toe.
 Voorbeelden staan in de README, in de secties *Panel groups*, *Photos as pixel art*,
 *Pixel editor card* en *Carousel and notifications*.
 
-## 4. Terugmelden
+## 5. Terugmelden
 
 Noteer wat opvalt in [ROADMAP.md](ROADMAP.md) onder "Wat na de test nog open staat", of
 vertel het Claude. Handig bij fouten: *Instellingen → Systeem → Logboeken*, filter op
