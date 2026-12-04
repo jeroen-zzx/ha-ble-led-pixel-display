@@ -33,6 +33,8 @@ MIRRORED_ACTIONS: tuple[str, ...] = (
     "send_test_pattern",
     "send_layout",
     "send_image_file",
+    "send_photo",
+    "send_image_data",
     "show_gallery_image",
     "preload_gallery",
     "show_emoji",
@@ -118,8 +120,8 @@ class BleLedPixelGroupDisplay(TextEntity, RestoreEntity):
                 raise ServiceValidationError(
                     f"{action} is not available for a group that spans its "
                     "panels. Use send_layout, send_text, send_image_file, "
-                    "send_mdi_icon or show_gallery_image, or switch the group "
-                    "to mirror."
+                    "send_photo, send_image_data, send_mdi_icon or "
+                    "show_gallery_image, or switch the group to mirror."
                 )
             await handler(self.hass, self._group, **kwargs)
             return

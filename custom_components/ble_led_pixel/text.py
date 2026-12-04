@@ -396,6 +396,58 @@ class BleLedPixelTextDisplay(TextEntity, RestoreEntity):
             _LOGGER.error("Failed to send image file '%s'", file_path)
             raise HomeAssistantError(f"Failed to send image file '{file_path}' - check the logs for details")
 
+    async def async_send_photo(
+        self,
+        file_path: str | None = None,
+        url: str | None = None,
+        media: str | None = None,
+        save_slot: int = 0,
+        **options: Any,
+    ) -> None:
+        """Convert a photo to pixel art for this panel and show it (service: send_photo).
+
+        Args:
+            file_path / url / media: where the photo is; exactly one.
+            save_slot: 1-10 to also store the result on the panel.
+            **options: PixelArtOptions fields (crop, colors, palette, ...).
+        """
+        from .photo import async_load_picture
+        from .pixelart import PixelArtOptions, photo_to_pixel_art
+
+        data = await async_load_picture(self.hass, file_path=file_path, url=url, media=media)
+        info = await self._api.get_device_info()
+        width, height = self._api._resolved_dimensions(info)
+        try:
+            art = await self.hass.async_add_executor_job(
+                photo_to_pixel_art, data, width, height, PixelArtOptions(**options)
+            )
+        except Exception as err:  # noqa: BLE001 - Pillow raises many kinds
+            raise HomeAssistantError(f"Could not read the photo: {err}") from err
+        if not await self._api.send_image_bytes(
+            art, ".png", resize_method="crop", save_slot=save_slot, label="photo"
+        ):
+            raise HomeAssistantError("Failed to send the photo - check the logs for details")
+
+    async def async_send_image_data(
+        self,
+        data: str,
+        resize_method: str = "fit",
+        save_slot: int = 0,
+    ) -> None:
+        """Show a base64-encoded PNG or GIF (service: send_image_data).
+
+        Meant for pictures made on the fly, such as a drawing from the
+        dashboard's pixel editor card.
+        """
+        from .image_data import decode_image_data
+
+        picture, extension = decode_image_data(data)
+        if not await self._api.send_image_bytes(
+            picture, extension, resize_method=resize_method, save_slot=save_slot,
+            label="picture from image data",
+        ):
+            raise HomeAssistantError("Failed to send the picture - check the logs for details")
+
     async def async_show_gallery_image(
         self,
         motif: str,

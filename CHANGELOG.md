@@ -604,6 +604,17 @@ out is easy and undoing it needs physical access to the power supply.
 
 ### Added
 
+- **`send_photo` turns a photo into pixel art for the panel.** It crops to the
+  panel's shape around the busiest part of the photo (or the middle, a chosen
+  point, or the whole photo with black bars), raises contrast and saturation,
+  shrinks by averaging and reduces the result to a few clear colours, then
+  switches near-black pixels fully off. Photos come from a file, a URL or Home
+  Assistant's media (Media → Local media, or an uploaded picture); media ids
+  are resolved strictly inside their folder. Works on groups too.
+- **`send_image_data` shows a PNG or GIF passed inline as base64**, for
+  pictures made on the fly such as a drawing from the pixel editor card.
+- **`POST /api/ble_led_pixel/pixelart`** returns the pixel art for a photo
+  without sending it, so the card can preview the conversion. Requires login.
 - **Panel groups: mirror several panels, or join them side by side.** With
   two or more panels set up, adding the integration again offers to create a
   group of two to four of them. *Mirror* hands every action aimed at the

@@ -440,6 +440,49 @@ def async_setup_services(hass: HomeAssistant) -> None:
     service.async_register_platform_entity_service(
         hass,
         DOMAIN,
+        "send_photo",
+        entity_domain=Platform.TEXT,
+        schema={
+            vol.Optional("file_path"): cv.string,
+            vol.Optional("url"): cv.url,
+            # A media selector answers with a dict; a script may pass the id.
+            vol.Optional("media"): vol.Any(cv.string, dict),
+            vol.Optional("crop", default="smart"): vol.In(["smart", "center", "fit"]),
+            vol.Optional("colors", default=16): vol.All(vol.Coerce(int), vol.Range(min=2, max=64)),
+            vol.Optional("palette", default="adaptive"): vol.In(["adaptive", "vivid", "grayscale"]),
+            vol.Optional("contrast", default=1.25): vol.All(vol.Coerce(float), vol.Range(min=0.5, max=3)),
+            vol.Optional("saturation", default=1.4): vol.All(vol.Coerce(float), vol.Range(min=0, max=3)),
+            vol.Optional("brightness", default=1.0): vol.All(vol.Coerce(float), vol.Range(min=0.3, max=2)),
+            vol.Optional("sharpen", default=True): cv.boolean,
+            vol.Optional("dither", default=False): cv.boolean,
+            vol.Optional("black_point", default=24): vol.All(vol.Coerce(int), vol.Range(min=0, max=128)),
+            vol.Optional("focus_x"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1)),
+            vol.Optional("focus_y"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1)),
+            vol.Optional("save_slot", default=0): vol.All(
+                vol.Coerce(int), vol.Range(min=0, max=10)
+            ),
+        },
+        func="async_send_photo",
+    )
+
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        "send_image_data",
+        entity_domain=Platform.TEXT,
+        schema={
+            vol.Required("data"): cv.string,
+            vol.Optional("resize_method", default="fit"): vol.In(["crop", "fit"]),
+            vol.Optional("save_slot", default=0): vol.All(
+                vol.Coerce(int), vol.Range(min=0, max=10)
+            ),
+        },
+        func="async_send_image_data",
+    )
+
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
         "show_preset",
         entity_domain=Platform.TEXT,
         schema={

@@ -277,6 +277,40 @@ async def span_send_mdi_icon(
     )
 
 
+async def span_send_photo(
+    hass: HomeAssistant, group: PanelGroup,
+    file_path: str | None = None, url: str | None = None, media: str | None = None,
+    save_slot: int = 0, **options: Any,
+) -> None:
+    """A photo converted once for the whole canvas, then cut per panel."""
+    from .photo import async_load_picture
+    from .pixelart import PixelArtOptions, photo_to_pixel_art
+
+    data = await async_load_picture(hass, file_path=file_path, url=url, media=media)
+    _apis, widths, height = await async_canvas(group)
+    try:
+        art = await hass.async_add_executor_job(
+            photo_to_pixel_art, data, sum(widths), height, PixelArtOptions(**options)
+        )
+    except Exception as err:  # noqa: BLE001 - Pillow raises many kinds
+        raise HomeAssistantError(f"Could not read the photo: {err}") from err
+    await async_span_picture(
+        hass, group, art, save_slot=save_slot, mode="photo", already_sized=True
+    )
+
+
+async def span_send_image_data(
+    hass: HomeAssistant, group: PanelGroup, data: str,
+    resize_method: str = "fit", save_slot: int = 0,
+) -> None:
+    from .image_data import decode_image_data
+
+    picture, _ext = decode_image_data(data)
+    await async_span_picture(
+        hass, group, picture, resize_method=resize_method, save_slot=save_slot
+    )
+
+
 async def async_span_text_value(hass: HomeAssistant, group: PanelGroup, text: str) -> None:
     """Text typed into the group's Display: scrolls when it is too wide."""
     _apis, widths, height = await async_canvas(group)
@@ -293,4 +327,6 @@ SPAN_ACTIONS = {
     "send_layout": span_send_layout,
     "send_text": span_send_text,
     "send_mdi_icon": span_send_mdi_icon,
+    "send_photo": span_send_photo,
+    "send_image_data": span_send_image_data,
 }

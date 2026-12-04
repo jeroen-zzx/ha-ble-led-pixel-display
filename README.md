@@ -30,6 +30,7 @@
 - [Entities you get](#entities-you-get)
 - [Display modes](#display-modes)
 - [Panel groups: mirror or side by side](#panel-groups-mirror-or-side-by-side)
+- [Photos as pixel art](#photos-as-pixel-art)
 - [Avoiding flicker: how updates actually work](#avoiding-flicker-how-updates-actually-work)
 - [Examples](#examples)
 - [Fonts](#fonts)
@@ -473,6 +474,39 @@ drawn by the firmware and are not available across panels.
 
 All members must be set up and equally tall. A member that is out of range
 fails only its own slice (or, mirrored, its own copy); the others still update.
+
+## Photos as pixel art
+
+`send_photo` turns an ordinary photo into pixel art that reads on the panel,
+instead of shrinking it into a smear:
+
+1. It crops to the panel's shape around the **busiest part** of the photo
+   (edges in any colour; flat sky or lawn does not count) — or the middle
+   (`crop: center`), or keeps everything with black bars (`crop: fit`).
+   `focus_x` / `focus_y` (0–1) pick the centre by hand.
+2. It raises contrast and saturation, shrinks by averaging, and reduces the
+   result to a few clear colours: picked from the photo (`palette: adaptive`,
+   `colors` 2–64), sixteen bright LED colours (`vivid`) or `grayscale`.
+3. Dark pixels below `black_point` are switched fully off, which is how LEDs
+   show them anyway. Dithering is off by default; on LEDs it reads as noise.
+
+The photo can come from a file, a URL, or Home Assistant's media — upload it
+under **Media → Local media** and pick it with the media selector:
+
+```yaml
+action: ble_led_pixel.send_photo
+target:
+  entity_id: text.living_room_display
+data:
+  media:
+    media_content_id: media-source://media_source/local/holiday.jpg
+    media_content_type: image/jpeg
+  colors: 12
+```
+
+Aimed at a side-by-side group, the photo is converted once for the whole
+canvas. `send_image_data` shows a PNG or GIF passed inline as base64 — this
+is what the pixel editor card sends.
 
 ## Avoiding flicker: how updates actually work
 
