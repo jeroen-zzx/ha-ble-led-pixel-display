@@ -37,7 +37,7 @@ config flow, entiteiten en verzendlaag (zie [D-006](DECISIONS.md)).
 | 4 | `feature/pixel-art` | `send_photo` (foto → pixelart), `send_image_data`, endpoint `/api/ble_led_pixel/pixelart` | 🔄 gebouwd, wacht op test |
 | 5 | `feature/pixel-editor-card` | Tekenkaart, opgeslagen tekeningen, `show_drawing` | 🔄 gebouwd, wacht op test |
 | 6 | `feature/carousel` | Carrousel van schermen en meldingen met prioriteit | 🔄 gebouwd, wacht op test |
-| 7 | — | Testen in HA met beide panelen; bevindingen hieronder | ⬜ (Jeroen) |
+| 7 | — | Testen in HA met beide panelen ([INSTALL.md](INSTALL.md)); bevindingen hieronder | ⬜ (Jeroen) |
 
 ## Wat na de test nog open staat
 

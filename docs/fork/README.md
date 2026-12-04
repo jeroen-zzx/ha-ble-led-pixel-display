@@ -11,6 +11,7 @@ vertalingen): in het Engels, op de feature-branch.
 | Bestand | Inhoud |
 |---|---|
 | [ROADMAP.md](ROADMAP.md) | De features en stappen, met status en de branch per stap |
+| [INSTALL.md](INSTALL.md) | De fork-versie in Home Assistant installeren en wat je dan kunt testen |
 | [DECISIONS.md](DECISIONS.md) | Beslislog: wat we kozen, waarom, en welke alternatieven er waren |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Ontwikkelomgeving, tests, testen op echte hardware, git-remotes |
 | [HARDWARE.md](HARDWARE.md) | De panelen waarmee we testen en wat we er van weten |
