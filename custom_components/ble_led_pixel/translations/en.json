@@ -48,12 +48,12 @@
       },
       "group_order": {
         "title": "Order of the panels",
-        "description": "Which panel sits where, from left to right.",
+        "description": "Which panel sits where. Side by side: from left to right. Stacked: from top to bottom. 2×2 grid: top left, top right, bottom left, bottom right. To swap two panels, swap them here.",
         "data": {
-          "position_1": "Leftmost panel",
-          "position_2": "Second panel",
-          "position_3": "Third panel",
-          "position_4": "Fourth panel"
+          "position_1": "Position 1 (left / top)",
+          "position_2": "Position 2",
+          "position_3": "Position 3",
+          "position_4": "Position 4"
         }
       }
     },
@@ -66,7 +66,8 @@
       "unknown": "Unexpected error occurred.",
       "too_few_members": "Pick at least two panels.",
       "too_many_members": "A group can hold at most four panels.",
-      "order_not_unique": "Each panel can only take one position."
+      "order_not_unique": "Each panel can only take one position.",
+      "grid_needs_four": "A 2×2 grid needs exactly four panels."
     },
     "abort": {
       "already_configured": "Device is already configured.",
@@ -105,19 +106,20 @@
       },
       "group_order": {
         "title": "Order of the panels",
-        "description": "Which panel sits where, from left to right.",
+        "description": "Which panel sits where. Side by side: from left to right. Stacked: from top to bottom. 2×2 grid: top left, top right, bottom left, bottom right. To swap two panels, swap them here.",
         "data": {
-          "position_1": "Leftmost panel",
-          "position_2": "Second panel",
-          "position_3": "Third panel",
-          "position_4": "Fourth panel"
+          "position_1": "Position 1 (left / top)",
+          "position_2": "Position 2",
+          "position_3": "Position 3",
+          "position_4": "Position 4"
         }
       }
     },
     "error": {
       "too_few_members": "Pick at least two panels.",
       "too_many_members": "A group can hold at most four panels.",
-      "order_not_unique": "Each panel can only take one position."
+      "order_not_unique": "Each panel can only take one position.",
+      "grid_needs_four": "A 2×2 grid needs exactly four panels."
     }
   },
   "entity": {
@@ -137,7 +139,9 @@
     "group_mode": {
       "options": {
         "mirror": "Mirror: every panel shows the same",
-        "span_horizontal": "Side by side: one wide canvas, left to right"
+        "span_horizontal": "Side by side: one wide canvas, left to right",
+        "span_vertical": "Stacked: one tall canvas, top to bottom",
+        "span_grid": "2×2 grid: four panels, row by row"
       }
     }
   }

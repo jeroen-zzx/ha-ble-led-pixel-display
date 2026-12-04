@@ -28,7 +28,10 @@ CONF_MEMBERS = "members"  # config entry ids of the member panels, in order
 CONF_GROUP_MODE = "mode"
 GROUP_MODE_MIRROR = "mirror"  # every member shows the same content
 GROUP_MODE_SPAN = "span_horizontal"  # members side by side form one wide canvas
-GROUP_MODES = [GROUP_MODE_MIRROR, GROUP_MODE_SPAN]
+GROUP_MODE_SPAN_VERTICAL = "span_vertical"  # members stacked, top to bottom
+GROUP_MODE_SPAN_GRID = "span_grid"  # four members as 2x2
+SPAN_MODES = frozenset({GROUP_MODE_SPAN, GROUP_MODE_SPAN_VERTICAL, GROUP_MODE_SPAN_GRID})
+GROUP_MODES = [GROUP_MODE_MIRROR, GROUP_MODE_SPAN, GROUP_MODE_SPAN_VERTICAL, GROUP_MODE_SPAN_GRID]
 # hass.data key holding each panel's Display text entity, by config entry id,
 # so a group can hand an action to its members' own entities.
 DISPLAYS_KEY = f"{DOMAIN}_displays"

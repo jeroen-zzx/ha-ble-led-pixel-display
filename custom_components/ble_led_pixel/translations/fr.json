@@ -48,12 +48,12 @@
       },
       "group_order": {
         "title": "Ordre des panneaux",
-        "description": "Quel panneau se trouve où, de gauche à droite.",
+        "description": "Quel panneau se trouve où. Côte à côte : de gauche à droite. Empilés : de haut en bas. Grille 2×2 : en haut à gauche, en haut à droite, en bas à gauche, en bas à droite. Pour échanger deux panneaux, échangez-les ici.",
         "data": {
-          "position_1": "Panneau le plus à gauche",
-          "position_2": "Deuxième panneau",
-          "position_3": "Troisième panneau",
-          "position_4": "Quatrième panneau"
+          "position_1": "Position 1 (gauche / haut)",
+          "position_2": "Position 2",
+          "position_3": "Position 3",
+          "position_4": "Position 4"
         }
       }
     },
@@ -66,7 +66,8 @@
       "unknown": "Erreur inattendue.",
       "too_few_members": "Choisissez au moins deux panneaux.",
       "too_many_members": "Un groupe peut contenir au plus quatre panneaux.",
-      "order_not_unique": "Chaque panneau ne peut occuper qu'une position."
+      "order_not_unique": "Chaque panneau ne peut occuper qu'une position.",
+      "grid_needs_four": "Une grille 2×2 nécessite exactement quatre panneaux."
     },
     "abort": {
       "already_configured": "L'appareil est déjà configuré.",
@@ -105,19 +106,20 @@
       },
       "group_order": {
         "title": "Ordre des panneaux",
-        "description": "Quel panneau se trouve où, de gauche à droite.",
+        "description": "Quel panneau se trouve où. Côte à côte : de gauche à droite. Empilés : de haut en bas. Grille 2×2 : en haut à gauche, en haut à droite, en bas à gauche, en bas à droite. Pour échanger deux panneaux, échangez-les ici.",
         "data": {
-          "position_1": "Panneau le plus à gauche",
-          "position_2": "Deuxième panneau",
-          "position_3": "Troisième panneau",
-          "position_4": "Quatrième panneau"
+          "position_1": "Position 1 (gauche / haut)",
+          "position_2": "Position 2",
+          "position_3": "Position 3",
+          "position_4": "Position 4"
         }
       }
     },
     "error": {
       "too_few_members": "Choisissez au moins deux panneaux.",
       "too_many_members": "Un groupe peut contenir au plus quatre panneaux.",
-      "order_not_unique": "Chaque panneau ne peut occuper qu'une position."
+      "order_not_unique": "Chaque panneau ne peut occuper qu'une position.",
+      "grid_needs_four": "Une grille 2×2 nécessite exactement quatre panneaux."
     }
   },
   "entity": {
@@ -137,7 +139,9 @@
     "group_mode": {
       "options": {
         "mirror": "Miroir : chaque panneau affiche la même chose",
-        "span_horizontal": "Côte à côte : une large surface, de gauche à droite"
+        "span_horizontal": "Côte à côte : une surface large, de gauche à droite",
+        "span_vertical": "Empilés : une surface haute, de haut en bas",
+        "span_grid": "Grille 2×2 : quatre panneaux, ligne par ligne"
       }
     }
   }

@@ -1,8 +1,9 @@
-"""Spanning groups: panels side by side that form one wide canvas.
+"""Spanning groups: panels that together form one canvas.
 
-Everything is rendered once at the size of the whole group, then cut into
-one vertical slice per panel, left to right, and the slices are sent at the
-same time. Each panel then shows (and records in its own preview) its slice;
+The members sit side by side (left to right), stacked (top to bottom) or,
+four of them, in a 2x2 grid (row by row). Everything is rendered once at the
+size of the whole group, then cut into one piece per panel, and the pieces
+are sent at the same time. Each panel then shows (and records in its own preview) its slice;
 the group's preview shows the whole picture.
 
 What cannot span: text the panel draws itself. The panel's firmware lays out
@@ -22,6 +23,7 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
+from .const import GROUP_MODE_SPAN_GRID, GROUP_MODE_SPAN_VERTICAL
 from .gallery import async_load_gallery, find as find_motif
 from .group import PanelGroup
 from .preview import fit_image
@@ -46,21 +48,56 @@ def _hex(color: Any, default: str = "ffffff") -> str:
     return "".join(f"{int(c):02x}" for c in color)
 
 
-def split_media(data: bytes, widths: list[int], height: int) -> list[tuple[bytes, str]]:
-    """Cut a picture of sum(widths) x height into slices, left to right.
+Box = tuple[int, int, int, int]
 
-    A still picture becomes PNG slices; an animated GIF becomes GIF slices
+
+def layout_boxes(
+    mode: str, sizes: list[tuple[int, int]]
+) -> tuple[list[Box], int, int]:
+    """Where each member sits on the canvas, and the canvas size.
+
+    `sizes` are the members' (width, height) in their configured order.
+    Raises ValueError when the panels do not fit together in this mode:
+    side by side needs equal heights, stacked equal widths, a grid four
+    panels of one size.
+    """
+    widths = [w for w, _ in sizes]
+    heights = [h for _, h in sizes]
+    if mode == GROUP_MODE_SPAN_VERTICAL:
+        if len(set(widths)) != 1:
+            raise ValueError(f"stacked panels need the same width (they are {widths})")
+        boxes, y = [], 0
+        for width, height in sizes:
+            boxes.append((0, y, width, y + height))
+            y += height
+        return boxes, widths[0], y
+    if mode == GROUP_MODE_SPAN_GRID:
+        if len(sizes) != 4 or len(set(sizes)) != 1:
+            raise ValueError(f"a 2x2 grid needs four panels of one size (they are {sizes})")
+        width, height = sizes[0]
+        boxes = [
+            (col * width, row * height, (col + 1) * width, (row + 1) * height)
+            for row in range(2) for col in range(2)
+        ]
+        return boxes, 2 * width, 2 * height
+    if len(set(heights)) != 1:
+        raise ValueError(f"panels side by side need the same height (they are {heights})")
+    boxes, x = [], 0
+    for width, height in sizes:
+        boxes.append((x, 0, x + width, height))
+        x += width
+    return boxes, x, heights[0]
+
+
+def split_media(data: bytes, boxes: list[Box]) -> list[tuple[bytes, str]]:
+    """Cut a picture into one piece per box (left, top, right, bottom).
+
+    A still picture becomes PNG pieces; an animated GIF becomes GIF pieces
     with the same frames and frame durations. Runs in the executor.
     """
     from PIL import Image, ImageSequence
 
     with Image.open(io.BytesIO(data)) as img:
-        boxes = []
-        x = 0
-        for width in widths:
-            boxes.append((x, 0, x + width, height))
-            x += width
-
         if getattr(img, "is_animated", False) and img.format == "GIF":
             frames, durations = [], []
             for frame in ImageSequence.Iterator(img):
@@ -86,11 +123,11 @@ def split_media(data: bytes, widths: list[int], height: int) -> list[tuple[bytes
         return slices
 
 
-async def async_canvas(group: PanelGroup) -> tuple[list[Any], list[int], int]:
-    """Members, their widths and the shared height of a spanning group.
+async def async_canvas(group: PanelGroup) -> tuple[list[Any], list[Box], int, int]:
+    """Members, where each sits, and the canvas width and height.
 
-    Every member must be set up and all must be equally tall: a slice that
-    is missing or a different height would tear the picture apart.
+    Every member must be set up and the sizes must fit the mode: a piece
+    that is missing or a different size would tear the picture apart.
     """
     apis = group.member_apis()
     if len(apis) != len(group.members):
@@ -98,19 +135,17 @@ async def async_canvas(group: PanelGroup) -> tuple[list[Any], list[int], int]:
             f"Group '{group.name}' spans {len(group.members)} panels, but only "
             f"{len(apis)} are set up. Spanning needs all of them."
         )
-    widths, heights = [], []
+    sizes = []
     for api in apis:
         info = await api.get_device_info()
         width, height = api._resolved_dimensions(info)
-        widths.append(int(width))
-        heights.append(int(height))
-    if len(set(heights)) != 1:
-        raise HomeAssistantError(
-            f"The panels of group '{group.name}' differ in height ({heights}); "
-            "side by side needs panels of the same height."
-        )
-    group._device_info = {"width": sum(widths), "height": heights[0]}
-    return apis, widths, heights[0]
+        sizes.append((int(width), int(height)))
+    try:
+        boxes, width, height = layout_boxes(group.mode, sizes)
+    except ValueError as err:
+        raise HomeAssistantError(f"Group '{group.name}' cannot span: {err}.") from err
+    group._device_info = {"width": width, "height": height}
+    return apis, boxes, width, height
 
 
 async def async_span_picture(
@@ -124,8 +159,7 @@ async def async_span_picture(
     already_sized: bool = False,
 ) -> None:
     """Scale a picture to the whole group, cut it and send every slice."""
-    apis, widths, height = await async_canvas(group)
-    total = sum(widths)
+    apis, boxes, total, height = await async_canvas(group)
     if already_sized:
         shown = data
         content_type = "image/gif" if data[:3] == b"GIF" else "image/png"
@@ -133,7 +167,7 @@ async def async_span_picture(
         shown, content_type = await hass.async_add_executor_job(
             fit_image, data, total, height, resize_method
         )
-    slices = await hass.async_add_executor_job(split_media, shown, widths, height)
+    slices = await hass.async_add_executor_job(split_media, shown, boxes)
 
     async def send(index: int) -> None:
         piece, ext = slices[index]
@@ -156,8 +190,8 @@ async def async_span_picture(
 async def _span_layout(hass: HomeAssistant, group: PanelGroup, **layout: Any) -> None:
     """Render a layout at the size of the whole group and spread it."""
     save_slot = int(layout.pop("save_slot", 0) or 0)
-    apis, widths, height = await async_canvas(group)
-    data, _ext = await apis[0].render_layout(sum(widths), height, **layout)
+    apis, _boxes, width, height = await async_canvas(group)
+    data, _ext = await apis[0].render_layout(width, height, **layout)
     await async_span_picture(
         hass, group, data, save_slot=save_slot, mode="layout", already_sized=True
     )
@@ -249,9 +283,9 @@ async def span_send_text(
 ) -> None:
     if rainbow_mode:
         _LOGGER.debug("Group '%s': rainbow text is drawn by the panel and cannot span", group.name)
-    _apis, widths, height = await async_canvas(group)
+    _apis, _boxes, width, height = await async_canvas(group)
     layout = _text_layout(
-        text, sum(widths), height,
+        text, width, height,
         color=_hex(color), font=font,
         scroll=animation in _SCROLL_EFFECTS, blink=animation in _BLINK_EFFECTS,
         speed=speed, bg_color=_hex(bg_color, "000000"),
@@ -264,8 +298,7 @@ async def span_send_mdi_icon(
     color: Any = (255, 255, 255), bg_color: Any = (0, 0, 0),
     scale: int = 100, save_slot: int = 0,
 ) -> None:
-    _apis, widths, height = await async_canvas(group)
-    total = sum(widths)
+    _apis, _boxes, total, height = await async_canvas(group)
     size = max(1, round(min(total, height) * max(1, min(100, scale)) / 100))
     await _span_layout(
         hass, group, save_slot=save_slot,
@@ -287,10 +320,10 @@ async def span_send_photo(
     from .pixelart import PixelArtOptions, photo_to_pixel_art
 
     data = await async_load_picture(hass, file_path=file_path, url=url, media=media)
-    _apis, widths, height = await async_canvas(group)
+    _apis, _boxes, width, height = await async_canvas(group)
     try:
         art = await hass.async_add_executor_job(
-            photo_to_pixel_art, data, sum(widths), height, PixelArtOptions(**options)
+            photo_to_pixel_art, data, width, height, PixelArtOptions(**options)
         )
     except Exception as err:  # noqa: BLE001 - Pillow raises many kinds
         raise HomeAssistantError(f"Could not read the photo: {err}") from err
@@ -325,9 +358,9 @@ async def span_show_drawing(
 
 async def async_span_text_value(hass: HomeAssistant, group: PanelGroup, text: str) -> None:
     """Text typed into the group's Display: scrolls when it is too wide."""
-    _apis, widths, height = await async_canvas(group)
+    _apis, _boxes, width, height = await async_canvas(group)
     layout = _text_layout(
-        text, sum(widths), height, color="ffffff", font=None, scroll=True, blink=False,
+        text, width, height, color="ffffff", font=None, scroll=True, blink=False,
         speed=60, bg_color="000000",
     )
     await _span_layout(hass, group, **layout)
