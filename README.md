@@ -32,6 +32,7 @@
 - [Panel groups: mirror, side by side or stacked](#panel-groups-mirror-side-by-side-or-stacked)
 - [Photos as pixel art](#photos-as-pixel-art)
 - [The LED Panels page](#the-led-panels-page)
+  - [Wake light: red until it is time to get up](#wake-light-red-until-it-is-time-to-get-up)
 - [Pixel editor card: draw and send](#pixel-editor-card-draw-and-send)
 - [Carousel and notifications](#carousel-and-notifications)
 - [Avoiding flicker: how updates actually work](#avoiding-flicker-how-updates-actually-work)
@@ -528,20 +529,73 @@ As soon as the first panel is set up, a page called **LED Panels** appears in
 the sidebar (administrators only). Nothing to configure; it lists every panel
 and group the integration knows, including ones added later.
 
-- **Overview**: every panel and group with its live preview, power,
-  brightness, the text on its Display, and its carousel (on/off, what is
-  shown now, next screen). Groups show their layout and their panels.
-- **Draw**: the pixel editor for the chosen panel or group.
-- **Carousel**: the screens of the chosen display. Add, edit, reorder and
-  delete them; each screen is an action with its data (an example is filled
-  in when you pick an action), a duration and an optional *show only if*
-  template.
-- **Notifications**: send a test notification with a priority, or dismiss all.
-- **Add panel or group** opens the integration's page in Settings.
+**Displays** shows a card per panel and group: live preview, on/off, what is
+shown now, and quick buttons for power, the carousel and the next screen. A
+row of chips on top counts panels, groups, running carousels and wake lights.
+A card opens that display's own page:
+
+- **Preview and control**: power, brightness, text for the Display, and the
+  pixel editor.
+- **Layout** (groups): mirror, side by side, stacked or 2×2, and which panel
+  goes where. Saving reloads the group. **Rotation** (panels): 0°, 90°, 180°
+  or 270°.
+- **Carousel**: the screens, with an icon and what each shows. *Add screen*
+  asks what the screen should show and gives a form for it, with entity
+  pickers instead of YAML:
+
+  | Screen | Shows |
+  |---|---|
+  | Sensor value | any entity with icon, label, unit and decimals |
+  | Energy | the same, the picker offers power, energy and price sensors |
+  | Weather | a weather icon for the condition and the temperature |
+  | Calendar | the next appointment, scrolling; skipped when there is none |
+  | Clock | the time, optionally with the date |
+  | Text, Drawing, Photo | your own text (templates allowed), a saved drawing, a photo as pixel art |
+  | Advanced | any carousel action with JSON data |
+
+  Every screen except Advanced can be shown **only when** an entity is above
+  or below a value, equals something, or is on or off: for example the power
+  use only while `sensor.electricity_price` is above 0.35. The page writes an
+  ordinary carousel screen (`send_layout` with templates, and a `show_if`)
+  and keeps the form with it, so the screen opens in the same form again.
+- **Wake light**: see below.
+- **Notifications**: send a test notification with a priority, or clear all.
+
+**Draw** has the pixel editor for the chosen panel or group. The **+** in the
+top bar opens the integration's page in Settings to add a panel or group.
 
 The page disappears again when the last panel or group is removed. It reads
-`GET /api/ble_led_pixel/overview` and changes things only through the
-integration's own entities and actions.
+`GET /api/ble_led_pixel/overview`, saves a group's layout with
+`POST /api/ble_led_pixel/group_layout`, and changes everything else through
+the integration's own entities and actions.
+
+### Wake light: red until it is time to get up
+
+For a child's room. On the chosen days the display turns on at the *red*
+time and fills with red (with a dark moon), turns green (with a sun) at the
+*green* time, and goes off at the *off* time — switched off as well, if you
+like. While it runs it is pinned on the carousel: screens and ordinary
+notifications wait, only a *critical* notification still shows.
+
+The buttons **Auto / Red / Green / Off** set the colour by hand, for example
+to show green right away while teaching that green means "you may get up".
+A colour set by hand lasts until the next moment the schedule changes
+something, so the next morning runs by itself again.
+
+```yaml
+action: ble_led_pixel.set_wake_light
+target:
+  entity_id: text.bedroom_display
+data:
+  enabled: true
+  days: [0, 1, 2, 3, 4]   # Monday is 0
+  on_time: "06:30"
+  green_time: "07:00"
+  off_time: "08:00"
+  brightness: 20
+```
+
+`mode: green` (or `red`, `off`, `auto`) does what the buttons do.
 
 ## Pixel editor card: draw and send
 

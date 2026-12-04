@@ -556,6 +556,30 @@ def async_setup_services(hass: HomeAssistant) -> None:
         },
         func="async_show_notification",
     )
+    from .wakelight import MODES as WAKE_MODES
+
+    time_string = vol.Match(r"^\d{1,2}:\d{2}(:\d{2})?$")
+    rgb = vol.All(vol.ExactSequence((int, int, int)), list)
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        "set_wake_light",
+        entity_domain=Platform.TEXT,
+        schema={
+            vol.Optional("mode"): vol.In(WAKE_MODES),
+            vol.Optional("enabled"): cv.boolean,
+            vol.Optional("days"): [vol.All(vol.Coerce(int), vol.Range(min=0, max=6))],
+            vol.Optional("on_time"): time_string,
+            vol.Optional("green_time"): time_string,
+            vol.Optional("off_time"): time_string,
+            vol.Optional("brightness"): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
+            vol.Optional("turn_off"): cv.boolean,
+            vol.Optional("red_color"): rgb,
+            vol.Optional("green_color"): rgb,
+        },
+        func="async_set_wake_light",
+    )
+
     service.async_register_platform_entity_service(
         hass,
         DOMAIN,

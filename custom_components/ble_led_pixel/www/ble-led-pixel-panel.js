@@ -1,102 +1,124 @@
 /*
  * BLE LED Pixel Display: the "LED Panels" page in the sidebar.
  *
- * Added by the integration as soon as a panel or group is set up. Everything
- * in one place: every panel and group with its preview, power, brightness and
- * text; the pixel editor; the carousel of each display (add, edit, reorder and
- * remove screens without YAML); and notifications.
+ * Added by the integration as soon as a panel or group is set up.
  *
- * Reads GET /api/ble_led_pixel/overview and changes things only through the
- * integration's entities and actions, so nothing here bypasses their checks.
+ *   Displays   a card per panel and group: live preview, on/off, carousel.
+ *              A card opens the display's own page with its controls, its
+ *              layout (groups) or rotation (panels), the carousel, the wake
+ *              light and notifications.
+ *   Draw       the pixel editor and the saved drawings.
+ *
+ * Carousel screens are made from "widgets" -- a sensor value, energy, the
+ * weather, the next calendar event, a clock, text, a drawing, a photo -- with
+ * entity pickers and an optional condition, so nobody has to write YAML or
+ * templates. The page turns a widget into an ordinary carousel screen (an
+ * action with data and a show_if template) and keeps the widget with it, so
+ * it opens in the same form again.
+ *
+ * Reads GET /api/ble_led_pixel/overview; changes things only through the
+ * integration's entities, actions and POST /api/ble_led_pixel/group_layout.
  */
 
-const PANEL_VERSION = "2.6.0";
+const PANEL_VERSION = "2.7.0";
 
-const SCREEN_ACTIONS = [
-  "text", "send_layout", "send_text", "send_mdi_icon", "show_drawing", "send_photo",
-  "show_gallery_image", "send_image_file", "send_image_data", "show_emoji", "show_slot",
-  "show_preset", "set_scoreboard", "set_countdown", "set_stopwatch", "send_test_pattern",
-];
-
-// What the data of a new screen starts as, per action: a working example.
-const DATA_EXAMPLES = {
-  send_layout: { icon: "mdi:thermometer", text: "{{ states('sensor.outside_temperature') }}°" },
-  send_text: { text: "Hello", animation: 1, color: [0, 200, 255] },
-  send_mdi_icon: { icon: "mdi:home" },
-  show_drawing: { name: "heart" },
-  send_photo: { media: "media-source://media_source/local/photo.jpg" },
-  show_gallery_image: { motif: "heart" },
-  send_image_file: { file_path: "/config/www/picture.png" },
-  send_image_data: { data: "" },
-  show_emoji: { emoji: "😀" },
-  show_slot: { slot: 1 },
-  show_preset: { preset: 1 },
-  set_scoreboard: { home: 0, away: 0 },
-  set_countdown: { running: true, minutes: 5 },
-  set_stopwatch: { running: true },
-  send_test_pattern: {},
-};
+// --- texts -------------------------------------------------------------------
 
 const PANEL_TEXTS = {
   en: {
-    title: "LED Panels", overview: "Overview", draw: "Draw", carousel: "Carousel",
-    notifications: "Notifications", add_panel: "Add panel or group", refresh: "Refresh",
-    panel: "Panel", group: "Group", mirror: "mirror", span_horizontal: "side by side",
-    span_vertical: "stacked", span_grid: "2×2 grid", members: "Panels",
-    power: "On", brightness: "Brightness", text: "Text", show: "Show",
-    carousel_on: "Carousel", now: "Now", nothing: "—", not_loaded: "Not set up (yet)",
-    display: "Display", screens: "Screens", no_screens: "No screens yet. Add one below.",
-    new_screen: "New screen", edit_screen: "Edit screen", name: "Name", action: "Action",
-    duration: "Seconds", show_if: "Show only if (template, optional)", data: "Data (JSON)",
-    save: "Save", cancel: "Cancel", remove: "Delete", up: "Up", down: "Down", edit: "Edit",
-    next: "Next screen", confirm_remove: "Delete this screen?", bad_json: "The data is not valid JSON",
-    priority: "Priority", low: "low", normal: "normal", high: "high", critical: "critical",
-    send: "Send", dismiss_all: "Dismiss all", queued: "waiting", sent: "Sent", failed: "Failed",
-    no_displays: "No panels yet. Add one with the button above.",
-    text_hint: "Templates work, e.g. {{ states('sensor.x') }}",
-    settings: "Settings",
+    title: "LED Panels", displays: "Displays", draw: "Draw", add: "Add panel or group",
+    panels: "Panels", groups: "Groups", carousel_running: "Carousel on", wake_on: "Wake light",
+    panel: "Panel", group: "Group", on: "On", off: "Off", offline: "Offline",
+    mirror: "Mirror", span_horizontal: "Side by side", span_vertical: "Stacked", span_grid: "2×2 grid",
+    now: "Now", nothing_yet: "Nothing shown yet", back: "Back",
+    control: "Control", power: "Power", brightness: "Brightness",
+    show: "Show", text_placeholder: "Type text, templates allowed",
+    layout: "Layout", layout_hint: "How the panels hang together. Saving reloads the group.",
+    save: "Save", saved: "Saved", rotation: "Rotation",
+    rotation_hint: "Turns everything this panel shows, e.g. when it hangs upside down.",
+    pos_left: "Left", pos_right: "Right", pos_top: "Top", pos_bottom: "Bottom",
+    pos_tl: "Top left", pos_tr: "Top right", pos_bl: "Bottom left", pos_br: "Bottom right", pos_n: "Position",
+    carousel: "Carousel", carousel_hint: "Screens take turns. Notifications and the wake light go first.",
+    no_screens: "No screens yet.", add_screen: "Add screen", next_screen: "Next",
+    seconds: "s", only_if: "only if",
+    wake: "Wake light", wake_hint: "Red while it is too early to get up, green when it is time.",
+    days: "Days", red_from: "Red from", green_from: "Green from", off_at: "Off at",
+    turn_off_end: "Switch off afterwards", auto: "Auto", red: "Red", green: "Green",
+    wake_by_hand: "set by hand, until the schedule changes something",
+    notifications: "Notifications", notify_placeholder: "Message", send: "Send", dismiss_all: "Clear all",
+    low: "Low", normal: "Normal", high: "High", critical: "Critical",
+    open_editor: "Open the pixel editor",
+    choose_widget: "What should the screen show?", edit_screen: "Edit screen",
+    w_sensor: "Sensor value", w_sensor_d: "Any entity, with icon and unit",
+    w_energy: "Energy", w_energy_d: "Power use, energy today, price",
+    w_weather: "Weather", w_weather_d: "Icon and temperature",
+    w_calendar: "Calendar", w_calendar_d: "The next appointment",
+    w_clock: "Clock", w_clock_d: "Time, optionally with the date",
+    w_text: "Text", w_text_d: "Your own text",
+    w_drawing: "Drawing", w_drawing_d: "A saved drawing",
+    w_photo: "Photo", w_photo_d: "From Media, as pixel art",
+    w_advanced: "Advanced", w_advanced_d: "Any action with JSON data",
+    name: "Name", duration: "Seconds", entity: "Entity", icon: "Icon", label: "Label", unit: "Unit",
+    decimals: "Decimals", color: "Colour", condition: "Show", always: "Always", when: "Only when",
+    is_on: "is on", is_off: "is off", value: "value", with_date: "With date", scroll: "Scroll",
+    text: "Text", drawing: "Drawing", media: "Media id or URL", action: "Action", data: "Data (JSON)",
+    delete: "Delete", cancel: "Cancel", up: "Up", down: "Down",
+    confirm_delete: "Delete this screen?", bad_json: "The data is not valid JSON", need_entity: "Choose an entity first",
+    no_displays: "No panels yet.", failed: "Failed", sent: "Sent", canvas: "Canvas",
   },
   nl: {
-    title: "LED-panelen", overview: "Overzicht", draw: "Tekenen", carousel: "Carrousel",
-    notifications: "Meldingen", add_panel: "Paneel of groep toevoegen", refresh: "Vernieuwen",
-    panel: "Paneel", group: "Groep", mirror: "gespiegeld", span_horizontal: "naast elkaar",
-    span_vertical: "boven elkaar", span_grid: "2×2-raster", members: "Panelen",
-    power: "Aan", brightness: "Helderheid", text: "Tekst", show: "Tonen",
-    carousel_on: "Carrousel", now: "Nu", nothing: "—", not_loaded: "(Nog) niet ingesteld",
-    display: "Scherm", screens: "Schermen", no_screens: "Nog geen schermen. Voeg er hieronder een toe.",
-    new_screen: "Nieuw scherm", edit_screen: "Scherm aanpassen", name: "Naam", action: "Actie",
-    duration: "Seconden", show_if: "Alleen tonen als (template, optioneel)", data: "Gegevens (JSON)",
-    save: "Opslaan", cancel: "Annuleren", remove: "Verwijderen", up: "Omhoog", down: "Omlaag", edit: "Aanpassen",
-    next: "Volgend scherm", confirm_remove: "Dit scherm verwijderen?", bad_json: "De gegevens zijn geen geldige JSON",
-    priority: "Prioriteit", low: "laag", normal: "normaal", high: "hoog", critical: "kritiek",
-    send: "Versturen", dismiss_all: "Alles wegklikken", queued: "wachtend", sent: "Verstuurd", failed: "Mislukt",
-    no_displays: "Nog geen panelen. Voeg er een toe met de knop hierboven.",
-    text_hint: "Templates werken, bijv. {{ states('sensor.x') }}",
-    settings: "Instellingen",
+    title: "LED-panelen", displays: "Schermen", draw: "Tekenen", add: "Paneel of groep toevoegen",
+    panels: "Panelen", groups: "Groepen", carousel_running: "Carrousel aan", wake_on: "Wekker",
+    panel: "Paneel", group: "Groep", on: "Aan", off: "Uit", offline: "Offline",
+    mirror: "Gespiegeld", span_horizontal: "Naast elkaar", span_vertical: "Boven elkaar", span_grid: "2×2-raster",
+    now: "Nu", nothing_yet: "Nog niets getoond", back: "Terug",
+    control: "Bediening", power: "Aan/uit", brightness: "Helderheid",
+    show: "Tonen", text_placeholder: "Typ tekst, templates mogen",
+    layout: "Indeling", layout_hint: "Hoe de panelen samen hangen. Opslaan laadt de groep opnieuw.",
+    save: "Opslaan", saved: "Opgeslagen", rotation: "Draaiing",
+    rotation_hint: "Draait alles wat dit paneel toont, bijvoorbeeld als het ondersteboven hangt.",
+    pos_left: "Links", pos_right: "Rechts", pos_top: "Boven", pos_bottom: "Onder",
+    pos_tl: "Linksboven", pos_tr: "Rechtsboven", pos_bl: "Linksonder", pos_br: "Rechtsonder", pos_n: "Positie",
+    carousel: "Carrousel", carousel_hint: "Schermen wisselen elkaar af. Meldingen en de wekker gaan voor.",
+    no_screens: "Nog geen schermen.", add_screen: "Scherm toevoegen", next_screen: "Volgende",
+    seconds: "s", only_if: "alleen als",
+    wake: "Wekker", wake_hint: "Rood als het nog te vroeg is om op te staan, groen als het mag.",
+    days: "Dagen", red_from: "Rood vanaf", green_from: "Groen vanaf", off_at: "Uit om",
+    turn_off_end: "Daarna uitzetten", auto: "Auto", red: "Rood", green: "Groen",
+    wake_by_hand: "met de hand gezet, tot het schema weer iets verandert",
+    notifications: "Meldingen", notify_placeholder: "Bericht", send: "Versturen", dismiss_all: "Alles wissen",
+    low: "Laag", normal: "Normaal", high: "Hoog", critical: "Kritiek",
+    open_editor: "Tekenaar openen",
+    choose_widget: "Wat moet het scherm tonen?", edit_screen: "Scherm aanpassen",
+    w_sensor: "Sensorwaarde", w_sensor_d: "Elke entiteit, met icoon en eenheid",
+    w_energy: "Energie", w_energy_d: "Stroomverbruik, energie vandaag, prijs",
+    w_weather: "Weer", w_weather_d: "Icoon en temperatuur",
+    w_calendar: "Agenda", w_calendar_d: "De eerstvolgende afspraak",
+    w_clock: "Klok", w_clock_d: "Tijd, eventueel met datum",
+    w_text: "Tekst", w_text_d: "Je eigen tekst",
+    w_drawing: "Tekening", w_drawing_d: "Een opgeslagen tekening",
+    w_photo: "Foto", w_photo_d: "Uit Media, als pixelart",
+    w_advanced: "Geavanceerd", w_advanced_d: "Elke actie met JSON-gegevens",
+    name: "Naam", duration: "Seconden", entity: "Entiteit", icon: "Icoon", label: "Label", unit: "Eenheid",
+    decimals: "Decimalen", color: "Kleur", condition: "Tonen", always: "Altijd", when: "Alleen als",
+    is_on: "aan is", is_off: "uit is", value: "waarde", with_date: "Met datum", scroll: "Laten lopen",
+    text: "Tekst", drawing: "Tekening", media: "Media-id of URL", action: "Actie", data: "Gegevens (JSON)",
+    delete: "Verwijderen", cancel: "Annuleren", up: "Omhoog", down: "Omlaag",
+    confirm_delete: "Dit scherm verwijderen?", bad_json: "De gegevens zijn geen geldige JSON", need_entity: "Kies eerst een entiteit",
+    no_displays: "Nog geen panelen.", failed: "Mislukt", sent: "Verstuurd", canvas: "Canvas",
   },
-  de: {
-    title: "LED-Panels", overview: "Übersicht", draw: "Zeichnen", carousel: "Karussell",
-    notifications: "Meldungen", add_panel: "Panel oder Gruppe hinzufügen", refresh: "Aktualisieren",
-    panel: "Panel", group: "Gruppe", mirror: "gespiegelt", span_horizontal: "nebeneinander",
-    span_vertical: "übereinander", span_grid: "2×2-Raster", members: "Panels",
-    power: "An", brightness: "Helligkeit", text: "Text", show: "Anzeigen",
-    carousel_on: "Karussell", now: "Jetzt", nothing: "—", not_loaded: "(Noch) nicht eingerichtet",
-    display: "Anzeige", screens: "Bildschirme", no_screens: "Noch keine Bildschirme. Unten einen hinzufügen.",
-    new_screen: "Neuer Bildschirm", edit_screen: "Bildschirm bearbeiten", name: "Name", action: "Aktion",
-    duration: "Sekunden", show_if: "Nur anzeigen wenn (Template, optional)", data: "Daten (JSON)",
-    save: "Speichern", cancel: "Abbrechen", remove: "Löschen", up: "Hoch", down: "Runter", edit: "Bearbeiten",
-    next: "Nächster Bildschirm", confirm_remove: "Diesen Bildschirm löschen?", bad_json: "Die Daten sind kein gültiges JSON",
-    priority: "Priorität", low: "niedrig", normal: "normal", high: "hoch", critical: "kritisch",
-    send: "Senden", dismiss_all: "Alle entfernen", queued: "wartend", sent: "Gesendet", failed: "Fehlgeschlagen",
-    no_displays: "Noch keine Panels. Mit der Schaltfläche oben hinzufügen.",
-    text_hint: "Templates funktionieren, z. B. {{ states('sensor.x') }}",
-    settings: "Einstellungen",
-  },
+};
+PANEL_TEXTS.de = {
+  ...PANEL_TEXTS.en,
+  title: "LED-Panels", displays: "Anzeigen", draw: "Zeichnen", add: "Panel oder Gruppe hinzufügen",
+  panel: "Panel", group: "Gruppe", on: "An", off: "Aus", back: "Zurück", save: "Speichern",
+  carousel: "Karussell", wake: "Wecklicht", notifications: "Meldungen", layout: "Anordnung",
+  red: "Rot", green: "Grün", auto: "Auto", delete: "Löschen", cancel: "Abbrechen",
 };
 
 function pt(hass, key) {
   const lang = ((hass && hass.language) || "en").slice(0, 2);
-  return (PANEL_TEXTS[lang] || PANEL_TEXTS.en)[key] || PANEL_TEXTS.en[key] || key;
+  return (PANEL_TEXTS[lang] || PANEL_TEXTS.en)[key] ?? PANEL_TEXTS.en[key] ?? key;
 }
 
 function esc(value) {
@@ -105,7 +127,198 @@ function esc(value) {
   })[c]);
 }
 
-/** Move one item of a list up (-1) or down (+1); pure, so it can be tested. */
+// --- widgets: friendly forms that become carousel screens -------------------
+
+const WIDGETS = [
+  { type: "sensor", icon: "mdi:gauge" },
+  { type: "energy", icon: "mdi:flash" },
+  { type: "weather", icon: "mdi:weather-partly-cloudy" },
+  { type: "calendar", icon: "mdi:calendar-clock" },
+  { type: "clock", icon: "mdi:clock-outline" },
+  { type: "text", icon: "mdi:format-text" },
+  { type: "drawing", icon: "mdi:draw" },
+  { type: "photo", icon: "mdi:image" },
+  { type: "advanced", icon: "mdi:code-json" },
+];
+
+const WEATHER_ICONS = {
+  "clear-night": "mdi:weather-night", cloudy: "mdi:weather-cloudy", exceptional: "mdi:alert-circle-outline",
+  fog: "mdi:weather-fog", hail: "mdi:weather-hail", lightning: "mdi:weather-lightning",
+  "lightning-rainy": "mdi:weather-lightning-rainy", partlycloudy: "mdi:weather-partly-cloudy",
+  pouring: "mdi:weather-pouring", rainy: "mdi:weather-rainy", snowy: "mdi:weather-snowy",
+  "snowy-rainy": "mdi:weather-snowy-rainy", sunny: "mdi:weather-sunny", windy: "mdi:weather-windy",
+  "windy-variant": "mdi:weather-windy-variant",
+};
+
+const DEVICE_CLASS_ICONS = {
+  power: "mdi:flash", energy: "mdi:lightning-bolt", temperature: "mdi:thermometer",
+  humidity: "mdi:water-percent", monetary: "mdi:currency-eur", battery: "mdi:battery",
+  illuminance: "mdi:brightness-5", co2: "mdi:molecule-co2", gas: "mdi:fire", water: "mdi:water",
+  pressure: "mdi:gauge", voltage: "mdi:sine-wave", current: "mdi:current-ac",
+};
+
+const SCREEN_ACTIONS = [
+  "text", "send_layout", "send_text", "send_mdi_icon", "show_drawing", "send_photo",
+  "show_gallery_image", "send_image_file", "send_image_data", "show_emoji", "show_slot",
+  "show_preset", "set_scoreboard", "set_countdown", "set_stopwatch", "send_test_pattern",
+];
+
+function hexToRgb(hex) {
+  const v = parseInt(String(hex || "#ffffff").slice(1), 16);
+  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+}
+
+function rgbToHex(rgb) {
+  return "#" + (rgb || [255, 255, 255]).map((c) => Number(c).toString(16).padStart(2, "0")).join("");
+}
+
+/** The Jinja expression (without braces) of a widget's condition, or "". */
+function conditionExpr(cond) {
+  if (!cond || !cond.entity || !cond.op) return "";
+  const e = String(cond.entity).replace(/'/g, "");
+  const v = String(cond.value ?? "").replace(/'/g, "");
+  const num = Number.isFinite(parseFloat(v)) ? parseFloat(v) : 0;
+  switch (cond.op) {
+    case ">": return `states('${e}') | float(0) > ${num}`;
+    case "<": return `states('${e}') | float(0) < ${num}`;
+    case "=": return `states('${e}') == '${v}'`;
+    case "!=": return `states('${e}') != '${v}'`;
+    case "on": return `is_state('${e}', 'on')`;
+    case "off": return `is_state('${e}', 'off')`;
+    default: return "";
+  }
+}
+
+/** The send_layout data of an icon with a text next to it, for the display's height. */
+function iconTextLayout(size, iconName, text, color, extra = {}) {
+  const height = size[1];
+  const top = Math.max(0, Math.floor((height - 16) / 2));
+  const data = iconName
+    ? { icon: iconName, icon_x: 0, icon_y: top, icon_size: 16, icon_color: color, text, text_x: 18 }
+    : { text, text_x: 0 };
+  return { ...data, text_y: top + 4, text_color: color, ...extra };
+}
+
+/**
+ * Turn a widget into a carousel screen: {name, action, data|text, duration,
+ * show_if, widget}. `size` is the display's [width, height]. Pure, so it can
+ * be tested; throws Error("need_entity") or Error("bad_json").
+ */
+function widgetToScreen(widget, size) {
+  const w = { ...widget };
+  const e = String(w.entity || "").replace(/'/g, "");
+  const color = hexToRgb(w.color || "#ffffff");
+  const decimals = Math.max(0, Math.min(3, parseInt(w.decimals ?? 0, 10) || 0));
+  const conditions = [];
+  let action = "send_layout";
+  let data = {};
+  let text;
+
+  const needEntity = () => { if (!e) throw new Error("need_entity"); };
+
+  switch (w.type) {
+    case "sensor":
+    case "energy": {
+      needEntity();
+      const unit = w.unit ? ` ${w.unit}` : "";
+      const label = w.label ? `${w.label} ` : "";
+      const number = decimals ? `v | float(0) | round(${decimals})` : "v | float(0) | round(0) | int";
+      const value = `{% set v = states('${e}') %}{{ (${number}) if v | is_number else v }}`;
+      data = iconTextLayout(size, w.icon || "", `${label}${value}${unit}`, color);
+      break;
+    }
+    case "weather": {
+      needEntity();
+      const icons = JSON.stringify(WEATHER_ICONS).replace(/"/g, "'");
+      data = iconTextLayout(
+        size,
+        `{{ ${icons}.get(states('${e}'), 'mdi:weather-cloudy') }}`,
+        `{{ state_attr('${e}', 'temperature') | float(0) | round(0) | int }}°`,
+        color,
+      );
+      break;
+    }
+    case "calendar":
+      needEntity();
+      data = iconTextLayout(
+        size, "mdi:calendar",
+        `{{ state_attr('${e}', 'message') }} {{ as_timestamp(state_attr('${e}', 'start_time')) | timestamp_custom('%a %H:%M') }}`,
+        color, { text_scroll: true },
+      );
+      conditions.push(`state_attr('${e}', 'message') is not none`);
+      break;
+    case "clock": {
+      const format = w.with_date ? "%H:%M %d-%m" : "%H:%M";
+      data = iconTextLayout(size, "mdi:clock-outline", `{{ now().strftime('${format}') }}`, color);
+      break;
+    }
+    case "text":
+      data = iconTextLayout(size, w.icon || "", String(w.text || ""), color,
+        w.scroll ? { text_scroll: true } : {});
+      break;
+    case "drawing":
+      if (!w.drawing) throw new Error("need_entity");
+      action = "show_drawing";
+      data = { name: w.drawing };
+      break;
+    case "photo":
+      if (!w.media) throw new Error("need_entity");
+      action = "send_photo";
+      data = /^https?:/.test(w.media) ? { url: w.media } : { media: w.media };
+      break;
+    case "advanced":
+      action = w.action || "text";
+      if (action === "text") text = String(w.text || "");
+      else {
+        try {
+          data = w.data && String(w.data).trim() ? JSON.parse(w.data) : {};
+        } catch (err) {
+          throw new Error("bad_json");
+        }
+      }
+      break;
+    default:
+      throw new Error(`unknown widget ${w.type}`);
+  }
+
+  const own = conditionExpr(w.cond);
+  if (own) conditions.push(own);
+  const screen = {
+    name: String(w.name || "").trim() || w.type,
+    action,
+    duration: Math.max(2, parseFloat(w.duration) || 10),
+    widget: w,
+  };
+  if (action === "text") screen.text = text;
+  else screen.data = data;
+  if (conditions.length === 1) screen.show_if = `{{ ${conditions[0]} }}`;
+  else if (conditions.length > 1) screen.show_if = `{{ ${conditions.map((c) => `(${c})`).join(" and ")} }}`;
+  return screen;
+}
+
+/** A stored screen as a widget; one made by an action becomes "advanced". */
+function screenToWidget(screen) {
+  if (screen.widget) return { ...screen.widget, name: screen.name, duration: screen.duration };
+  const isText = screen.action === "text";
+  return {
+    type: "advanced", name: screen.name, duration: screen.duration, action: screen.action,
+    text: isText ? (screen.data?.value ?? screen.text ?? "") : "",
+    data: isText ? "" : JSON.stringify(screen.data || {}, null, 2),
+  };
+}
+
+/** Stored screens as set_carousel wants them back. */
+function screensForService(screens) {
+  return screens.map((s) => {
+    const out = { name: s.name, action: s.action, duration: s.duration };
+    if (s.action === "text") out.text = (s.data || {}).value ?? s.text ?? "";
+    else out.data = s.data || {};
+    if (s.show_if) out.show_if = s.show_if;
+    if (s.widget) out.widget = s.widget;
+    return out;
+  });
+}
+
 function moveItem(list, index, delta) {
   const target = index + delta;
   if (target < 0 || target >= list.length) return list.slice();
@@ -114,41 +327,162 @@ function moveItem(list, index, delta) {
   return copy;
 }
 
-/** A screen from the form's values, in the shape set_carousel takes. */
-function screenFromForm({ name, action, text, data, duration, show_if }) {
-  const screen = { name: String(name || "").trim(), action };
-  if (!screen.name) throw new Error("name");
-  if (action === "text") {
-    screen.text = String(text || "");
-  } else {
-    screen.data = data && String(data).trim() ? JSON.parse(data) : {};
-  }
-  const seconds = parseFloat(duration);
-  if (seconds > 0) screen.duration = seconds;
-  if (show_if && String(show_if).trim()) screen.show_if = String(show_if).trim();
-  return screen;
+/** Text keys for the positions of a group's panels, per mode. */
+function positionKeys(mode, count) {
+  const ends = (first, last) => Array.from({ length: count }, (_, i) =>
+    i === 0 ? first : i === count - 1 ? last : "pos_n");
+  if (mode === "span_vertical") return ends("pos_top", "pos_bottom");
+  if (mode === "span_horizontal") return ends("pos_left", "pos_right");
+  if (mode === "span_grid") return ["pos_tl", "pos_tr", "pos_bl", "pos_br"].slice(0, count);
+  return Array.from({ length: count }, () => "pos_n");
 }
 
-/** Stored screens as set_carousel wants them back (text screens keep their text). */
-function screensForService(screens) {
-  return screens.map((s) => {
-    const out = { name: s.name, action: s.action, duration: s.duration };
-    if (s.action === "text") out.text = (s.data || {}).value ?? s.text ?? "";
-    else out.data = s.data || {};
-    if (s.show_if) out.show_if = s.show_if;
-    return out;
-  });
+// --- the page ----------------------------------------------------------------
+
+const STYLES = `
+  :host { display: block; min-height: 100vh; background: var(--primary-background-color);
+    color: var(--primary-text-color); font-family: var(--primary-font-family, Roboto, sans-serif);
+    --lp-border: 1px solid var(--divider-color, rgba(127,127,127,.25));
+    --lp-card: var(--ha-card-background, var(--card-background-color, #1c1c1c));
+    --lp-soft: var(--secondary-background-color, rgba(127,127,127,.12));
+    --lp-accent: var(--primary-color, #03a9f4); }
+  * { box-sizing: border-box; }
+  ha-icon { display: inline-flex; }
+  .toolbar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 4px; height: 56px;
+    padding: 0 8px; font-size: 20px; border-bottom: var(--lp-border);
+    background: var(--app-header-background-color, var(--primary-background-color));
+    color: var(--app-header-text-color, var(--primary-text-color)); }
+  .toolbar .title { flex: 1; margin-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .icon-btn { width: 40px; height: 40px; border: none; border-radius: 50%; background: none; color: inherit;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; text-decoration: none; }
+  .icon-btn:hover { background: var(--lp-soft); }
+  .tabs { position: sticky; top: 56px; z-index: 3; display: flex; padding: 0 16px; border-bottom: var(--lp-border);
+    background: var(--primary-background-color); }
+  .tab { padding: 12px 24px; border: none; background: none; color: var(--secondary-text-color); cursor: pointer;
+    font: inherit; font-size: 14px; font-weight: 500; border-bottom: 2px solid transparent; }
+  .tab:hover { color: var(--primary-text-color); }
+  .tab.on { color: var(--lp-accent); border-bottom-color: var(--lp-accent); }
+  .content { max-width: 1200px; margin: 0 auto; padding: 24px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+    border: var(--lp-border); background: var(--lp-card); font-size: 13px; color: var(--secondary-text-color); }
+  .chip b { color: var(--primary-text-color); font-weight: 600; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); }
+  .card { background: var(--lp-card); border: var(--lp-border); border-radius: 12px; padding: 16px; }
+  .display-card { cursor: pointer; display: flex; flex-direction: column; gap: 12px; transition: border-color .15s; }
+  .display-card:hover { border-color: var(--lp-accent); }
+  .head { display: flex; align-items: center; gap: 10px; }
+  .head .name { font-size: 16px; font-weight: 500; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--secondary-text-color); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--disabled-text-color, #777); }
+  .dot.on { background: var(--success-color, #43a047); }
+  .muted { color: var(--secondary-text-color); font-size: 13px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+    background: var(--lp-soft); font-size: 12px; color: var(--secondary-text-color); white-space: nowrap; }
+  .add-card { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 120px;
+    border-style: dashed; color: var(--secondary-text-color); cursor: pointer; text-decoration: none; }
+  .add-card:hover { color: var(--lp-accent); border-color: var(--lp-accent); }
+  .seg { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--lp-soft); flex-wrap: wrap; }
+  .seg button { flex: 1; padding: 8px 6px; border: 1px solid transparent; border-radius: 8px; background: none;
+    color: var(--secondary-text-color); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+    min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .seg button:hover:not(:disabled) { color: var(--primary-text-color); }
+  .seg button:disabled { opacity: .4; cursor: default; }
+  .seg button.on { background: color-mix(in srgb, var(--lp-accent) 18%, transparent);
+    border-color: color-mix(in srgb, var(--lp-accent) 55%, transparent); color: var(--primary-text-color); }
+  .detail { display: grid; gap: 16px; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); align-items: start; }
+  .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  @media (max-width: 900px) { .detail { grid-template-columns: minmax(0, 1fr); } }
+  .row.wrap { flex-wrap: wrap; }
+  .row.wrap .txt { flex: 1 0 auto; }
+  .row.wrap .days { margin-left: auto; flex-wrap: nowrap; }
+  @media (max-width: 600px) { .content { padding: 12px; } .tab { flex: 1; padding: 12px 8px; }
+    .seg button { font-size: 12px; padding: 8px 4px; gap: 4px; } .row.wrap .days button { width: 32px; } .row.wrap .days { gap: 3px; } }
+  h3 { margin: 0; font-size: 16px; font-weight: 500; }
+  .section-head { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+  .section-head h3 { flex: 1; }
+  .hint { font-size: 12px; color: var(--secondary-text-color); margin: 2px 0 10px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 0; min-height: 52px; }
+  .row + .row { border-top: var(--lp-border); }
+  .row .ic { width: 36px; height: 36px; flex: none; border-radius: 50%; background: var(--lp-soft);
+    display: inline-flex; align-items: center; justify-content: center; color: var(--lp-accent); font-weight: 600; font-size: 14px; }
+  .row .txt { flex: 1; min-width: 0; }
+  .t1 { font-size: 14px; }
+  .t2 { font-size: 12px; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row.click { cursor: pointer; border-radius: 8px; margin: 0 -8px; padding: 10px 8px; }
+  .row.click:hover { background: var(--lp-soft); }
+  .chev { color: var(--secondary-text-color); display: inline-flex; }
+  .switch { position: relative; width: 44px; height: 24px; flex: none; border: none; border-radius: 12px; cursor: pointer;
+    background: var(--disabled-color, #666); transition: background .15s; padding: 0; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; transition: left .15s; }
+  .switch.on { background: var(--lp-accent); }
+  .switch.on::after { left: 23px; }
+  .switch:disabled { opacity: .4; cursor: default; }
+  input[type=text], input[type=number], input[type=time], select, textarea { font: inherit; font-size: 14px;
+    padding: 8px 10px; border-radius: 8px; border: var(--lp-border); background: var(--lp-soft); color: inherit; min-width: 0; }
+  textarea { width: 100%; min-height: 110px; font-family: monospace; font-size: 12px; }
+  input[type=range] { flex: 1; min-width: 80px; accent-color: var(--lp-accent); }
+  input[type=color] { width: 40px; height: 34px; padding: 2px; border-radius: 8px; border: var(--lp-border); background: none; flex: none; }
+  .btn { font: inherit; font-size: 14px; font-weight: 500; padding: 8px 14px; border-radius: 8px; cursor: pointer;
+    border: var(--lp-border); background: none; color: var(--primary-text-color); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .btn:hover { background: var(--lp-soft); }
+  .btn.primary { background: var(--lp-accent); border-color: var(--lp-accent); color: var(--text-primary-color, #fff); }
+  .btn.link { border: none; color: var(--lp-accent); padding: 6px 8px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .grow { flex: 1; min-width: 0; }
+  .days { display: flex; gap: 4px; flex-wrap: wrap; }
+  .days button { width: 36px; height: 32px; border-radius: 8px; border: var(--lp-border); background: none;
+    color: var(--secondary-text-color); font: inherit; font-size: 12px; cursor: pointer; }
+  .days button.on { background: var(--lp-accent); border-color: var(--lp-accent); color: var(--text-primary-color, #fff); }
+  .mini { display: inline-flex; gap: 2px; }
+  .mini button { width: 28px; height: 28px; border: none; border-radius: 6px; background: none; color: var(--secondary-text-color); cursor: pointer; font-size: 11px; }
+  .mini button:hover { background: var(--lp-soft); color: var(--primary-text-color); }
+  .wake-state { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 10px; background: var(--lp-soft); margin-bottom: 10px; }
+  .swatch { width: 14px; height: 14px; border-radius: 50%; border: var(--lp-border); flex: none; }
+  .wake-state .swatch { width: 22px; height: 22px; }
+  .backdrop { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.55); display: flex; align-items: center;
+    justify-content: center; padding: 16px; }
+  .dialog { width: min(560px, 100%); max-height: calc(100vh - 32px); overflow: auto; background: var(--lp-card);
+    border: var(--lp-border); border-radius: 16px; padding: 20px; }
+  .dialog h2 { margin: 0 0 16px; font-size: 18px; font-weight: 500; display: flex; align-items: center; gap: 10px; }
+  .tiles { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .tile { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 12px; border: var(--lp-border);
+    background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .tile:hover { border-color: var(--lp-accent); background: var(--lp-soft); }
+  .tile .ic { color: var(--lp-accent); }
+  .tile .t1 { font-weight: 500; }
+  .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; flex: 1; min-width: 0; }
+  .field > label { font-size: 12px; color: var(--secondary-text-color); }
+  .field-row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+  .field-row > .field.narrow { flex: 0 0 100px; }
+  .check { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 14px; }
+  .actions { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+  .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 20; padding: 10px 16px;
+    border-radius: 8px; background: var(--primary-text-color); color: var(--primary-background-color); font-size: 14px; }
+  .empty { padding: 32px; text-align: center; color: var(--secondary-text-color); }
+  .preview { min-height: 40px; }
+  ha-entity-picker { display: block; }
+`;
+
+function icon(name, size = 20) {
+  if (!name) return "";
+  return `<ha-icon icon="${esc(name)}" style="--mdc-icon-size:${size}px"></ha-icon>`;
 }
 
 class BleLedPixelPanel extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-    this._tab = "overview";
-    this._selected = null;
+    this._tab = "displays";
+    this._detail = null; // entry_id of the open display
+    this._drawTarget = null;
     this._overview = null;
-    this._editing = null; // index of the screen in the form, -1 for a new one
-    this._status = "";
+    this._dialog = null;
+    this._drawings = null;
+    this._layoutDraft = null;
+    this._priority = "normal";
   }
 
   set hass(hass) {
@@ -168,383 +502,708 @@ class BleLedPixelPanel extends HTMLElement {
     if (menu) menu.narrow = value;
   }
 
-  set panel(value) {
-    this._panel = value;
+  set panel(value) { this._panel = value; }
+
+  connectedCallback() {
+    this._timer = setInterval(() => this._load(true), 15000);
   }
 
-  async _load() {
+  disconnectedCallback() {
+    clearInterval(this._timer);
+  }
+
+  // --- data --------------------------------------------------------------------
+
+  async _load(quiet = false) {
+    if (!this._hass) return;
+    if (quiet && (this._dialog || this._editing())) return;
     try {
       this._overview = await this._hass.callApi("GET", "ble_led_pixel/overview");
     } catch (err) {
       this._overview = { displays: [], error: err.message || String(err) };
     }
-    const ids = this._overview.displays.map((d) => d.entry_id);
-    if (!ids.includes(this._selected)) this._selected = ids[0] || null;
-    this._render();
+    if (this._detail && !this._display(this._detail)) this._detail = null;
+    // A quiet refresh redraws only the overview cards' and wake light's state.
+    if (!quiet || this._detail || this._tab === "displays") this._render();
   }
 
-  _display() {
-    return (this._overview?.displays || []).find((d) => d.entry_id === this._selected) || null;
+  _editing() {
+    const el = this.shadowRoot.activeElement;
+    return el && ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) || this._tab === "draw";
   }
 
-  _state(entityId) {
-    return entityId ? this._hass.states[entityId] : undefined;
+  async _loadDrawings() {
+    try {
+      this._drawings = (await this._hass.callApi("GET", "ble_led_pixel/drawings")).drawings || [];
+    } catch (err) {
+      this._drawings = [];
+    }
   }
 
-  async _call(domain, service, data, target) {
+  _displays() { return this._overview?.displays || []; }
+  _display(id) { return this._displays().find((d) => d.entry_id === id) || null; }
+  _state(entityId) { return entityId ? this._hass.states[entityId] : undefined; }
+  _isOn(entityId) { return this._state(entityId)?.state === "on"; }
+
+  _size(d) {
+    const attrs = this._state(d.entities.preview)?.attributes || {};
+    const w = parseInt(attrs.width, 10);
+    const h = parseInt(attrs.height, 10);
+    return [w > 0 ? w : 64, h > 0 ? h : 16];
+  }
+
+  async _call(domain, service, data = {}, target) {
     try {
       await this._hass.callService(domain, service, data, target);
       return true;
     } catch (err) {
-      this._setStatus(`${pt(this._hass, "failed")}: ${err.message || err}`);
+      this._toast(`${pt(this._hass, "failed")}: ${err.message || err}`);
       return false;
     }
   }
 
-  _setStatus(text) {
-    this._status = text;
-    const el = this.shadowRoot.querySelector(".status");
-    if (el) el.textContent = text;
+  _toast(text) {
+    this.shadowRoot.querySelector(".toast")?.remove();
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = text;
+    this.shadowRoot.append(el);
+    setTimeout(() => el.remove(), 3000);
   }
 
-  // --- rendering -------------------------------------------------------------
+  // --- rendering -----------------------------------------------------------------
 
   _render() {
     const h = this._hass;
     if (!h) return;
-    const tabs = ["overview", "draw", "carousel", "notifications"];
-    const displays = this._overview?.displays || [];
+    const d = this._detail ? this._display(this._detail) : null;
+    const scroll = window.scrollY;
     this.shadowRoot.innerHTML = `
-      <style>
-        :host { display: block; background: var(--primary-background-color); min-height: 100vh;
-          color: var(--primary-text-color); font-family: var(--paper-font-body1_-_font-family, sans-serif); }
-        .toolbar { display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px;
-          background: var(--app-header-background-color, var(--primary-color)); color: var(--app-header-text-color, #fff); }
-        .toolbar .title { font-size: 20px; flex: 1; }
-        .toolbar a, .toolbar button.link { color: inherit; text-decoration: none; font: inherit; background: none;
-          border: 1px solid currentColor; border-radius: 6px; padding: 4px 10px; cursor: pointer; }
-        .tabs { display: flex; gap: 4px; padding: 8px 12px 0; flex-wrap: wrap; }
-        .tabs button { font: inherit; border: none; background: none; padding: 8px 14px; cursor: pointer;
-          color: var(--secondary-text-color); border-bottom: 2px solid transparent; }
-        .tabs button.on { color: var(--primary-color); border-bottom-color: var(--primary-color); }
-        .content { padding: 12px; max-width: 1200px; }
-        .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
-        ha-card, .card { display: block; padding: 12px; border-radius: 12px;
-          background: var(--card-background-color, #fff); box-shadow: var(--ha-card-box-shadow, 0 1px 3px rgba(0,0,0,.2)); }
-        .card h2 { margin: 0 0 4px; font-size: 18px; display: flex; gap: 8px; align-items: center; }
-        .badge { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--secondary-background-color); }
-        .muted { color: var(--secondary-text-color); font-size: 13px; }
-        .row { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
-        .row label { min-width: 90px; }
-        input[type=text], input[type=number], select, textarea { font: inherit; padding: 5px 8px; border-radius: 6px;
-          border: 1px solid var(--divider-color, #ccc); background: var(--card-background-color, #fff); color: inherit; }
-        input[type=text] { flex: 1; min-width: 120px; }
-        textarea { width: 100%; min-height: 90px; font-family: monospace; box-sizing: border-box; }
-        input[type=range] { flex: 1; }
-        button.act { font: inherit; padding: 5px 12px; border-radius: 6px; cursor: pointer;
-          border: 1px solid var(--divider-color, #ccc); background: var(--card-background-color, #fff); color: inherit; }
-        button.primary { background: var(--primary-color); color: var(--text-primary-color, #fff); border: none; }
-        .preview { margin-top: 8px; }
-        .picker { margin-bottom: 12px; }
-        .tablewrap { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; }
-        @media (max-width: 640px) { td.desc, th.desc { display: none; } .content { padding: 8px; } }
-        td, th { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--divider-color, #ddd); vertical-align: top; }
-        td.actions { white-space: nowrap; text-align: right; }
-        td.actions button { padding: 2px 8px; }
-        .status { min-height: 1.3em; margin-top: 8px; color: var(--secondary-text-color); }
-        .form { margin-top: 12px; }
-        .form .row > label { min-width: 160px; }
-        .hint { font-size: 12px; color: var(--secondary-text-color); }
-      </style>
+      <style>${STYLES}</style>
       <div class="toolbar">
-        <ha-menu-button></ha-menu-button>
-        <div class="title">${esc(pt(h, "title"))}</div>
-        <button class="link" data-act="refresh">${esc(pt(h, "refresh"))}</button>
-        <a href="/config/integrations/integration/ble_led_pixel">${esc(pt(h, "add_panel"))}</a>
+        ${d ? `<button class="icon-btn" data-action="back" title="${esc(pt(h, "back"))}">${icon("mdi:arrow-left", 22)}</button>`
+            : `<ha-menu-button></ha-menu-button>`}
+        <div class="title">${esc(d ? d.title : pt(h, "title"))}</div>
+        <a class="icon-btn" href="/config/integrations/integration/ble_led_pixel" title="${esc(pt(h, "add"))}">${icon("mdi:plus", 22)}</a>
       </div>
-      <div class="tabs">
-        ${tabs.map((tab) => `<button data-tab="${tab}" class="${tab === this._tab ? "on" : ""}">${esc(pt(h, tab))}</button>`).join("")}
-      </div>
-      <div class="content">
-        ${this._overview?.error ? `<div class="card">${esc(this._overview.error)}</div>` : ""}
-        ${this._overview && !displays.length ? `<div class="card">${esc(pt(h, "no_displays"))}</div>` : ""}
-        ${displays.length && this._tab !== "overview" ? this._pickerHtml(displays) : ""}
-        <div class="body"></div>
-        <div class="status">${esc(this._status)}</div>
-      </div>`;
+      ${d ? "" : `<div class="tabs">
+        ${["displays", "draw"].map((t) => `<button class="tab ${t === this._tab ? "on" : ""}" data-action="tab" data-tab="${t}">${esc(pt(h, t))}</button>`).join("")}
+      </div>`}
+      <div class="content">${this._overview?.error ? `<div class="card" style="margin-bottom:16px">${esc(this._overview.error)}</div>` : ""}<div class="body"></div></div>
+      ${this._dialog ? `<div class="backdrop" data-action="close-backdrop"><div class="dialog">${this._dialogHtml()}</div></div>` : ""}`;
 
     const menu = this.shadowRoot.querySelector("ha-menu-button");
-    menu.hass = h;
-    menu.narrow = this._narrow;
-    this.shadowRoot.querySelectorAll("[data-tab]").forEach((b) =>
-      b.addEventListener("click", () => {
-        this._tab = b.dataset.tab;
-        this._editing = null;
-        this._render();
-      }));
-    this.shadowRoot.querySelector("[data-act=refresh]").addEventListener("click", () => this._load());
-    const picker = this.shadowRoot.querySelector("select.display");
-    if (picker) picker.addEventListener("change", () => {
-      this._selected = picker.value;
-      this._editing = null;
-      this._render();
-    });
-
-    if (!displays.length) return;
+    if (menu) { menu.hass = h; menu.narrow = this._narrow; }
+    if (!this._wired) {
+      this.shadowRoot.addEventListener("click", (ev) => this._onClick(ev));
+      this.shadowRoot.addEventListener("change", (ev) => this._onChange(ev));
+      this.shadowRoot.addEventListener("input", (ev) => this._onInput(ev));
+      this._wired = true;
+    }
     const body = this.shadowRoot.querySelector(".body");
-    if (this._tab === "overview") this._renderOverview(body, displays);
-    else if (this._tab === "draw") this._renderDraw(body);
-    else if (this._tab === "carousel") this._renderCarousel(body);
-    else this._renderNotifications(body);
-  }
-
-  _pickerHtml(displays) {
-    const h = this._hass;
-    return `<div class="picker row"><label>${esc(pt(h, "display"))}</label>
-      <select class="display">
-        ${displays.map((d) => `<option value="${esc(d.entry_id)}" ${d.entry_id === this._selected ? "selected" : ""}>
-          ${esc(d.title)} (${esc(pt(h, d.kind))})</option>`).join("")}
-      </select></div>`;
-  }
-
-  _modeLabel(d) {
-    if (d.kind !== "group") return pt(this._hass, "panel");
-    return `${pt(this._hass, "group")} · ${pt(this._hass, d.mode || "mirror")}`;
-  }
-
-  _renderOverview(body, displays) {
-    const h = this._hass;
-    const titles = Object.fromEntries(displays.map((d) => [d.entry_id, d.title]));
-    body.innerHTML = `<div class="grid">${displays.map((d) => `
-      <div class="card" data-entry="${esc(d.entry_id)}">
-        <h2>${esc(d.title)} <span class="badge">${esc(this._modeLabel(d))}</span></h2>
-        ${d.kind === "group" ? `<div class="muted">${esc(pt(h, "members"))}: ${d.members.map((m) => esc(titles[m] || m)).join(", ")}</div>` : ""}
-        ${d.loaded ? "" : `<div class="muted">${esc(pt(h, "not_loaded"))}</div>`}
-        <div class="preview"></div>
-        <div class="row"><label>${esc(pt(h, "power"))}</label><input type="checkbox" class="power"></div>
-        <div class="row"><label>${esc(pt(h, "brightness"))}</label><input type="range" class="brightness" min="1" max="100"><span class="bval"></span></div>
-        <div class="row"><input type="text" class="text" placeholder="${esc(pt(h, "text"))}"><button class="act primary show">${esc(pt(h, "show"))}</button></div>
-        <div class="row"><label>${esc(pt(h, "carousel_on"))}</label><input type="checkbox" class="carousel">
-          <span class="muted">${esc(pt(h, "now"))}: <span class="screen"></span></span>
-          <button class="act next">${esc(pt(h, "next"))}</button></div>
-      </div>`).join("")}</div>`;
-
-    for (const d of displays) {
-      const card = body.querySelector(`[data-entry="${CSS.escape(d.entry_id)}"]`);
-      const e = d.entities;
-      if (e.preview) {
-        const preview = card.querySelector(".preview");
-        customElements.whenDefined("ble-led-pixel-card").then(() => {
-          const el = document.createElement("ble-led-pixel-card");
-          el.setConfig({ entity: e.preview, frame_width: 4 });
-          el.hass = this._hass;
-          preview.append(el);
-        });
-      }
-      card.querySelector(".power").addEventListener("change", (ev) =>
-        this._call("switch", ev.target.checked ? "turn_on" : "turn_off", {}, { entity_id: e.power }));
-      const range = card.querySelector(".brightness");
-      range.addEventListener("input", () => { card.querySelector(".bval").textContent = range.value; });
-      range.addEventListener("change", () =>
-        this._call("number", "set_value", { value: Number(range.value) }, { entity_id: e.brightness }));
-      const text = card.querySelector(".text");
-      const show = () => this._call("text", "set_value", { value: text.value }, { entity_id: e.display });
-      card.querySelector(".show").addEventListener("click", show);
-      text.addEventListener("keydown", (ev) => { if (ev.key === "Enter") show(); });
-      card.querySelector(".carousel").addEventListener("change", (ev) =>
-        this._call("switch", ev.target.checked ? "turn_on" : "turn_off", {}, { entity_id: e.carousel }));
-      card.querySelector(".next").addEventListener("click", () =>
-        this._call("button", "press", {}, { entity_id: e.carousel_next }));
-      ["power", "brightness", "display", "carousel"].forEach((key) => {
-        if (!e[key]) card.querySelectorAll(`.${key === "display" ? "text, .show" : key}`).forEach((el) => { el.disabled = true; });
-      });
+    if (this._overview) {
+      if (d) this._renderDetail(body, d);
+      else if (this._tab === "draw") this._renderDraw(body);
+      else this._renderList(body);
     }
+    if (this._dialog) this._wireDialog();
     this._updateLive();
+    window.scrollTo(0, scroll);
   }
 
-  /** Bring switches, sliders and texts up to date without rebuilding the page. */
-  _updateLive() {
-    const root = this.shadowRoot;
-    root.querySelectorAll("ble-led-pixel-card, ble-led-pixel-editor-card, ha-menu-button").forEach((el) => {
-      el.hass = this._hass;
+  _kindPill(d) {
+    const h = this._hass;
+    return `<span class="pill">${esc(d.kind === "group" ? `${pt(h, "group")} · ${pt(h, d.mode || "mirror")}` : pt(h, "panel"))}</span>`;
+  }
+
+  _statusHtml(d) {
+    const h = this._hass;
+    if (!d.loaded) return `<span class="status"><span class="dot"></span>${esc(pt(h, "offline"))}</span>`;
+    return `<span class="status" data-bind="status" data-entity="${esc(d.entities.power || "")}"></span>`;
+  }
+
+  _nowText(d) {
+    const h = this._hass;
+    const wake = d.wake_light;
+    if (wake && wake.phase && wake.phase !== "off") return `${pt(h, "wake")}: ${pt(h, wake.phase)}`;
+    const screen = this._state(d.entities.carousel_screen);
+    if (screen && !["unknown", "unavailable", ""].includes(screen.state)) return `${pt(h, "now")}: ${screen.state}`;
+    return pt(h, "nothing_yet");
+  }
+
+  _renderList(body) {
+    const h = this._hass;
+    const displays = this._displays();
+    const panels = displays.filter((d) => d.kind === "panel").length;
+    const groups = displays.length - panels;
+    const running = displays.filter((d) => d.carousel?.enabled).length;
+    const wakes = displays.filter((d) => d.wake_light?.enabled);
+    body.innerHTML = `
+      <div class="chips">
+        <span class="chip">${icon("mdi:led-strip-variant", 16)} ${esc(pt(h, "panels"))} <b>${panels}</b></span>
+        ${groups ? `<span class="chip">${icon("mdi:view-grid-outline", 16)} ${esc(pt(h, "groups"))} <b>${groups}</b></span>` : ""}
+        ${running ? `<span class="chip">${icon("mdi:view-carousel", 16)} ${esc(pt(h, "carousel_running"))} <b>${running}</b></span>` : ""}
+        ${wakes.map((d) => `<span class="chip">${icon("mdi:alarm", 16)} ${esc(pt(h, "wake_on"))} <b>${esc(d.wake_light.on_time)}</b> · ${esc(d.title)}</span>`).join("")}
+      </div>
+      <div class="grid">
+        ${displays.map((d) => `
+          <div class="card display-card" data-action="open" data-entry="${esc(d.entry_id)}">
+            <div class="head">
+              ${icon(d.kind === "group" ? "mdi:view-grid-outline" : "mdi:led-strip-variant", 22)}
+              <span class="name">${esc(d.title)}</span>
+              ${this._statusHtml(d)}
+            </div>
+            <div class="preview" data-preview="${esc(d.entities.preview || "")}"></div>
+            <div class="head">${this._kindPill(d)}
+              <span class="muted grow t2" data-bind="now" data-entry="${esc(d.entry_id)}"></span></div>
+            <div class="seg">
+              <button data-action="toggle" data-entity="${esc(d.entities.power || "")}" data-bind="on">${icon("mdi:power", 16)} ${esc(pt(h, "power"))}</button>
+              <button data-action="toggle" data-entity="${esc(d.entities.carousel || "")}" data-bind="on">${icon("mdi:view-carousel", 16)} ${esc(pt(h, "carousel"))}</button>
+              <button data-action="press" data-entity="${esc(d.entities.carousel_next || "")}" data-bind="exists">${icon("mdi:skip-next", 16)} ${esc(pt(h, "next_screen"))}</button>
+            </div>
+          </div>`).join("")}
+        <a class="card add-card" href="/config/integrations/integration/ble_led_pixel">${icon("mdi:plus", 20)} ${esc(pt(h, "add"))}</a>
+      </div>
+      ${displays.length ? "" : `<div class="empty">${esc(pt(h, "no_displays"))}</div>`}`;
+    this._mountPreviews(body);
+  }
+
+  _mountPreviews(root) {
+    root.querySelectorAll("[data-preview]").forEach((slot) => {
+      const entity = slot.dataset.preview;
+      if (!entity) return;
+      customElements.whenDefined("ble-led-pixel-card").then(() => {
+        if (!slot.isConnected) return;
+        const el = document.createElement("ble-led-pixel-card");
+        el.setConfig({ entity, frame_width: 0 });
+        el.hass = this._hass;
+        slot.append(el);
+      });
     });
-    for (const d of this._overview?.displays || []) {
-      const card = root.querySelector(`.grid [data-entry="${CSS.escape(d.entry_id)}"]`);
-      if (!card) continue;
-      const e = d.entities;
-      const power = this._state(e.power);
-      card.querySelector(".power").checked = power?.state === "on";
-      const range = card.querySelector(".brightness");
-      const bright = this._state(e.brightness);
-      if (bright && root.activeElement !== range) {
-        range.value = parseFloat(bright.state) || 50;
-        card.querySelector(".bval").textContent = range.value;
-      }
-      const text = card.querySelector(".text");
-      const display = this._state(e.display);
-      if (display && this.shadowRoot.activeElement !== text && !text.dataset.touched) {
-        text.value = display.state === "unknown" ? "" : display.state;
-      }
-      text.oninput = () => { text.dataset.touched = "1"; };
-      card.querySelector(".carousel").checked = this._state(e.carousel)?.state === "on";
-      const screen = this._state(e.carousel_screen);
-      card.querySelector(".screen").textContent =
-        screen && !["unknown", "unavailable"].includes(screen.state) ? screen.state : pt(this._hass, "nothing");
+  }
+
+  _renderDetail(body, d) {
+    const h = this._hass;
+    body.innerHTML = `
+      <div class="detail">
+        <div class="col">
+          <div class="card">
+            <div class="head" style="margin-bottom:12px">${this._kindPill(d)}
+              <span class="pill">${esc(pt(h, "canvas"))} ${this._size(d).join("×")}</span>
+              <span class="grow"></span>${this._statusHtml(d)}</div>
+            <div class="preview" data-preview="${esc(d.entities.preview || "")}"></div>
+            <div class="muted" style="margin-top:10px" data-bind="now" data-entry="${esc(d.entry_id)}"></div>
+          </div>
+          <div class="card">
+            <div class="section-head"><h3>${esc(pt(h, "control"))}</h3></div>
+            <div class="row"><span class="ic">${icon("mdi:power")}</span><span class="txt t1">${esc(pt(h, "power"))}</span>
+              <button class="switch" data-action="toggle" data-bind="on" data-entity="${esc(d.entities.power || "")}"></button></div>
+            <div class="row"><span class="ic">${icon("mdi:brightness-6")}</span>
+              <input type="range" min="1" max="100" data-bind="number" data-entity="${esc(d.entities.brightness || "")}" data-change="brightness">
+              <span class="muted" style="width:32px;text-align:right" data-bind="number-label" data-entity="${esc(d.entities.brightness || "")}"></span></div>
+            <div class="row"><span class="ic">${icon("mdi:format-text")}</span>
+              <input type="text" class="grow" data-bind="text" data-entity="${esc(d.entities.display || "")}" placeholder="${esc(pt(h, "text_placeholder"))}">
+              <button class="btn" data-action="show-text" data-entity="${esc(d.entities.display || "")}">${esc(pt(h, "show"))}</button></div>
+            <div class="row click" data-action="open-draw" data-entry="${esc(d.entry_id)}"><span class="ic">${icon("mdi:draw")}</span>
+              <span class="txt t1">${esc(pt(h, "open_editor"))}</span><span class="chev">${icon("mdi:chevron-right")}</span></div>
+          </div>
+          ${d.kind === "group" ? this._layoutCardHtml(d) : this._rotationCardHtml(d)}
+        </div>
+        <div class="col">
+          ${this._carouselCardHtml(d)}
+          ${this._wakeCardHtml(d)}
+          ${this._notifyCardHtml(d)}
+        </div>
+      </div>`;
+    this._mountPreviews(body);
+  }
+
+  _layoutCardHtml(d) {
+    const h = this._hass;
+    if (this._layoutDraft?.entry !== d.entry_id) {
+      this._layoutDraft = { entry: d.entry_id, mode: d.mode || "mirror", members: (d.members || []).slice() };
     }
+    const draft = this._layoutDraft;
+    const titles = Object.fromEntries(this._displays().map((x) => [x.entry_id, x.title]));
+    const keys = positionKeys(draft.mode, draft.members.length);
+    const changed = draft.mode !== d.mode || draft.members.join() !== (d.members || []).join();
+    const modes = {
+      mirror: "mdi:content-copy", span_horizontal: "mdi:view-column-outline",
+      span_vertical: "mdi:view-agenda-outline", span_grid: "mdi:view-grid-outline",
+    };
+    return `<div class="card">
+      <div class="section-head"><h3>${esc(pt(h, "layout"))}</h3></div>
+      <div class="hint">${esc(pt(h, "layout_hint"))}</div>
+      <div class="seg">${Object.entries(modes).map(([m, ic]) => `<button class="${m === draft.mode ? "on" : ""}" data-action="layout-mode" data-mode="${m}" ${m === "span_grid" && draft.members.length !== 4 ? "disabled" : ""}>${icon(ic, 16)} ${esc(pt(h, m))}</button>`).join("")}</div>
+      ${draft.mode === "mirror" ? "" : draft.members.map((m, i) => `
+        <div class="row"><span class="ic">${i + 1}</span>
+          <span class="txt"><div class="t1">${esc(titles[m] || m)}</div><div class="t2">${esc(pt(h, keys[i]))}${keys[i] === "pos_n" ? ` ${i + 1}` : ""}</div></span>
+          <span class="mini"><button data-action="layout-move" data-index="${i}" data-delta="-1" title="${esc(pt(h, "up"))}">▲</button>
+          <button data-action="layout-move" data-index="${i}" data-delta="1" title="${esc(pt(h, "down"))}">▼</button></span></div>`).join("")}
+      <div class="actions"><span class="grow"></span><button class="btn primary" data-action="layout-save" ${changed ? "" : "disabled"}>${esc(pt(h, "save"))}</button></div>
+    </div>`;
+  }
+
+  _rotationCardHtml(d) {
+    const h = this._hass;
+    const st = this._state(d.entities.orientation);
+    if (!st) return "";
+    const options = st.attributes.options || ["0", "180"];
+    return `<div class="card">
+      <div class="section-head"><h3>${esc(pt(h, "rotation"))}</h3></div>
+      <div class="hint">${esc(pt(h, "rotation_hint"))}</div>
+      <div class="seg">${options.map((o) => `<button class="${o === st.state ? "on" : ""}" data-action="rotate" data-entity="${esc(d.entities.orientation)}" data-option="${esc(o)}">${icon("mdi:screen-rotation", 16)} ${esc(o)}${/^\d+$/.test(o) ? "°" : ""}</button>`).join("")}</div>
+    </div>`;
+  }
+
+  _carouselCardHtml(d) {
+    const h = this._hass;
+    const screens = d.carousel?.screens || [];
+    const widgetIcon = (s) => (WIDGETS.find((w) => w.type === s.widget?.type) || WIDGETS.at(-1)).icon;
+    const subtitle = (s) => {
+      const parts = [];
+      if (s.widget?.entity) parts.push(this._state(s.widget.entity)?.attributes?.friendly_name || s.widget.entity);
+      else if (s.widget?.type) parts.push(pt(h, `w_${s.widget.type}`));
+      else parts.push(s.action);
+      parts.push(`${s.duration} ${pt(h, "seconds")}`);
+      if (s.widget?.cond?.entity) parts.push(`${pt(h, "only_if")} ${this._condText(s.widget.cond)}`);
+      else if (s.show_if) parts.push(pt(h, "only_if") + " …");
+      return parts.join(" · ");
+    };
+    return `<div class="card">
+      <div class="section-head"><h3>${esc(pt(h, "carousel"))}</h3>
+        <button class="btn link" data-action="press" data-bind="exists" data-entity="${esc(d.entities.carousel_next || "")}">${icon("mdi:skip-next", 18)} ${esc(pt(h, "next_screen"))}</button>
+        <button class="switch" data-action="toggle" data-bind="on" data-entity="${esc(d.entities.carousel || "")}"></button></div>
+      <div class="hint">${esc(pt(h, "carousel_hint"))}</div>
+      ${screens.length ? screens.map((s, i) => `
+        <div class="row click" data-action="edit-screen" data-index="${i}">
+          <span class="ic">${icon(widgetIcon(s))}</span>
+          <span class="txt"><div class="t1">${esc(s.name)}</div><div class="t2">${esc(subtitle(s))}</div></span>
+          <span class="mini"><button data-action="move-screen" data-index="${i}" data-delta="-1" title="${esc(pt(h, "up"))}">▲</button>
+          <button data-action="move-screen" data-index="${i}" data-delta="1" title="${esc(pt(h, "down"))}">▼</button></span>
+          <span class="chev">${icon("mdi:chevron-right")}</span>
+        </div>`).join("") : `<div class="muted" style="padding:8px 0">${esc(pt(h, "no_screens"))}</div>`}
+      <div class="actions"><button class="btn" data-action="add-screen">${icon("mdi:plus", 18)} ${esc(pt(h, "add_screen"))}</button></div>
+    </div>`;
+  }
+
+  _condText(cond) {
+    const h = this._hass;
+    const name = this._state(cond.entity)?.attributes?.friendly_name || cond.entity;
+    if (cond.op === "on") return `${name} ${pt(h, "is_on")}`;
+    if (cond.op === "off") return `${name} ${pt(h, "is_off")}`;
+    return `${name} ${cond.op === "!=" ? "≠" : cond.op} ${cond.value}`;
+  }
+
+  _wakeCardHtml(d) {
+    const h = this._hass;
+    const w = d.wake_light;
+    if (!w) return "";
+    // 2026-12-07 is a Monday; the integration counts Monday as 0.
+    const dayNames = [...Array(7)].map((_, i) =>
+      new Date(2026, 11, 7 + i).toLocaleDateString(h.language || "en", { weekday: "short" }).replace(".", "").slice(0, 2));
+    const phase = w.phase || "off";
+    const phaseColor = phase === "off" ? "transparent" : rgbToHex(w[`${phase}_color`]);
+    const off = !w.enabled;
+    return `<div class="card">
+      <div class="section-head"><h3>${esc(pt(h, "wake"))}</h3>
+        <button class="switch ${w.enabled ? "on" : ""}" data-action="wake-enabled"></button></div>
+      <div class="hint">${esc(pt(h, "wake_hint"))}</div>
+      <div class="wake-state"><span class="swatch" style="background:${phaseColor}"></span>
+        <span class="grow">${esc(pt(h, "now"))}: <b>${esc(pt(h, phase))}</b>${w.mode !== "auto" ? ` <span class="muted">· ${esc(pt(h, "wake_by_hand"))}</span>` : ""}</span></div>
+      <div class="seg">${["auto", "red", "green", "off"].map((m) => `<button class="${m === w.mode ? "on" : ""}" data-action="wake-mode" data-mode="${m}">${m === "red" || m === "green" ? `<span class="swatch" style="background:${rgbToHex(w[`${m}_color`])}"></span>` : icon(m === "auto" ? "mdi:calendar-clock" : "mdi:power-off", 16)} ${esc(pt(h, m))}</button>`).join("")}</div>
+      <div style="${off ? "opacity:.55" : ""}">
+      <div class="row wrap"><span class="ic">${icon("mdi:calendar-week")}</span><span class="txt t1">${esc(pt(h, "days"))}</span>
+        <span class="days">${dayNames.map((n, i) => `<button class="${w.days.includes(i) ? "on" : ""}" data-action="wake-day" data-day="${i}">${esc(n)}</button>`).join("")}</span></div>
+      <div class="row"><span class="ic">${icon("mdi:weather-night")}</span><span class="txt t1">${esc(pt(h, "red_from"))}</span>
+        <input type="time" data-change="wake" data-key="on_time" value="${esc(w.on_time)}"><input type="color" data-change="wake" data-key="red_color" value="${rgbToHex(w.red_color)}"></div>
+      <div class="row"><span class="ic">${icon("mdi:white-balance-sunny")}</span><span class="txt t1">${esc(pt(h, "green_from"))}</span>
+        <input type="time" data-change="wake" data-key="green_time" value="${esc(w.green_time)}"><input type="color" data-change="wake" data-key="green_color" value="${rgbToHex(w.green_color)}"></div>
+      <div class="row"><span class="ic">${icon("mdi:power-sleep")}</span><span class="txt t1">${esc(pt(h, "off_at"))}</span>
+        <input type="time" data-change="wake" data-key="off_time" value="${esc(w.off_time)}"></div>
+      <div class="row"><span class="ic">${icon("mdi:brightness-4")}</span><span class="t1">${esc(pt(h, "brightness"))}</span>
+        <input type="range" min="1" max="100" value="${esc(w.brightness)}" data-change="wake" data-key="brightness" data-label="wake-brightness">
+        <span class="muted" style="width:32px;text-align:right" data-label-of="wake-brightness">${esc(w.brightness)}</span></div>
+      <div class="row"><span class="ic">${icon("mdi:power-off")}</span><span class="txt t1">${esc(pt(h, "turn_off_end"))}</span>
+        <button class="switch ${w.turn_off ? "on" : ""}" data-action="wake-turn-off"></button></div>
+      </div>
+    </div>`;
+  }
+
+  _notifyCardHtml(d) {
+    const h = this._hass;
+    return `<div class="card">
+      <div class="section-head"><h3>${esc(pt(h, "notifications"))}</h3>
+        <button class="btn link" data-action="dismiss">${esc(pt(h, "dismiss_all"))}</button></div>
+      <div class="row"><input type="text" class="grow" data-notify="text" placeholder="${esc(pt(h, "notify_placeholder"))}">
+        <button class="btn primary" data-action="notify">${icon("mdi:send", 16)} ${esc(pt(h, "send"))}</button></div>
+      <div class="seg">${["low", "normal", "high", "critical"].map((p) => `<button class="${p === this._priority ? "on" : ""}" data-action="priority" data-priority="${p}">${esc(pt(h, p))}</button>`).join("")}</div>
+    </div>`;
   }
 
   _renderDraw(body) {
-    const d = this._display();
-    if (!d || !d.entities.display) return;
-    customElements.whenDefined("ble-led-pixel-editor-card").then(() => {
-      const el = document.createElement("ble-led-pixel-editor-card");
-      el.setConfig({ entity: d.entities.display, title: d.title });
-      el.hass = this._hass;
-      body.append(el);
-    });
-  }
-
-  _renderCarousel(body) {
     const h = this._hass;
-    const d = this._display();
-    if (!d) return;
-    const c = d.carousel || { enabled: false, screens: [] };
-    const screens = c.screens || [];
-    const describe = (s) => s.action === "text" ? (s.data?.value ?? "") : JSON.stringify(s.data || {});
+    const displays = this._displays();
+    if (!displays.length) { body.innerHTML = `<div class="empty">${esc(pt(h, "no_displays"))}</div>`; return; }
+    if (!this._display(this._drawTarget)) this._drawTarget = displays[0].entry_id;
+    const d = this._display(this._drawTarget);
     body.innerHTML = `
-      <div class="card">
-        <div class="row">
-          <label>${esc(pt(h, "carousel_on"))}</label><input type="checkbox" class="enabled" ${c.enabled ? "checked" : ""}>
-          <button class="act next">${esc(pt(h, "next"))}</button>
-        </div>
-        <h3>${esc(pt(h, "screens"))}</h3>
-        ${screens.length ? `<div class="tablewrap"><table>
-          <tr><th>${esc(pt(h, "name"))}</th><th>${esc(pt(h, "action"))}</th><th class="desc"></th><th>${esc(pt(h, "duration"))}</th><th></th></tr>
-          ${screens.map((s, i) => `<tr>
-            <td>${esc(s.name)}${s.show_if ? ` <span class="badge">if</span>` : ""}</td>
-            <td>${esc(s.action)}</td>
-            <td class="muted desc">${esc(describe(s).slice(0, 80))}</td>
-            <td>${esc(s.duration)}</td>
-            <td class="actions">
-              <button class="act" data-move="${i}" data-delta="-1" title="${esc(pt(h, "up"))}">↑</button>
-              <button class="act" data-move="${i}" data-delta="1" title="${esc(pt(h, "down"))}">↓</button>
-              <button class="act" data-edit="${i}">${esc(pt(h, "edit"))}</button>
-              <button class="act" data-remove="${i}">${esc(pt(h, "remove"))}</button>
-            </td></tr>`).join("")}
-        </table></div>` : `<div class="muted">${esc(pt(h, "no_screens"))}</div>`}
-        ${this._editing === null ? `<div class="row"><button class="act primary add">+ ${esc(pt(h, "new_screen"))}</button></div>` : this._formHtml(screens)}
-      </div>`;
-
-    body.querySelector(".enabled").addEventListener("change", async (ev) => {
-      await this._call("switch", ev.target.checked ? "turn_on" : "turn_off", {}, { entity_id: d.entities.carousel });
-      this._load();
+      <div class="seg" style="margin-bottom:16px">${displays.map((x) => `<button class="${x.entry_id === d.entry_id ? "on" : ""}" data-action="draw-target" data-entry="${esc(x.entry_id)}">${icon(x.kind === "group" ? "mdi:view-grid-outline" : "mdi:led-strip-variant", 16)} ${esc(x.title)}</button>`).join("")}</div>
+      <div class="editor"></div>`;
+    customElements.whenDefined("ble-led-pixel-editor-card").then(() => {
+      const slot = body.querySelector(".editor");
+      if (!slot) return;
+      const el = document.createElement("ble-led-pixel-editor-card");
+      el.setConfig({ entity: d.entities.display });
+      el.hass = this._hass;
+      slot.append(el);
     });
-    body.querySelector(".next").addEventListener("click", () =>
-      this._call("button", "press", {}, { entity_id: d.entities.carousel_next }));
-    const add = body.querySelector(".add");
-    if (add) add.addEventListener("click", () => { this._editing = -1; this._render(); });
-    body.querySelectorAll("[data-move]").forEach((b) => b.addEventListener("click", () =>
-      this._saveScreens(moveItem(screens, Number(b.dataset.move), Number(b.dataset.delta)))));
-    body.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => {
-      this._editing = Number(b.dataset.edit);
-      this._render();
-    }));
-    body.querySelectorAll("[data-remove]").forEach((b) => b.addEventListener("click", () => {
-      if (!confirm(pt(h, "confirm_remove"))) return;
-      this._saveScreens(screens.filter((_, i) => i !== Number(b.dataset.remove)));
-    }));
-    if (this._editing !== null) this._wireForm(body, screens);
   }
 
-  _formHtml(screens) {
+  /** Switches, sliders, texts and status, without rebuilding the page. */
+  _updateLive() {
+    const root = this.shadowRoot;
     const h = this._hass;
-    const s = this._editing >= 0 ? screens[this._editing] : { name: "", action: "text", data: {}, duration: 10 };
-    const text = s.action === "text" ? (s.data?.value ?? "") : "";
-    const data = s.action === "text" ? "" : JSON.stringify(s.data || {}, null, 2);
-    return `<div class="form">
-      <h3>${esc(pt(h, this._editing >= 0 ? "edit_screen" : "new_screen"))}</h3>
-      <div class="row"><label>${esc(pt(h, "name"))}</label><input type="text" class="f-name" value="${esc(s.name)}"></div>
-      <div class="row"><label>${esc(pt(h, "action"))}</label><select class="f-action">
-        ${SCREEN_ACTIONS.map((a) => `<option value="${a}" ${a === s.action ? "selected" : ""}>${a}</option>`).join("")}
-      </select></div>
-      <div class="row f-text-row"><label>${esc(pt(h, "text"))}</label><input type="text" class="f-text" value="${esc(text)}"></div>
-      <div class="f-data-row"><label>${esc(pt(h, "data"))}</label><textarea class="f-data">${esc(data)}</textarea></div>
-      <div class="hint">${esc(pt(h, "text_hint"))}</div>
-      <div class="row"><label>${esc(pt(h, "duration"))}</label><input type="number" class="f-duration" min="2" max="3600" value="${esc(s.duration ?? 10)}"></div>
-      <div class="row"><label>${esc(pt(h, "show_if"))}</label><input type="text" class="f-show-if" value="${esc(s.show_if || "")}"></div>
-      <div class="row"><button class="act primary f-save">${esc(pt(h, "save"))}</button>
-        <button class="act f-cancel">${esc(pt(h, "cancel"))}</button></div>
-    </div>`;
+    root.querySelectorAll("ble-led-pixel-card, ble-led-pixel-editor-card, ha-menu-button, ha-entity-picker")
+      .forEach((el) => { el.hass = h; });
+    root.querySelectorAll("[data-bind]").forEach((el) => {
+      const st = this._state(el.dataset.entity);
+      switch (el.dataset.bind) {
+        case "on": el.classList.toggle("on", st?.state === "on"); el.disabled = !st; break;
+        case "exists": el.disabled = !st; break;
+        case "number":
+          if (st && root.activeElement !== el) el.value = parseFloat(st.state) || 1;
+          el.disabled = !st; break;
+        case "number-label": el.textContent = st ? Math.round(parseFloat(st.state) || 0) : ""; break;
+        case "text":
+          if (st && root.activeElement !== el && !el.dataset.touched) {
+            el.value = ["unknown", "unavailable"].includes(st.state) ? "" : st.state;
+          }
+          break;
+        case "status": {
+          const on = st?.state === "on";
+          el.innerHTML = `<span class="dot ${on ? "on" : ""}"></span>${esc(pt(h, on ? "on" : "off"))}`;
+          break;
+        }
+        case "now": {
+          const d = this._display(el.dataset.entry);
+          if (d) el.textContent = this._nowText(d);
+          break;
+        }
+        default: break;
+      }
+    });
   }
 
-  _wireForm(body, screens) {
-    const q = (sel) => body.querySelector(sel);
-    const sync = () => {
-      const isText = q(".f-action").value === "text";
-      q(".f-text-row").style.display = isText ? "" : "none";
-      q(".f-data-row").style.display = isText ? "none" : "";
-    };
-    q(".f-action").addEventListener("change", () => {
-      const example = DATA_EXAMPLES[q(".f-action").value];
-      if (example && !q(".f-data").value.trim()) q(".f-data").value = JSON.stringify(example, null, 2);
-      sync();
-    });
-    sync();
-    q(".f-cancel").addEventListener("click", () => { this._editing = null; this._render(); });
-    q(".f-save").addEventListener("click", () => {
-      let screen;
-      try {
-        screen = screenFromForm({
-          name: q(".f-name").value, action: q(".f-action").value, text: q(".f-text").value,
-          data: q(".f-data").value, duration: q(".f-duration").value, show_if: q(".f-show-if").value,
-        });
-      } catch (err) {
-        this._setStatus(err.message === "name" ? pt(this._hass, "name") : pt(this._hass, "bad_json"));
+  // --- events --------------------------------------------------------------------
+
+  _onInput(ev) {
+    const el = ev.target;
+    if (el.dataset.bind === "text") el.dataset.touched = "1";
+    if (el.dataset.label) {
+      const label = this.shadowRoot.querySelector(`[data-label-of="${el.dataset.label}"]`);
+      if (label) label.textContent = el.value;
+    }
+    if (el.dataset.bind === "number") {
+      const label = this.shadowRoot.querySelector(`[data-bind="number-label"][data-entity="${el.dataset.entity}"]`);
+      if (label) label.textContent = el.value;
+    }
+  }
+
+  async _onClick(ev) {
+    const target = ev.target.closest("[data-action]");
+    if (!target || target.disabled) return;
+    const a = target.dataset.action;
+    const d = this._detail ? this._display(this._detail) : null;
+    switch (a) {
+      case "tab": this._tab = target.dataset.tab; this._render(); break;
+      case "open":
+        this._detail = target.dataset.entry; this._layoutDraft = null; this._render(); window.scrollTo(0, 0); break;
+      case "back": this._detail = null; this._render(); break;
+      case "open-draw": this._detail = null; this._tab = "draw"; this._drawTarget = target.dataset.entry; this._render(); break;
+      case "draw-target": this._drawTarget = target.dataset.entry; this._render(); break;
+      case "toggle": {
+        const entity = target.dataset.entity;
+        if (entity) await this._call(entity.split(".")[0], this._isOn(entity) ? "turn_off" : "turn_on", {}, { entity_id: entity });
+        break;
+      }
+      case "press": if (target.dataset.entity) await this._call("button", "press", {}, { entity_id: target.dataset.entity }); break;
+      case "show-text": {
+        const input = this.shadowRoot.querySelector('input[data-bind="text"]');
+        if (await this._call("text", "set_value", { value: input.value }, { entity_id: target.dataset.entity })) {
+          delete input.dataset.touched;
+          this._toast(pt(this._hass, "sent"));
+        }
+        break;
+      }
+      case "rotate":
+        await this._call("select", "select_option", { option: target.dataset.option }, { entity_id: target.dataset.entity });
+        setTimeout(() => this._render(), 400);
+        break;
+      case "layout-mode": this._layoutDraft.mode = target.dataset.mode; this._render(); break;
+      case "layout-move":
+        this._layoutDraft.members = moveItem(this._layoutDraft.members, Number(target.dataset.index), Number(target.dataset.delta));
+        this._render(); break;
+      case "layout-save": await this._saveLayout(d); break;
+      case "add-screen": this._dialog = { kind: "pick" }; this._render(); break;
+      case "pick-widget": {
+        const type = target.dataset.type;
+        const widget = { type, name: pt(this._hass, `w_${type}`), duration: 10, color: "#ffffff" };
+        if (type === "energy") widget.icon = "mdi:flash";
+        if (type === "drawing") await this._loadDrawings();
+        this._dialog = { kind: "edit", index: -1, widget };
+        this._render(); break;
+      }
+      case "edit-screen": {
+        const index = Number(target.dataset.index);
+        const widget = screenToWidget(d.carousel.screens[index]);
+        if (widget.type === "drawing") await this._loadDrawings();
+        this._dialog = { kind: "edit", index, widget };
+        this._render(); break;
+      }
+      case "move-screen":
+        await this._saveScreens(d, moveItem(screensForService(d.carousel.screens), Number(target.dataset.index), Number(target.dataset.delta)));
+        break;
+      case "close-backdrop": if (ev.target === target) { this._dialog = null; this._render(); } break;
+      case "dialog-cancel": this._dialog = null; this._render(); break;
+      case "dialog-save": await this._saveWidget(d); break;
+      case "dialog-delete": {
+        if (!confirm(pt(this._hass, "confirm_delete"))) return;
+        const index = this._dialog.index;
+        this._dialog = null;
+        await this._saveScreens(d, screensForService(d.carousel.screens).filter((_, i) => i !== index));
+        break;
+      }
+      case "cond-mode":
+        this._collectDialog();
+        this._dialog.widget.cond = target.dataset.mode === "when" ? { entity: "", op: ">", value: "" } : null;
+        this._render(); break;
+      case "wake-enabled": await this._wake(d, { enabled: !d.wake_light.enabled }); break;
+      case "wake-turn-off": await this._wake(d, { turn_off: !d.wake_light.turn_off }); break;
+      case "wake-mode": await this._wake(d, { mode: target.dataset.mode }); break;
+      case "wake-day": {
+        const day = Number(target.dataset.day);
+        const days = d.wake_light.days.includes(day)
+          ? d.wake_light.days.filter((x) => x !== day) : [...d.wake_light.days, day];
+        await this._wake(d, { days: days.sort() }); break;
+      }
+      case "priority":
+        this._priority = target.dataset.priority;
+        target.parentElement.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === target));
+        break;
+      case "notify": {
+        const input = this.shadowRoot.querySelector('[data-notify="text"]');
+        if (!input.value.trim()) return;
+        if (await this._call("ble_led_pixel", "show_notification",
+          { name: "panel", text: input.value, priority: this._priority }, { entity_id: d.entities.display })) {
+          input.value = "";
+          this._toast(pt(this._hass, "sent"));
+        }
+        break;
+      }
+      case "dismiss": await this._call("ble_led_pixel", "dismiss_notification", {}, { entity_id: d.entities.display }); break;
+      default: break;
+    }
+  }
+
+  async _onChange(ev) {
+    const el = ev.target;
+    const d = this._detail ? this._display(this._detail) : null;
+    if (el.dataset.change === "brightness" && el.dataset.entity) {
+      await this._call("number", "set_value", { value: Number(el.value) }, { entity_id: el.dataset.entity });
+    } else if (el.dataset.change === "wake" && d) {
+      const key = el.dataset.key;
+      let value = el.value;
+      if (key.endsWith("_color")) value = hexToRgb(value);
+      if (key === "brightness") value = Number(value);
+      await this._wake(d, { [key]: value });
+    } else if (el.dataset.rerender) {
+      this._collectDialog();
+      this._render();
+    }
+  }
+
+  async _wake(d, data) {
+    if (await this._call("ble_led_pixel", "set_wake_light", data, { entity_id: d.entities.display })) await this._load();
+  }
+
+  async _saveLayout(d) {
+    try {
+      await this._hass.callApi("POST", "ble_led_pixel/group_layout", {
+        entry_id: d.entry_id, mode: this._layoutDraft.mode, members: this._layoutDraft.members,
+      });
+      this._toast(pt(this._hass, "saved"));
+      setTimeout(() => { this._layoutDraft = null; this._load(); }, 1500);
+    } catch (err) {
+      this._toast(`${pt(this._hass, "failed")}: ${err.body?.message || err.message || err}`);
+    }
+  }
+
+  async _saveScreens(d, screens) {
+    if (await this._call("ble_led_pixel", "set_carousel", { screens }, { entity_id: d.entities.display })) {
+      await this._load();
+    } else {
+      this._render();
+    }
+  }
+
+  async _saveWidget(d) {
+    this._collectDialog();
+    let screen;
+    try {
+      screen = widgetToScreen(this._dialog.widget, this._size(d));
+    } catch (err) {
+      this._toast(pt(this._hass, err.message === "bad_json" ? "bad_json" : "need_entity"));
+      return;
+    }
+    const screens = screensForService(d.carousel?.screens || []);
+    if (this._dialog.index >= 0) screens[this._dialog.index] = screen;
+    else screens.push(screen);
+    this._dialog = null;
+    await this._saveScreens(d, screens);
+  }
+
+  // --- the screen dialog ---------------------------------------------------------
+
+  _dialogHtml() {
+    const h = this._hass;
+    if (this._dialog.kind === "pick") {
+      return `<h2>${esc(pt(h, "choose_widget"))}</h2>
+        <div class="tiles">${WIDGETS.map((w) => `
+          <button class="tile" data-action="pick-widget" data-type="${w.type}">
+            <span class="ic">${icon(w.icon, 26)}</span>
+            <span class="t1">${esc(pt(h, `w_${w.type}`))}</span>
+            <span class="t2" style="white-space:normal">${esc(pt(h, `w_${w.type}_d`))}</span>
+          </button>`).join("")}</div>
+        <div class="actions"><span class="grow"></span><button class="btn" data-action="dialog-cancel">${esc(pt(h, "cancel"))}</button></div>`;
+    }
+    const w = this._dialog.widget;
+    const f = (label, inner, cls = "") => `<div class="field ${cls}"><label>${esc(pt(h, label))}</label>${inner}</div>`;
+    const picker = (key, domains, classes) =>
+      `<div data-picker="${key}" data-domains="${esc((domains || []).join(","))}" data-classes="${esc((classes || []).join(","))}"></div>`;
+    const check = (key, label) =>
+      `<label class="check"><input type="checkbox" data-field="${key}" ${w[key] ? "checked" : ""}> ${esc(pt(h, label))}</label>`;
+    const colorField = f("color", `<input type="color" data-field="color" value="${esc(w.color || "#ffffff")}">`, "narrow");
+    let fields = "";
+    switch (w.type) {
+      case "sensor":
+      case "energy":
+        fields = f("entity", picker("entity", ["sensor", "input_number", "number", "counter", "binary_sensor", "input_text"],
+          w.type === "energy" ? ["power", "energy", "monetary"] : null))
+          + `<div class="field-row">${f("icon", `<input type="text" data-field="icon" value="${esc(w.icon || "")}" placeholder="mdi:flash">`)}
+             ${f("label", `<input type="text" data-field="label" value="${esc(w.label || "")}">`)}</div>`
+          + `<div class="field-row">${f("unit", `<input type="text" data-field="unit" value="${esc(w.unit ?? "")}" placeholder="W">`)}
+             ${f("decimals", `<input type="number" min="0" max="3" data-field="decimals" value="${esc(w.decimals ?? 0)}">`, "narrow")}
+             ${colorField}</div>`;
+        break;
+      case "weather": fields = f("entity", picker("entity", ["weather"])) + colorField; break;
+      case "calendar": fields = f("entity", picker("entity", ["calendar"])) + colorField; break;
+      case "clock": fields = check("with_date", "with_date") + colorField; break;
+      case "text":
+        fields = f("text", `<input type="text" data-field="text" value="${esc(w.text || "")}" placeholder="{{ states('sensor.x') }}">`)
+          + `<div class="field-row">${f("icon", `<input type="text" data-field="icon" value="${esc(w.icon || "")}" placeholder="mdi:heart">`)}${colorField}</div>`
+          + check("scroll", "scroll");
+        break;
+      case "drawing":
+        fields = f("drawing", `<select data-field="drawing">${(this._drawings || []).map((x) => `<option ${x.name === w.drawing ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`);
+        break;
+      case "photo":
+        fields = f("media", `<input type="text" data-field="media" value="${esc(w.media || "")}" placeholder="media-source://media_source/local/photo.jpg">`);
+        break;
+      default:
+        fields = f("action", `<select data-field="action" data-rerender="1">${SCREEN_ACTIONS.map((x) => `<option ${x === (w.action || "text") ? "selected" : ""}>${x}</option>`).join("")}</select>`)
+          + ((w.action || "text") === "text"
+            ? f("text", `<input type="text" data-field="text" value="${esc(w.text || "")}">`)
+            : f("data", `<textarea data-field="data">${esc(w.data || "{}")}</textarea>`));
+    }
+    const cond = w.cond;
+    const ops = [[">", ">"], ["<", "<"], ["=", "="], ["!=", "≠"], ["on", pt(h, "is_on")], ["off", pt(h, "is_off")]];
+    const condHtml = w.type === "advanced" ? "" : `
+      ${f("condition", `<div class="seg"><button class="${cond ? "" : "on"}" data-action="cond-mode" data-mode="always">${esc(pt(h, "always"))}</button>
+        <button class="${cond ? "on" : ""}" data-action="cond-mode" data-mode="when">${icon("mdi:filter-outline", 16)} ${esc(pt(h, "when"))}</button></div>`)}
+      ${cond ? `<div class="field">${picker("cond.entity", null)}</div>
+        <div class="field-row"><div class="field"><select data-field="cond.op" data-rerender="1">
+          ${ops.map(([v, l]) => `<option value="${esc(v)}" ${v === cond.op ? "selected" : ""}>${esc(l)}</option>`).join("")}
+        </select></div>${["on", "off"].includes(cond.op) ? "" : `<div class="field"><input type="text" data-field="cond.value" value="${esc(cond.value ?? "")}" placeholder="${esc(pt(h, "value"))}"></div>`}</div>` : ""}`;
+    const typeIcon = (WIDGETS.find((x) => x.type === w.type) || WIDGETS.at(-1)).icon;
+    return `<h2>${icon(typeIcon, 24)} ${esc(pt(h, this._dialog.index >= 0 ? "edit_screen" : `w_${w.type}`))}</h2>
+      <div class="field-row">${f("name", `<input type="text" data-field="name" value="${esc(w.name || "")}">`)}
+        ${f("duration", `<input type="number" min="2" max="3600" data-field="duration" value="${esc(w.duration ?? 10)}">`, "narrow")}</div>
+      ${fields}
+      ${condHtml}
+      <div class="actions">
+        ${this._dialog.index >= 0 ? `<button class="btn" data-action="dialog-delete">${icon("mdi:delete-outline", 18)} ${esc(pt(h, "delete"))}</button>` : ""}
+        <span class="grow"></span>
+        <button class="btn" data-action="dialog-cancel">${esc(pt(h, "cancel"))}</button>
+        <button class="btn primary" data-action="dialog-save">${esc(pt(h, "save"))}</button>
+      </div>`;
+  }
+
+  /** Put entity pickers in the dialog: Home Assistant's own, or a searchable list. */
+  _wireDialog() {
+    const w = this._dialog?.widget;
+    if (!w) return;
+    this.shadowRoot.querySelectorAll("[data-picker]").forEach((slot) => {
+      const key = slot.dataset.picker;
+      const domains = slot.dataset.domains ? slot.dataset.domains.split(",") : null;
+      const classes = slot.dataset.classes ? slot.dataset.classes.split(",") : null;
+      const current = key === "cond.entity" ? w.cond?.entity : w.entity;
+      const set = (value) => {
+        if (key === "cond.entity") w.cond = { ...(w.cond || {}), entity: value };
+        else this._entityChosen(w, value);
+      };
+      if (customElements.get("ha-entity-picker")) {
+        const el = document.createElement("ha-entity-picker");
+        el.hass = this._hass;
+        el.value = current || "";
+        if (domains) el.includeDomains = domains;
+        if (classes) el.includeDeviceClasses = classes;
+        el.addEventListener("value-changed", (ev) => set(ev.detail.value));
+        slot.append(el);
         return;
       }
-      const list = screensForService(screens);
-      if (this._editing >= 0) list[this._editing] = screen;
-      else list.push(screen);
-      this._editing = null;
-      this._saveScreens(list, true);
+      const id = `list-${key.replace(".", "-")}`;
+      const states = this._hass.states;
+      const options = Object.keys(states)
+        .filter((e) => !domains || domains.includes(e.split(".")[0]))
+        .filter((e) => !classes || classes.includes(states[e].attributes.device_class))
+        .sort();
+      slot.innerHTML = `<input type="text" list="${id}" value="${esc(current || "")}" placeholder="${esc((domains || ["sensor"])[0])}.…" style="width:100%">
+        <datalist id="${id}">${options.map((e) => `<option value="${esc(e)}">${esc(states[e].attributes.friendly_name || "")}</option>`).join("")}</datalist>`;
+      slot.querySelector("input").addEventListener("change", (ev) => set(ev.target.value.trim()));
     });
   }
 
-  async _saveScreens(screens, alreadyConverted = false) {
-    const d = this._display();
-    const payload = alreadyConverted ? screens : screensForService(screens);
-    if (await this._call("ble_led_pixel", "set_carousel", { screens: payload }, { entity_id: d.entities.display })) {
-      this._setStatus(pt(this._hass, "sent"));
+  /** Fill in what an entity tells about itself: name, icon, unit. */
+  _entityChosen(w, entityId) {
+    const prev = w.entity;
+    w.entity = entityId;
+    const st = this._state(entityId);
+    if (!st || prev === entityId) return;
+    const a = st.attributes || {};
+    const field = (name) => this.shadowRoot.querySelector(`.dialog [data-field="${name}"]`);
+    const name = field("name");
+    if (name && (!name.value || name.value === pt(this._hass, `w_${w.type}`))) name.value = a.friendly_name || entityId;
+    const iconField = field("icon");
+    if (iconField && (!iconField.value || iconField.value === "mdi:flash")) {
+      iconField.value = a.icon || DEVICE_CLASS_ICONS[a.device_class] || iconField.value;
     }
-    await this._load();
+    const unit = field("unit");
+    if (unit && !unit.value && a.unit_of_measurement) unit.value = a.unit_of_measurement;
+    const decimals = field("decimals");
+    if (decimals && a.device_class === "monetary") decimals.value = 2;
   }
 
-  _renderNotifications(body) {
-    const h = this._hass;
-    const d = this._display();
-    if (!d) return;
-    body.innerHTML = `<div class="card">
-      <div class="row"><input type="text" class="n-text" placeholder="${esc(pt(h, "text"))}"></div>
-      <div class="row"><label>${esc(pt(h, "priority"))}</label><select class="n-priority">
-        ${["low", "normal", "high", "critical"].map((p) => `<option value="${p}" ${p === "normal" ? "selected" : ""}>${esc(pt(h, p))}</option>`).join("")}
-      </select>
-      <label>${esc(pt(h, "duration"))}</label><input type="number" class="n-duration" min="2" max="3600" value="8"></div>
-      <div class="row"><button class="act primary n-send">${esc(pt(h, "send"))}</button>
-        <button class="act n-dismiss">${esc(pt(h, "dismiss_all"))}</button>
-        <span class="muted">${esc(pt(h, "queued"))}: ${esc(d.carousel?.queued ?? 0)}</span></div>
-      <div class="hint">${esc(pt(h, "text_hint"))}</div>
-    </div>`;
-    body.querySelector(".n-send").addEventListener("click", async () => {
-      const ok = await this._call("ble_led_pixel", "show_notification", {
-        name: "panel", text: body.querySelector(".n-text").value,
-        priority: body.querySelector(".n-priority").value,
-        duration: Number(body.querySelector(".n-duration").value) || 8,
-      }, { entity_id: d.entities.display });
-      if (ok) this._setStatus(pt(h, "sent"));
+  /** Read the dialog's fields into the widget being edited. */
+  _collectDialog() {
+    const w = this._dialog?.widget;
+    if (!w) return;
+    this.shadowRoot.querySelectorAll(".dialog [data-field]").forEach((el) => {
+      const key = el.dataset.field;
+      const value = el.type === "checkbox" ? el.checked : el.value;
+      if (key.startsWith("cond.")) w.cond = { ...(w.cond || {}), [key.slice(5)]: value };
+      else w[key] = value;
     });
-    body.querySelector(".n-dismiss").addEventListener("click", () =>
-      this._call("ble_led_pixel", "dismiss_notification", {}, { entity_id: d.entities.display }));
   }
 }
 
@@ -552,4 +1211,6 @@ if (!customElements.get("ble-led-pixel-panel")) {
   customElements.define("ble-led-pixel-panel", BleLedPixelPanel);
 }
 
-globalThis.__bleLedPixelPanel = { moveItem, screenFromForm, screensForService, PANEL_VERSION };
+globalThis.__bleLedPixelPanel = {
+  moveItem, screensForService, screenToWidget, widgetToScreen, conditionExpr, positionKeys, PANEL_VERSION,
+};

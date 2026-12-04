@@ -72,11 +72,12 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await async_register_card(hass)
 
     # Lets the pixel editor card preview a photo as pixel art.
-    from .http_api import DrawingsView, OverviewView, PixelArtPreviewView
+    from .http_api import DrawingsView, GroupLayoutView, OverviewView, PixelArtPreviewView
 
     hass.http.register_view(PixelArtPreviewView())
     hass.http.register_view(DrawingsView())
     hass.http.register_view(OverviewView())
+    hass.http.register_view(GroupLayoutView())
     return True
 
 
@@ -162,8 +163,10 @@ async def _async_setup_group_entry(hass: HomeAssistant, entry: ConfigEntry) -> b
 
     entry.async_on_unload(entry.add_update_listener(_reload))
     from .carousel import async_setup_carousel
+    from .wakelight import async_setup_wake_light
 
-    await async_setup_carousel(hass, entry, group.address)
+    carousel = await async_setup_carousel(hass, entry, group.address)
+    await async_setup_wake_light(hass, entry, group.address, carousel)
     await hass.config_entries.async_forward_entry_setups(entry, GROUP_PLATFORMS)
     return True
 
@@ -267,8 +270,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # The carousel exists before the platforms, whose entities control it.
     from .carousel import async_setup_carousel
+    from .wakelight import async_setup_wake_light
 
-    await async_setup_carousel(hass, entry, address)
+    carousel = await async_setup_carousel(hass, entry, address)
+    await async_setup_wake_light(hass, entry, address, carousel)
 
     # Set up platforms
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -317,10 +322,12 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     from .carousel import async_unload_carousel
     from .panel import async_remove_panel_if_unused
+    from .wakelight import WAKE_LIGHTS_KEY
 
     if is_group_entry(entry):
         if unload_ok := await hass.config_entries.async_unload_platforms(entry, GROUP_PLATFORMS):
             await async_unload_carousel(hass, entry.entry_id)
+            hass.data.get(WAKE_LIGHTS_KEY, {}).pop(entry.entry_id, None)
             group: PanelGroup = hass.data[DOMAIN].pop(entry.entry_id)
             await group.preview.async_save_now()
             async_remove_panel_if_unused(hass, entry.entry_id)
@@ -329,6 +336,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Unload platforms
     if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         await async_unload_carousel(hass, entry.entry_id)
+        hass.data.get(WAKE_LIGHTS_KEY, {}).pop(entry.entry_id, None)
         # Disconnect from device
         api: BleLedPixelAPI = hass.data[DOMAIN].pop(entry.entry_id)
         async_remove_panel_if_unused(hass, entry.entry_id)
