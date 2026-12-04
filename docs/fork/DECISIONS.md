@@ -139,8 +139,25 @@ Meldingen worden niet bewaard over een herstart, schermen wel.
 
 *Datum: 2026-12-04*
 
-**Besluit:** `fork-main` heeft versie `2.6.0-fork.1` in `manifest.json`. De feature-branches
+**Besluit:** `fork-main` heeft versie `2.6.0-fork.N` (nu `.2`) in `manifest.json`. De feature-branches
 laten de versie ongemoeid; die bepaalt upstream bij een release.
 
 **Waarom:** de kaarten worden geladen met `?v=<versie>`, dus een nieuwe versie zorgt dat de
 browser de nieuwe JS haalt. Het achtervoegsel maakt duidelijk dat het geen upstream-release is.
+
+---
+
+## D-010 Indeling van een groep als modus
+
+*Datum: 2026-12-04*
+
+**Besluit:** boven elkaar en 2×2 zijn extra modi (`span_vertical`, `span_grid`) naast
+`span_horizontal`, geen aparte instelling "richting". Links/rechts omwisselen gebeurt in de
+volgordestap; een paneel dat ondersteboven hangt draai je met zijn eigen Orientation-select.
+
+**Waarom:** één keuze in de config flow in plaats van twee die samen moeten kloppen. Bestaande
+groepen (`span_horizontal`) blijven ongewijzigd werken. Een raster is alleen 2×2 met vier
+gelijke panelen; andere rasters kunnen later met dezelfde `layout_boxes()`.
+
+**Uitgesloten:** spiegelen (beeld omkeren) per paneel; dat is iets anders dan de volgorde, en
+de Orientation-select van het paneel dekt de praktijk (ondersteboven hangen).
