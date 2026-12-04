@@ -13,7 +13,9 @@ from homeassistant.helpers.restore_state import RestoreEntity
 
 from .api import BleLedPixelAPI, BleLedPixelConnectionError
 from .fonts import resolve_font_for_library
-from .const import DOMAIN, CONF_ADDRESS, CONF_NAME, VERTICAL_TEXT_EFFECTS
+from .carousel import CarouselActions
+from .const import DOMAIN, CONF_ADDRESS, CONF_NAME, DISPLAYS_KEY, VERTICAL_TEXT_EFFECTS
+from .group import is_group_entry
 from .entity import panel_device_info
 from .common import get_entity_id_by_unique_id
 from .common import resolve_template_variables, update_panel_display
@@ -27,14 +29,29 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the BLE LED Pixel Display text input."""
+    if is_group_entry(entry):
+        from .group_entities import BleLedPixelGroupDisplay
+
+        async_add_entities([BleLedPixelGroupDisplay(hass, hass.data[DOMAIN][entry.entry_id])])
+        return
+
     address = entry.data[CONF_ADDRESS]
     name = entry.data[CONF_NAME]
     
     api = hass.data[DOMAIN][entry.entry_id]
     
-    async_add_entities([
-        BleLedPixelTextDisplay(hass, api, entry, address, name),
-    ])
+    display = BleLedPixelTextDisplay(hass, api, entry, address, name)
+    async_add_entities([display])
+
+    # Panel groups hand their actions to this entity (see group.py).
+    hass.data.setdefault(DISPLAYS_KEY, {})[entry.entry_id] = display
+
+    def _forget_display() -> None:
+        displays = hass.data.get(DISPLAYS_KEY, {})
+        if displays.get(entry.entry_id) is display:
+            displays.pop(entry.entry_id)
+
+    entry.async_on_unload(_forget_display)
     # Actions (send_mdi_icon, send_text, send_layout, etc.) are registered
     # once at integration setup in services.py, not here - see
     # https://developers.home-assistant.io/docs/core/integration-quality-scale/rules/action-setup/
@@ -57,7 +74,7 @@ async def _require_allowed_path(hass: HomeAssistant, path: str) -> None:
         )
 
 
-class BleLedPixelTextDisplay(TextEntity, RestoreEntity):
+class BleLedPixelTextDisplay(CarouselActions, TextEntity, RestoreEntity):
     """Representation of an BLE LED Pixel Display text display."""
 
     _attr_has_entity_name = True
@@ -96,6 +113,7 @@ class BleLedPixelTextDisplay(TextEntity, RestoreEntity):
     async def async_added_to_hass(self) -> None:
         """Run when entity about to be added to hass."""
         await super().async_added_to_hass()
+        self._attach_carousel()
         
         # Restore last state if available
         last_state = await self.async_get_last_state()
@@ -139,6 +157,17 @@ class BleLedPixelTextDisplay(TextEntity, RestoreEntity):
             # Don't set unavailable to allow retry
         except Exception as err:
             _LOGGER.error("Unexpected error while displaying text: %s", err)
+
+    @property
+    def _carousel_entry_id(self) -> str:
+        return self._entry.entry_id
+
+    async def _carousel_show_text(self, value: str) -> None:
+        """A carousel text screen: like typing it, but sent even without Auto Update."""
+        self._current_text = value
+        self.async_write_ha_state()
+        resolved = await resolve_template_variables(self.hass, value)
+        await self._update_display(resolved.replace("\\n", "\n").replace("\\t", "\t"))
 
     async def _update_display(self, text: str | None = None) -> None:
         """Update the physical display with text and current settings.
@@ -379,6 +408,71 @@ class BleLedPixelTextDisplay(TextEntity, RestoreEntity):
         if not success:
             _LOGGER.error("Failed to send image file '%s'", file_path)
             raise HomeAssistantError(f"Failed to send image file '{file_path}' - check the logs for details")
+
+    async def async_send_photo(
+        self,
+        file_path: str | None = None,
+        url: str | None = None,
+        media: str | None = None,
+        save_slot: int = 0,
+        **options: Any,
+    ) -> None:
+        """Convert a photo to pixel art for this panel and show it (service: send_photo).
+
+        Args:
+            file_path / url / media: where the photo is; exactly one.
+            save_slot: 1-10 to also store the result on the panel.
+            **options: PixelArtOptions fields (crop, colors, palette, ...).
+        """
+        from .photo import async_load_picture
+        from .pixelart import PixelArtOptions, photo_to_pixel_art
+
+        data = await async_load_picture(self.hass, file_path=file_path, url=url, media=media)
+        info = await self._api.get_device_info()
+        width, height = self._api._resolved_dimensions(info)
+        try:
+            art = await self.hass.async_add_executor_job(
+                photo_to_pixel_art, data, width, height, PixelArtOptions(**options)
+            )
+        except Exception as err:  # noqa: BLE001 - Pillow raises many kinds
+            raise HomeAssistantError(f"Could not read the photo: {err}") from err
+        if not await self._api.send_image_bytes(
+            art, ".png", resize_method="crop", save_slot=save_slot, label="photo"
+        ):
+            raise HomeAssistantError("Failed to send the photo - check the logs for details")
+
+    async def async_show_drawing(
+        self, name: str, resize_method: str = "fit", save_slot: int = 0
+    ) -> None:
+        """Show a drawing saved with the pixel editor card (service: show_drawing)."""
+        from .drawings import read_drawing
+
+        picture = await self.hass.async_add_executor_job(read_drawing, self.hass, name)
+        if not await self._api.send_image_bytes(
+            picture, ".png", resize_method=resize_method, save_slot=save_slot,
+            label=f"drawing '{name}'",
+        ):
+            raise HomeAssistantError(f"Failed to show the drawing '{name}' - check the logs for details")
+
+    async def async_send_image_data(
+        self,
+        data: str,
+        resize_method: str = "fit",
+        save_slot: int = 0,
+    ) -> None:
+        """Show a base64-encoded PNG or GIF (service: send_image_data).
+
+        Meant for pictures made on the fly, such as a drawing from the
+        dashboard's pixel editor card.
+        """
+        from .image_data import decode_image_data
+
+        picture, extension = decode_image_data(data)
+        if not await self._api.send_image_bytes(
+            picture, extension, resize_method=resize_method, save_slot=save_slot,
+            label="picture from image data",
+        ):
+            raise HomeAssistantError("Failed to send the picture - check the logs for details")
 
     async def async_show_gallery_image(
         self,

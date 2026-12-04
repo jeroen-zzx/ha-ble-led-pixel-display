@@ -19,6 +19,20 @@ DEVICE_NAME_MARKER = "LED_BLE"
 CONF_ADDRESS = "address"
 CONF_NAME = "name"
 
+# Panel groups: a config entry that drives several panel entries together.
+# A panel entry has no CONF_ENTRY_TYPE at all, so every existing entry stays
+# a panel without a migration.
+CONF_ENTRY_TYPE = "entry_type"
+ENTRY_TYPE_GROUP = "group"
+CONF_MEMBERS = "members"  # config entry ids of the member panels, in order
+CONF_GROUP_MODE = "mode"
+GROUP_MODE_MIRROR = "mirror"  # every member shows the same content
+GROUP_MODE_SPAN = "span_horizontal"  # members side by side form one wide canvas
+GROUP_MODES = [GROUP_MODE_MIRROR, GROUP_MODE_SPAN]
+# hass.data key holding each panel's Display text entity, by config entry id,
+# so a group can hand an action to its members' own entities.
+DISPLAYS_KEY = f"{DOMAIN}_displays"
+
 # Options keys (configurable via the integration's options flow)
 # Override the dimensions reported by firmware. Some panels (notably the
 # B.K. Light 32x32 sold at Action) advertise wrong dimensions (64x16) and

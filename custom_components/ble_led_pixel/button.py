@@ -25,6 +25,16 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the BLE LED Pixel Display button entities."""
+    from .carousel_entities import carousel_entities
+    from .group import group_device_info, is_group_entry
+
+    if is_group_entry(entry):
+        group = hass.data[DOMAIN][entry.entry_id]
+        async_add_entities(
+            carousel_entities(hass, entry.entry_id, group.address, group_device_info(group), "button")
+        )
+        return
+
     address = entry.data[CONF_ADDRESS]
     name = entry.data[CONF_NAME]
     
@@ -36,6 +46,7 @@ async def async_setup_entry(
         BleLedPixelSaveSlotButton(hass, api, address, name),
         BleLedPixelShowSlotButton(hass, api, address, name),
         BleLedPixelClearSlotButton(hass, api, address, name),
+        *carousel_entities(hass, entry.entry_id, address, panel_device_info(api, address, name), "button"),
     ])
 
 

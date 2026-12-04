@@ -1357,42 +1357,39 @@ class BleLedPixelAPI:
             width = device_info["width"]
             height = device_info["height"]
 
-            image_bytes = None
-            if image_path:
-                image_bytes = await self._hass.async_add_executor_job(Path(image_path).read_bytes)
-
-            if icons is None and icon:
-                icons = [{
-                    "icon": icon, "x": icon_x, "y": icon_y,
-                    "size": icon_size, "color_hex": icon_color,
-                    "blink": icon_blink, "blink_interval_ms": icon_blink_interval_ms,
-                }]
-
-            if texts is None and text:
-                texts = [{
-                    "text": text, "x": text_x, "y": text_y, "size": text_size,
-                    "font": text_font, "color_hex": text_color, "wrap": text_wrap,
-                    "align": text_align, "scroll": text_scroll,
-                    "line_spacing": text_line_spacing,
-                    "blink": text_blink, "blink_interval_ms": text_blink_interval_ms,
-                }]
-
-            session = async_get_clientsession(self._hass)
-            png_data, file_ext = await build_layout_media(
-                canvas_width=width,
-                canvas_height=height,
-                session=session,
-                bg_color_hex=bg_color,
+            png_data, file_ext = await self.render_layout(
+                width,
+                height,
+                icon=icon,
+                icon_x=icon_x,
+                icon_y=icon_y,
+                icon_size=icon_size,
+                icon_color=icon_color,
+                icon_blink=icon_blink,
+                icon_blink_interval_ms=icon_blink_interval_ms,
                 icons=icons,
-                image_bytes=image_bytes,
+                image_path=image_path,
                 image_x=image_x,
                 image_y=image_y,
                 image_width=image_width,
                 image_height=image_height,
+                text=text,
+                text_x=text_x,
+                text_y=text_y,
+                text_size=text_size,
+                text_font=text_font,
+                text_color=text_color,
+                text_wrap=text_wrap,
+                text_line_spacing=text_line_spacing,
+                text_align=text_align,
+                text_scroll=text_scroll,
+                text_blink=text_blink,
+                text_blink_interval_ms=text_blink_interval_ms,
                 texts=texts,
                 scroll_step=scroll_step,
                 scroll_frame_ms=scroll_frame_ms,
                 scroll_gap=scroll_gap,
+                bg_color=bg_color,
             )
 
             plan = await self._make_image_plan(
@@ -1416,13 +1413,94 @@ class BleLedPixelAPI:
 
             _LOGGER.info(
                 "Layout sent (%dx%d, n_icons=%d, n_texts=%d)",
-                width, height, len(icons or []), len(texts or []),
+                width, height, len(icons or []) or int(bool(icon)), len(texts or []) or int(bool(text)),
             )
             return True
 
         except Exception as err:
             _LOGGER.error("Error sending layout: %s", err)
             return False
+
+    async def render_layout(
+        self,
+        width: int,
+        height: int,
+        *,
+        icon: str | None = None,
+        icon_x: int = 0,
+        icon_y: int = 0,
+        icon_size: int | None = None,
+        icon_color: str = "ffffff",
+        icon_blink: bool = False,
+        icon_blink_interval_ms: int = 500,
+        icons: list[dict] | None = None,
+        image_path: str | None = None,
+        image_x: int = 0,
+        image_y: int = 0,
+        image_width: int | None = None,
+        image_height: int | None = None,
+        text: str | None = None,
+        text_x: int = 0,
+        text_y: int = 0,
+        text_size: float = 6,
+        text_font: str | None = None,
+        text_color: str = "ffffff",
+        text_wrap: bool = True,
+        text_line_spacing: int = 1,
+        text_align: str = "left",
+        text_scroll: bool = False,
+        text_blink: bool = False,
+        text_blink_interval_ms: int = 500,
+        texts: list[dict] | None = None,
+        scroll_step: int = 2,
+        scroll_frame_ms: int = 80,
+        scroll_gap: int = 16,
+        bg_color: str = "000000",
+    ) -> tuple[bytes, str]:
+        """Compose a layout on a canvas of any size, without sending it.
+
+        Takes the same elements as send_layout and returns the picture as
+        (bytes, ".png" or ".gif"). send_layout renders at the panel's size;
+        a panel group renders once at the size of the whole group and cuts
+        the result into one slice per panel.
+        """
+        image_bytes = None
+        if image_path:
+            image_bytes = await self._hass.async_add_executor_job(Path(image_path).read_bytes)
+
+        if icons is None and icon:
+            icons = [{
+                "icon": icon, "x": icon_x, "y": icon_y,
+                "size": icon_size, "color_hex": icon_color,
+                "blink": icon_blink, "blink_interval_ms": icon_blink_interval_ms,
+            }]
+
+        if texts is None and text:
+            texts = [{
+                "text": text, "x": text_x, "y": text_y, "size": text_size,
+                "font": text_font, "color_hex": text_color, "wrap": text_wrap,
+                "align": text_align, "scroll": text_scroll,
+                "line_spacing": text_line_spacing,
+                "blink": text_blink, "blink_interval_ms": text_blink_interval_ms,
+            }]
+
+        session = async_get_clientsession(self._hass)
+        return await build_layout_media(
+            canvas_width=width,
+            canvas_height=height,
+            session=session,
+            bg_color_hex=bg_color,
+            icons=icons,
+            image_bytes=image_bytes,
+            image_x=image_x,
+            image_y=image_y,
+            image_width=image_width,
+            image_height=image_height,
+            texts=texts,
+            scroll_step=scroll_step,
+            scroll_frame_ms=scroll_frame_ms,
+            scroll_gap=scroll_gap,
+        )
 
     async def send_image_file(
         self,
@@ -1443,20 +1521,86 @@ class BleLedPixelAPI:
                 excess) or 'fit' (fits the whole image with black padding).
             save_slot: If >= 1, saves the image to that device memory slot.
         """
-        still_current = self._claim_content()
-        if save_slot >= 1:
-            # Saving to a slot is storage, not just display: newer content
-            # does not drop it, only an erase of that slot (or all) since.
-            still_current = self._slot_save_check(save_slot)
+        # Claim before the (slow) file read, so a request made while the
+        # file loads still wins over this one.
+        still_current = self._claim_image_content(save_slot)
         try:
             path = Path(file_path)
             file_bytes = await self._hass.async_add_executor_job(path.read_bytes)
+        except Exception as err:
+            _LOGGER.error("Error reading image file '%s': %s", file_path, err)
+            return False
+        return await self._send_image_bytes(
+            file_bytes,
+            path.suffix or ".png",
+            resize_method=resize_method,
+            save_slot=save_slot,
+            still_current=still_current,
+            label=f"image file '{file_path}'",
+        )
 
+    async def send_image_bytes(
+        self,
+        image_bytes: bytes,
+        file_extension: str = ".png",
+        resize_method: str = "crop",
+        save_slot: int = 0,
+        label: str = "image",
+    ) -> bool:
+        """Send an image or GIF held in memory to the panel.
+
+        The in-memory counterpart of send_image_file, for pictures that never
+        exist as a file: rendered by Home Assistant, downloaded, or one slice
+        of a picture spread over several panels.
+
+        Args:
+            image_bytes: The encoded picture (PNG, GIF, JPEG, ...).
+            file_extension: Its type as a file extension, e.g. ".png" or ".gif";
+                pypixelcolor picks the transfer format from it.
+            resize_method: 'crop' (fill the panel) or 'fit' (black padding).
+                A picture that already has the panel's size is sent unchanged.
+            save_slot: If >= 1, saves the picture to that device memory slot.
+            label: How the picture is called in the log.
+        """
+        return await self._send_image_bytes(
+            image_bytes,
+            file_extension,
+            resize_method=resize_method,
+            save_slot=save_slot,
+            still_current=self._claim_image_content(save_slot),
+            label=label,
+        )
+
+    def _claim_image_content(self, save_slot: int) -> Callable[[], bool]:
+        """Claim the display for a picture, or guard a slot save.
+
+        Saving to a slot is storage, not just display: newer content does not
+        drop it, only an erase of that slot (or all) since.
+        """
+        still_current = self._claim_content()
+        if save_slot >= 1:
+            still_current = self._slot_save_check(save_slot)
+        return still_current
+
+    async def _send_image_bytes(
+        self,
+        image_bytes: bytes,
+        file_extension: str,
+        *,
+        resize_method: str,
+        save_slot: int,
+        still_current: Callable[[], bool],
+        label: str,
+    ) -> bool:
+        """Shared body of send_image_file and send_image_bytes."""
+        if not file_extension.startswith("."):
+            file_extension = f".{file_extension}"
+        try:
             device_info = await self.get_device_info()
 
             plan = await self._make_image_plan(
-                image_bytes=file_bytes,
-                file_extension=path.suffix or ".png",
+                image_bytes=image_bytes,
+                file_extension=file_extension,
                 resize_method=resize_method,
                 device_info_dict=device_info,
                 save_slot=save_slot,
@@ -1464,25 +1608,25 @@ class BleLedPixelAPI:
 
             success = await self._bluetooth.send_plan(plan, ack_timeout=25.0, still_current=still_current)
             if not success:
-                _LOGGER.error("Failed to send image file '%s'", file_path)
+                _LOGGER.error("Failed to send %s", label)
                 return False
 
             try:
                 width, height = self._resolved_dimensions(device_info)
                 shown, shown_type = await self._hass.async_add_executor_job(
-                    fit_image, file_bytes, width, height, resize_method
+                    fit_image, image_bytes, width, height, resize_method
                 )
                 self._record_image(
                     still_current, shown, shown_type, kind="image", mode="image",
                 )
             except Exception as err:  # noqa: BLE001 - the picture was sent fine
-                _LOGGER.debug("Could not build the preview of '%s': %s", file_path, err)
+                _LOGGER.debug("Could not build the preview of %s: %s", label, err)
 
-            _LOGGER.info("Image file '%s' sent (%d bytes)", file_path, len(file_bytes))
+            _LOGGER.info("Sent %s (%d bytes)", label, len(image_bytes))
             return True
 
         except Exception as err:
-            _LOGGER.error("Error sending image file '%s': %s", file_path, err)
+            _LOGGER.error("Error sending %s: %s", label, err)
             return False
 
     async def show_gallery_image(

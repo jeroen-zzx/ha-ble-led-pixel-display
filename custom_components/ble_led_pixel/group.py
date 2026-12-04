@@ -1,0 +1,167 @@
+"""Panel groups: several panels driven as one.
+
+A group is a config entry of its own. It owns no Bluetooth link: everything
+it does goes through its members, which stay ordinary panels that can still
+be used on their own.
+
+Two modes:
+
+* mirror -- every member shows the same content. An action aimed at the
+  group is handed to each member's own Display entity, so it gets exactly the
+  same validation, rendering and preview as when aimed at that panel.
+* span_horizontal -- the members, left to right, form one wide canvas
+  (two 64x16 panels make 128x16). Pictures are rendered for the whole canvas
+  and cut into one slice per panel. See group_span.py.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+from collections.abc import Awaitable, Callable, Iterable
+from typing import Any
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers.device_registry import DeviceInfo
+
+from .const import (
+    CONF_ADDRESS,
+    CONF_ENTRY_TYPE,
+    CONF_GROUP_MODE,
+    CONF_MEMBERS,
+    CONF_NAME,
+    DISPLAYS_KEY,
+    DOMAIN,
+    ENTRY_TYPE_GROUP,
+    GROUP_MODE_MIRROR,
+)
+from .preview import KIND_PLACEHOLDER, PanelPreview
+
+_LOGGER = logging.getLogger(__name__)
+
+
+def is_group_entry(entry: ConfigEntry) -> bool:
+    """Whether a config entry is a panel group rather than a panel."""
+    return entry.data.get(CONF_ENTRY_TYPE) == ENTRY_TYPE_GROUP
+
+
+def group_settings(entry: ConfigEntry) -> tuple[list[str], str]:
+    """Members and mode of a group; the options flow overrides the setup."""
+    members = entry.options.get(CONF_MEMBERS, entry.data.get(CONF_MEMBERS, []))
+    mode = entry.options.get(CONF_GROUP_MODE, entry.data.get(CONF_GROUP_MODE, GROUP_MODE_MIRROR))
+    return list(members), mode
+
+
+def group_unique_prefix(entry_id: str) -> str:
+    """What a group uses where a panel uses its Bluetooth address."""
+    return f"group_{entry_id}"
+
+
+class PanelGroup:
+    """The runtime side of a group entry, stored where a panel keeps its API."""
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        self._hass = hass
+        self.entry_id = entry.entry_id
+        self.name: str = entry.data[CONF_NAME]
+        self.members, self.mode = group_settings(entry)
+        self.address = group_unique_prefix(entry.entry_id)
+        self.preview = PanelPreview(hass, self.address, lambda: self.is_connected)
+        # Width and height of the whole group, once known (see group_span.py).
+        self._device_info: dict[str, Any] | None = None
+
+    # --- members -----------------------------------------------------------
+
+    def member_apis(self) -> list[Any]:
+        """The members' APIs in group order, skipping panels not set up."""
+        store = self._hass.data.get(DOMAIN, {})
+        apis = []
+        for entry_id in self.members:
+            api = store.get(entry_id)
+            # A group can never be a member, but be safe against hand-edited data.
+            if api is None or isinstance(api, PanelGroup):
+                continue
+            apis.append(api)
+        return apis
+
+    def member_displays(self) -> list[Any]:
+        """The members' Display text entities in group order."""
+        displays = self._hass.data.get(DISPLAYS_KEY, {})
+        return [displays[eid] for eid in self.members if eid in displays]
+
+    def member_addresses(self) -> list[str]:
+        """Bluetooth addresses of the members, for looking up their entities."""
+        addresses = []
+        for entry_id in self.members:
+            entry = self._hass.config_entries.async_get_entry(entry_id)
+            if entry is not None and CONF_ADDRESS in entry.data:
+                addresses.append(entry.data[CONF_ADDRESS])
+        return addresses
+
+    @property
+    def is_connected(self) -> bool:
+        """A group counts as connected while any member is."""
+        return any(getattr(api, "is_connected", False) for api in self.member_apis())
+
+    # The preview image entity reads these two, as it does on a panel API.
+    @property
+    def device_info(self) -> dict[str, Any] | None:
+        return self._device_info
+
+    def _resolved_dimensions(self, info: dict[str, Any]) -> tuple[int, int]:
+        return info["width"], info["height"]
+
+    # --- fan-out -----------------------------------------------------------
+
+    async def async_each(
+        self,
+        what: str,
+        targets: Iterable[Any],
+        call: Callable[[Any], Awaitable[Any]],
+    ) -> list[Any]:
+        """Run `call` for every target at once; fail only when all of them fail.
+
+        The members are sent to in parallel, so they change as close together
+        as Bluetooth allows. A member that is switched off or out of range
+        must not stop the others, so a partial failure is only logged.
+        """
+        targets = list(targets)
+        if not targets:
+            raise HomeAssistantError(
+                f"Group '{self.name}' has no member panel that is set up right now."
+            )
+        results = await asyncio.gather(*(call(t) for t in targets), return_exceptions=True)
+        errors = [r for r in results if isinstance(r, BaseException)]
+        if errors and len(errors) == len(results):
+            first = errors[0]
+            if isinstance(first, HomeAssistantError):
+                raise first
+            raise HomeAssistantError(f"{what} failed on every panel of '{self.name}': {first}") from first
+        for err in errors:
+            _LOGGER.warning("%s failed on one panel of group '%s': %s", what, self.name, err)
+        return results
+
+    def copy_preview(self, source: PanelPreview) -> None:
+        """Show on the group's card what a mirrored member now shows."""
+        try:
+            if source.kind == KIND_PLACEHOLDER:
+                meta = dict(source.meta)
+                label = meta.pop("label", "")
+                self.preview.set_placeholder(label, **meta)
+            elif source.image is not None:
+                self.preview.set_image(
+                    source.image, source.content_type, kind=source.kind, **source.meta
+                )
+        except Exception as err:  # noqa: BLE001 - the preview is cosmetic
+            _LOGGER.debug("Could not copy the preview to group '%s': %s", self.name, err)
+
+
+def group_device_info(group: PanelGroup) -> DeviceInfo:
+    """The device registry entry of a group."""
+    return DeviceInfo(
+        identifiers={(DOMAIN, group.address)},
+        name=group.name,
+        manufacturer="BLE LED Pixel Display",
+        model="Panel group",
+    )

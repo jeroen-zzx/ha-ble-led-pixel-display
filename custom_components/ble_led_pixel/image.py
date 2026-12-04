@@ -11,6 +11,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import CONF_ADDRESS, CONF_NAME, DOMAIN
 from .entity import panel_device_info
+from .group import is_group_entry
 from .preview import upscale
 
 
@@ -20,6 +21,12 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the preview image of a panel."""
+    if is_group_entry(entry):
+        from .group_entities import BleLedPixelGroupPreview
+
+        async_add_entities([BleLedPixelGroupPreview(hass, hass.data[DOMAIN][entry.entry_id])])
+        return
+
     api = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
         [BleLedPixelPreviewImage(hass, api, entry.data[CONF_ADDRESS], entry.data[CONF_NAME])]

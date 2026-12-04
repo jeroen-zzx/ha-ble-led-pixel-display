@@ -600,6 +600,59 @@ out is easy and undoing it needs physical access to the power supply.
   stored on the config entry the first time it is seen and reused when the
   panel is quiet.
 
+## [Unreleased]
+
+### Added
+
+- **A carousel of screens per panel and group, with notifications that
+  interrupt it.** Screens are display actions with data, a duration and an
+  optional `show_if` template; text is re-rendered each round so entity
+  values stay current. Notifications have a priority (`low` waits for the
+  screen to end, higher ones interrupt, and an interrupted notification
+  returns afterwards). New actions: `set_carousel`, `carousel_add_screen`,
+  `carousel_remove_screen`, `carousel_next`, `show_notification`,
+  `dismiss_notification`; new entities: Carousel switch, Carousel screen
+  sensor and Next screen button. Groups now also have the sensor and button
+  platforms.
+- **A pixel editor card to draw on a panel or group and send the drawing.**
+  Pen, eraser, fill, colour picker and undo on a grid of the panel's size;
+  a photo can be the starting point (converted by the integration, then
+  touched up). Served by the integration like the preview card.
+- **Drawings can be saved by name and shown with `show_drawing`.** They are
+  PNG files in `<config>/ble_led_pixel/drawings/`; `GET/POST/DELETE
+  /api/ble_led_pixel/drawings` lists, saves and deletes them (saving and
+  deleting for administrators only).
+- **`send_photo` turns a photo into pixel art for the panel.** It crops to the
+  panel's shape around the busiest part of the photo (or the middle, a chosen
+  point, or the whole photo with black bars), raises contrast and saturation,
+  shrinks by averaging and reduces the result to a few clear colours, then
+  switches near-black pixels fully off. Photos come from a file, a URL or Home
+  Assistant's media (Media → Local media, or an uploaded picture); media ids
+  are resolved strictly inside their folder. Works on groups too.
+- **`send_image_data` shows a PNG or GIF passed inline as base64**, for
+  pictures made on the fly such as a drawing from the pixel editor card.
+- **`POST /api/ble_led_pixel/pixelart`** returns the pixel art for a photo
+  without sending it, so the card can preview the conversion. Requires login.
+- **Panel groups: mirror several panels, or join them side by side.** With
+  two or more panels set up, adding the integration again offers to create a
+  group of two to four of them. *Mirror* hands every action aimed at the
+  group to each member's own Display entity. *Side by side* renders pictures,
+  layouts, icons and text once at the size of the whole group (two 64×16
+  panels make 128×16), cuts the result into one slice per panel and sends the
+  slices at the same time; scrolling text becomes an animated GIF so both
+  halves move together. A group has a Display, power, brightness and Preview
+  of its own; its power and brightness drive the members' own entities. The
+  members and mode can be changed in the group's options. Existing panels are
+  untouched: a panel entry has no entry type, so no migration is needed.
+- **`BleLedPixelAPI.render_layout()` composes a layout without sending it**,
+  on a canvas of any size. `send_layout` now uses it at the panel's size.
+- **`BleLedPixelAPI.send_image_bytes()` sends a picture held in memory.** The
+  counterpart of `send_image_file` for pictures that never exist as a file:
+  rendered by Home Assistant, downloaded, or one slice of a picture spread over
+  several panels. `send_image_file` now reads the file and hands the bytes to
+  the same code path, so both share the preview recording, the "newer content
+  wins" check and the slot-save guard.
+
 ## [2.5.2] - 2026-11-29
 
 ### Added

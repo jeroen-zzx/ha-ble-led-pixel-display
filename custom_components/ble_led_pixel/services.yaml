@@ -1114,6 +1114,227 @@ send_image_file:
         number:
           min: 0
           max: 10
+send_photo:
+  name: Send Photo
+  description: >
+    Turn a photo into pixel art that reads on the panel and show it: crops to
+    the panel's shape around the most interesting part, boosts contrast and
+    colour, shrinks and reduces it to a few clear colours. For a group side
+    by side the photo is converted once for the whole canvas. Give exactly one
+    of file path, URL or media.
+  target:
+    entity:
+      integration: ble_led_pixel
+      domain: text
+  fields:
+    media:
+      name: Media
+      description: >
+        A picture from Home Assistant's media, e.g. uploaded under Media →
+        Local media.
+      required: false
+      selector:
+        media:
+          accept:
+            - image/*
+    file_path:
+      name: File Path
+      description: Absolute path to a picture readable by Home Assistant.
+      required: false
+      example: "/config/www/holiday.jpg"
+      selector:
+        text:
+    url:
+      name: URL
+      description: Address to download the picture from.
+      required: false
+      example: "https://example.com/photo.jpg"
+      selector:
+        text:
+          type: url
+    crop:
+      name: Crop
+      description: >
+        "smart" cuts around the busiest part of the photo, "center" cuts the
+        middle, "fit" keeps the whole photo with black bars.
+      required: false
+      default: "smart"
+      selector:
+        select:
+          options:
+            - "smart"
+            - "center"
+            - "fit"
+    focus_x:
+      name: Focus X
+      description: >
+        Centre of the crop across the photo, 0 = left edge, 1 = right edge.
+        Overrides the smart choice.
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 1
+          step: 0.05
+    focus_y:
+      name: Focus Y
+      description: Centre of the crop down the photo, 0 = top, 1 = bottom.
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 1
+          step: 0.05
+    colors:
+      name: Colours
+      description: How many colours the result may use (adaptive palette).
+      required: false
+      default: 16
+      selector:
+        number:
+          min: 2
+          max: 64
+    palette:
+      name: Palette
+      description: >
+        "adaptive" picks the colours from the photo, "vivid" maps to sixteen
+        bright LED-friendly colours, "grayscale" to shades of white.
+      required: false
+      default: "adaptive"
+      selector:
+        select:
+          options:
+            - "adaptive"
+            - "vivid"
+            - "grayscale"
+    contrast:
+      name: Contrast
+      required: false
+      default: 1.25
+      selector:
+        number:
+          min: 0.5
+          max: 3
+          step: 0.05
+    saturation:
+      name: Saturation
+      required: false
+      default: 1.4
+      selector:
+        number:
+          min: 0
+          max: 3
+          step: 0.05
+    brightness:
+      name: Brightness
+      required: false
+      default: 1.0
+      selector:
+        number:
+          min: 0.3
+          max: 2
+          step: 0.05
+    sharpen:
+      name: Sharpen
+      required: false
+      default: true
+      selector:
+        boolean:
+    dither:
+      name: Dither
+      description: >
+        Mix colours in a pattern for smoother gradients. Off by default: on
+        LEDs the pattern usually reads as noise.
+      required: false
+      default: false
+      selector:
+        boolean:
+    black_point:
+      name: Black Point
+      description: Pixels darker than this (0-128) are switched fully off.
+      required: false
+      default: 24
+      selector:
+        number:
+          min: 0
+          max: 128
+    save_slot:
+      name: Save Slot
+      description: Device memory slot to store the picture in (0 = do not store)
+      required: false
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 10
+send_image_data:
+  name: Send Image Data
+  description: >
+    Show a PNG or GIF passed inline as base64 (a data: URL works too), such as
+    a drawing from the pixel editor card. At most 1 MB.
+  target:
+    entity:
+      integration: ble_led_pixel
+      domain: text
+  fields:
+    data:
+      name: Data
+      description: The picture, base64-encoded.
+      required: true
+      selector:
+        text:
+          multiline: true
+    resize_method:
+      name: Resize Method
+      required: false
+      default: "fit"
+      selector:
+        select:
+          options:
+            - "crop"
+            - "fit"
+    save_slot:
+      name: Save Slot
+      required: false
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 10
+show_drawing:
+  name: Show Drawing
+  description: >
+    Show a drawing saved with the pixel editor card. Saved drawings are files
+    in <config>/ble_led_pixel/drawings/.
+  target:
+    entity:
+      integration: ble_led_pixel
+      domain: text
+  fields:
+    name:
+      name: Name
+      description: The name the drawing was saved under.
+      required: true
+      example: "heart"
+      selector:
+        text:
+    resize_method:
+      name: Resize Method
+      required: false
+      default: "fit"
+      selector:
+        select:
+          options:
+            - "crop"
+            - "fit"
+    save_slot:
+      name: Save Slot
+      required: false
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 10
 show_preset:
   name: Show preset
   description: >-
@@ -1264,3 +1485,172 @@ set_password:
       default: true
       selector:
         boolean:
+
+set_carousel:
+  name: Set Carousel
+  description: >
+    Replace all screens of the carousel of a panel or group. Each screen is a
+    mapping with name, action (text, send_text, send_layout, send_photo,
+    show_drawing, ...), text or data, duration in seconds (default 10) and
+    optionally show_if, a template that skips the screen while false.
+  target:
+    entity:
+      integration: ble_led_pixel
+      domain: text
+  fields:
+    screens:
+      name: Screens
+      required: true
+      example: >
+        [{"name": "clock", "text": "{{ now().strftime('%H:%M') }}", "duration": 15},
+         {"name": "power", "action": "send_layout", "data": {"icon": "mdi:flash",
+          "text": "{{ states('sensor.power') }} W"}}]
+      selector:
+        object:
+    enabled:
+      name: Enabled
+      description: Also switch the carousel on or off.
+      required: false
+      selector:
+        boolean:
+
+carousel_add_screen:
+  name: Add Carousel Screen
+  description: Add a screen to the carousel, or replace the screen with the same name.
+  target:
+    entity:
+      integration: ble_led_pixel
+      domain: text
+  fields:
+    name:
+      name: Name
+      required: true
+      example: "outside"
+      selector:
+        text:
+    action:
+      name: Action
+      description: What the screen does. "text" shows the text as if typed into the Display.
+      default: "text"
+      selector:
+        select:
+          options: [text, send_text, send_layout, send_mdi_icon, send_image_file, send_photo,
+                    send_image_data, show_drawing, show_gallery_image, show_emoji, show_slot,
+                    show_preset, set_scoreboard, set_countdown, set_stopwatch, send_test_pattern]
+    text:
+      name: Text
+      description: For a text screen. Templates are rendered each time the screen comes round.
+      example: "Outside {{ states('sensor.outside_temperature') }}°"
+      selector:
+        text:
+    data:
+      name: Data
+      description: The fields of the action, as you would give them to that action.
+      example: '{"icon": "mdi:weather-sunny", "text": "{{ states(''sensor.temp'') }}°"}'
+      selector:
+        object:
+    duration:
+      name: Duration
+      description: Seconds the screen stays.
+      default: 10
+      selector:
+        number:
+          min: 2
+          max: 3600
+          unit_of_measurement: s
+    show_if:
+      name: Show if
+      description: A template; the screen is skipped while it is false.
+      example: "{{ is_state('sun.sun', 'above_horizon') }}"
+      selector:
+        template:
+    position:
+      name: Position
+      description: Where to put the screen (1 is first). Empty puts a new screen last.
+      selector:
+        number:
+          min: 1
+          max: 50
+
+carousel_remove_screen:
+  name: Remove Carousel Screen
+  target:
+    entity:
+      integration: ble_led_pixel
+      domain: text
+  fields:
+    name:
+      name: Name
+      required: true
+      selector:
+        text:
+
+carousel_next:
+  name: Next Carousel Screen
+  description: Skip to the next screen of the carousel.
+  target:
+    entity:
+      integration: ble_led_pixel
+      domain: text
+
+show_notification:
+  name: Show Notification
+  description: >
+    Show something on top of the carousel for a while. low waits for the
+    current screen to end; normal and higher show at once; a higher priority
+    also interrupts a lower notification, which is shown again afterwards.
+  target:
+    entity:
+      integration: ble_led_pixel
+      domain: text
+  fields:
+    name:
+      name: Name
+      description: A notification replaces a waiting one of the same name; dismiss uses it too.
+      default: "notification"
+      selector:
+        text:
+    action:
+      name: Action
+      default: "text"
+      selector:
+        select:
+          options: [text, send_text, send_layout, send_mdi_icon, send_image_file, send_photo,
+                    send_image_data, show_drawing, show_gallery_image, show_emoji, show_slot,
+                    show_preset, set_scoreboard, set_countdown, set_stopwatch, send_test_pattern]
+    text:
+      name: Text
+      example: "Doorbell!"
+      selector:
+        text:
+    data:
+      name: Data
+      selector:
+        object:
+    duration:
+      name: Duration
+      default: 8
+      selector:
+        number:
+          min: 2
+          max: 3600
+          unit_of_measurement: s
+    priority:
+      name: Priority
+      default: "normal"
+      selector:
+        select:
+          options: [low, normal, high, critical]
+
+dismiss_notification:
+  name: Dismiss Notification
+  description: Remove a notification by name, or all of them when no name is given.
+  target:
+    entity:
+      integration: ble_led_pixel
+      domain: text
+  fields:
+    name:
+      name: Name
+      selector:
+        text:

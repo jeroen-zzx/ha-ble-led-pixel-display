@@ -26,6 +26,35 @@
         "data": {
           "device": "Device"
         }
+      },
+      "choose": {
+        "title": "Add to BLE LED Pixel Display",
+        "menu_options": {
+          "add_panel": "Add a panel",
+          "add_group": "Combine panels into a group"
+        }
+      },
+      "add_group": {
+        "title": "Panel group",
+        "description": "Drive several panels as one. Mirror shows the same content on every panel; side by side joins them into one wide canvas (two 64x16 panels make 128x16).",
+        "data": {
+          "name": "Name",
+          "members": "Panels",
+          "mode": "Mode"
+        },
+        "data_description": {
+          "members": "Two to four panels that are already set up."
+        }
+      },
+      "group_order": {
+        "title": "Order of the panels",
+        "description": "Which panel sits where, from left to right.",
+        "data": {
+          "position_1": "Leftmost panel",
+          "position_2": "Second panel",
+          "position_3": "Third panel",
+          "position_4": "Fourth panel"
+        }
       }
     },
     "error": {
@@ -34,7 +63,10 @@
       "discovery_failed": "Failed to discover devices. Make sure Bluetooth is enabled.",
       "no_devices_found": "No panels found. Make sure the panel is powered on and not connected to a phone app - a connected panel stops advertising.",
       "device_not_found": "Selected device not found.",
-      "unknown": "Unexpected error occurred."
+      "unknown": "Unexpected error occurred.",
+      "too_few_members": "Pick at least two panels.",
+      "too_many_members": "A group can hold at most four panels.",
+      "order_not_unique": "Each panel can only take one position."
     },
     "abort": {
       "already_configured": "Device is already configured.",
@@ -59,7 +91,33 @@
           "remote_brands": "Look up brand names for new panels online (once a day, from the project repository)",
           "password": "Password (only for a panel locked from the vendor app)"
         }
+      },
+      "group_members": {
+        "title": "Panel group options",
+        "description": "Change which panels belong to the group and how they show content.",
+        "data": {
+          "members": "Panels",
+          "mode": "Mode"
+        },
+        "data_description": {
+          "members": "Two to four panels that are already set up."
+        }
+      },
+      "group_order": {
+        "title": "Order of the panels",
+        "description": "Which panel sits where, from left to right.",
+        "data": {
+          "position_1": "Leftmost panel",
+          "position_2": "Second panel",
+          "position_3": "Third panel",
+          "position_4": "Fourth panel"
+        }
       }
+    },
+    "error": {
+      "too_few_members": "Pick at least two panels.",
+      "too_many_members": "A group can hold at most four panels.",
+      "order_not_unique": "Each panel can only take one position."
     }
   },
   "entity": {
@@ -73,6 +131,14 @@
     "unknown_panel": {
       "title": "Panel {product_id} is not in the brand table",
       "description": "Your panel at {address} works normally — its resolution comes from the device type, not from the brand, so nothing is missing in operation. Only the manufacturer field in the device registry stays empty.\n\nSelect **Learn more** to open a bug report that already has the technical values filled in. Please add the brand and the model, and a photo of the type label on the back if you can — that is the one thing only you can see. A photo of the packaging helps too, but is optional.\n\nOnce the product id is added, this notice disappears by itself."
+    }
+  },
+  "selector": {
+    "group_mode": {
+      "options": {
+        "mirror": "Mirror: every panel shows the same",
+        "span_horizontal": "Side by side: one wide canvas, left to right"
+      }
     }
   }
 }

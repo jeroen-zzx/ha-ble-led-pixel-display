@@ -26,6 +26,7 @@ from .api import BleLedPixelAPI, BleLedPixelConnectionError, BleLedPixelTimeoutE
 from . import brands
 from .const import DOMAIN, CONF_ADDRESS, CONF_NAME, OPT_REMOTE_BRANDS
 from .fonts import build_font_index, set_config_fonts_dir
+from .group import PanelGroup, is_group_entry
 from .services import async_setup_services
 from .unknown_panel import async_report_unknown_panel, report_info_for
 
@@ -33,6 +34,12 @@ _LOGGER = logging.getLogger(__name__)
 
 # Platforms supported by this integration
 PLATFORMS: list[Platform] = [Platform.SWITCH, Platform.TEXT, Platform.SENSOR, Platform.SELECT, Platform.NUMBER, Platform.BUTTON, Platform.LIGHT, Platform.IMAGE]
+
+# A panel group has no Bluetooth link of its own and only these entities:
+# Display, power, brightness and the preview. See group.py.
+GROUP_PLATFORMS: list[Platform] = [
+    Platform.SWITCH, Platform.TEXT, Platform.NUMBER, Platform.IMAGE, Platform.SENSOR, Platform.BUTTON,
+]
 
 # Longest the initial connect may hold up setup. Home Assistant's start-up
 # waits for every integration, so an unresponsive panel must not stall it;
@@ -63,6 +70,12 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     async_setup_services(hass)
     await async_register_card(hass)
+
+    # Lets the pixel editor card preview a photo as pixel art.
+    from .http_api import DrawingsView, PixelArtPreviewView
+
+    hass.http.register_view(PixelArtPreviewView())
+    hass.http.register_view(DrawingsView())
     return True
 
 
@@ -134,8 +147,31 @@ def _start_brand_updates(
     )
 
 
+async def _async_setup_group_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Set up a panel group. Its members are looked up when it is used, so
+    the order in which Home Assistant sets up panels and groups does not matter."""
+    group = PanelGroup(hass, entry)
+    await group.preview.async_load()
+    hass.data.setdefault(DOMAIN, {})
+    hass.data[DOMAIN][entry.entry_id] = group
+    entry.runtime_data = group
+
+    async def _reload(hass: HomeAssistant, entry: ConfigEntry) -> None:
+        await hass.config_entries.async_reload(entry.entry_id)
+
+    entry.async_on_unload(entry.add_update_listener(_reload))
+    from .carousel import async_setup_carousel
+
+    await async_setup_carousel(hass, entry, group.address)
+    await hass.config_entries.async_forward_entry_setups(entry, GROUP_PLATFORMS)
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up BLE LED Pixel Display from a config entry."""
+    if is_group_entry(entry):
+        return await _async_setup_group_entry(hass, entry)
+
     address = entry.data[CONF_ADDRESS]
     name = entry.data[CONF_NAME]
     
@@ -224,6 +260,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     api.setup_options = dict(entry.options)
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
 
+    # The carousel exists before the platforms, whose entities control it.
+    from .carousel import async_setup_carousel
+
+    await async_setup_carousel(hass, entry, address)
+
     # Set up platforms
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
@@ -263,9 +304,19 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     _LOGGER.debug("Unloading BLE LED Pixel Display integration")
+
+    from .carousel import async_unload_carousel
+
+    if is_group_entry(entry):
+        if unload_ok := await hass.config_entries.async_unload_platforms(entry, GROUP_PLATFORMS):
+            await async_unload_carousel(hass, entry.entry_id)
+            group: PanelGroup = hass.data[DOMAIN].pop(entry.entry_id)
+            await group.preview.async_save_now()
+        return unload_ok
     
     # Unload platforms
     if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        await async_unload_carousel(hass, entry.entry_id)
         # Disconnect from device
         api: BleLedPixelAPI = hass.data[DOMAIN].pop(entry.entry_id)
         api.stop_identity_watch()

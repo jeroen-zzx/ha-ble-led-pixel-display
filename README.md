@@ -29,6 +29,10 @@
 - [Installation](#installation)
 - [Entities you get](#entities-you-get)
 - [Display modes](#display-modes)
+- [Panel groups: mirror or side by side](#panel-groups-mirror-or-side-by-side)
+- [Photos as pixel art](#photos-as-pixel-art)
+- [Pixel editor card: draw and send](#pixel-editor-card-draw-and-send)
+- [Carousel and notifications](#carousel-and-notifications)
 - [Avoiding flicker: how updates actually work](#avoiding-flicker-how-updates-actually-work)
 - [Examples](#examples)
 - [Fonts](#fonts)
@@ -421,6 +425,193 @@ Three rules worth knowing:
 - **Six-digit hex only.** `[#f00]` is not recognised and reaches the panel as written.
 - **`textimage` mode cannot do this.** It renders a whole line into one greyscale mask and tints it afterwards, so there is no per-character colour to give. Tags are stripped there rather than displayed as markup — the text still shows, just in one colour.
 - **With a text gradient active**, the panel colours the text itself. How that interacts with per-character colours has not been tested on hardware.
+
+## Panel groups: mirror or side by side
+
+Several panels can be driven as one. Once two or more panels are set up,
+**Add Integration → BLE LED Pixel Display** first asks whether to add a panel
+or a **group**. A group picks two to four of the panels that are already set
+up, and one of two modes:
+
+| Mode | What the panels show |
+| --- | --- |
+| **Mirror** | All the same. Every action aimed at the group is handed to each panel, exactly as if it had been aimed at that panel. |
+| **Side by side** | One wide canvas, left to right: two 64×16 panels make 128×16. A second step asks which panel sits where. |
+
+The group is a device of its own with a **Display** text entity, a power
+switch, a brightness slider and a **Preview** for the dashboard card. Aim the
+usual actions at the group's Display:
+
+```yaml
+action: ble_led_pixel.send_text
+target:
+  entity_id: text.living_room_wall_display   # the group
+data:
+  text: "Welcome home"
+  animation: 1          # scroll left
+  color: [0, 200, 255]
+```
+
+The panels stay ordinary panels: they keep their own entities and can still
+be used on their own. The group's power and brightness switch the members'
+own entities, so those stay in step.
+
+**Side by side, in detail.** Pictures, layouts and icons are rendered once at
+the size of the whole group and cut into one slice per panel, which are sent
+at the same time. The actions that work this way are `send_text`,
+`send_layout`, `send_image_file`, `send_mdi_icon` and `show_gallery_image`,
+plus typing into the group's Display. `show_slot`, `delete_slot` and
+`delete_all_slots` go to every panel unchanged, so stored slices stay
+together. Other actions (presets, scoreboard, timers, emoji, the test
+pattern) cannot span and are refused with a message — switch the group to
+mirror for those.
+
+Text needs a note: the panel's firmware draws and scrolls text on its own
+screen only, so a side-by-side group renders text itself (in the
+`VCR_OSD_MONO` font unless the call names another bundled font) and sends
+scrolling text as an animated GIF. Both halves come from the same frames,
+but each panel starts its half when it has received it; the panels share no
+clock, so the halves can run a fraction of a second apart. Rainbow modes are
+drawn by the firmware and are not available across panels.
+
+All members must be set up and equally tall. A member that is out of range
+fails only its own slice (or, mirrored, its own copy); the others still update.
+
+## Photos as pixel art
+
+`send_photo` turns an ordinary photo into pixel art that reads on the panel,
+instead of shrinking it into a smear:
+
+1. It crops to the panel's shape around the **busiest part** of the photo
+   (edges in any colour; flat sky or lawn does not count) — or the middle
+   (`crop: center`), or keeps everything with black bars (`crop: fit`).
+   `focus_x` / `focus_y` (0–1) pick the centre by hand.
+2. It raises contrast and saturation, shrinks by averaging, and reduces the
+   result to a few clear colours: picked from the photo (`palette: adaptive`,
+   `colors` 2–64), sixteen bright LED colours (`vivid`) or `grayscale`.
+3. Dark pixels below `black_point` are switched fully off, which is how LEDs
+   show them anyway. Dithering is off by default; on LEDs it reads as noise.
+
+The photo can come from a file, a URL, or Home Assistant's media — upload it
+under **Media → Local media** and pick it with the media selector:
+
+```yaml
+action: ble_led_pixel.send_photo
+target:
+  entity_id: text.living_room_display
+data:
+  media:
+    media_content_id: media-source://media_source/local/holiday.jpg
+    media_content_type: image/jpeg
+  colors: 12
+```
+
+Aimed at a side-by-side group, the photo is converted once for the whole
+canvas. `send_image_data` shows a PNG or GIF passed inline as base64 — this
+is what the pixel editor card sends.
+
+## Pixel editor card: draw and send
+
+The integration also brings a second card, **BLE LED Pixel Editor**, for
+drawing on a panel pixel by pixel. Pick the panel's (or group's) **Display**
+entity; the size comes from the device's Preview entity, so a side-by-side
+group of two 64×16 panels gives a 128×16 canvas.
+
+```yaml
+type: custom:ble-led-pixel-editor-card
+entity: text.living_room_display
+title: Draw
+```
+
+- **Pen, eraser, fill and colour picker**, sixteen LED-friendly colours plus
+  any colour, undo and clear. Works with a mouse, a pen or a finger.
+- **Start from a photo**: choose a picture on your phone or computer. The
+  browser shrinks it, the integration converts it with the same code as
+  `send_photo`, and the result lands in the grid to touch up. Crop, palette
+  and number of colours can be changed and the photo is converted again.
+- **Send to panel** calls `send_image_data` on the Display entity.
+- **Save** (administrators) stores the drawing under a name as
+  `<config>/ble_led_pixel/drawings/<name>.png`. Saved drawings are listed in
+  the card to open again, and automations show them by name:
+
+```yaml
+action: ble_led_pixel.show_drawing
+target:
+  entity_id: text.living_room_display
+data:
+  name: heart
+```
+
+The optional `width` and `height` set the canvas size by hand, for example
+when the Preview entity is disabled.
+
+## Carousel and notifications
+
+Every panel and every group has a **carousel**: a list of screens it shows
+in turn, and notifications that interrupt it. Three entities come with it:
+a **Carousel** switch, a **Carousel screen** sensor (what is shown now) and a
+**Next screen** button.
+
+A screen is any display action with its data and a duration. `text` shows
+text as if typed into the Display; templates are rendered each time the
+screen comes round, so entity values stay current. `show_if` skips a screen
+while a template is false.
+
+```yaml
+action: ble_led_pixel.set_carousel
+target:
+  entity_id: text.living_room_display
+data:
+  enabled: true
+  screens:
+    - name: clock
+      text: "{{ now().strftime('%H:%M') }}"
+      duration: 15
+    - name: power
+      action: send_layout
+      data:
+        icon: mdi:flash
+        text: "{{ states('sensor.house_power') }} W"
+    - name: sun
+      action: show_drawing
+      data: { name: sun }
+      show_if: "{{ is_state('sun.sun', 'above_horizon') }}"
+```
+
+`carousel_add_screen` adds or replaces one screen by name (handy from the
+action editor in the app), `carousel_remove_screen` removes one, and
+`carousel_next` skips ahead. Screens and the switch survive a restart.
+
+**Notifications** go in front of the carousel:
+
+```yaml
+action: ble_led_pixel.show_notification
+target:
+  entity_id: text.living_room_display
+data:
+  name: doorbell
+  text: "Doorbell!"
+  duration: 10
+  priority: high
+```
+
+- `low` waits until the current screen has ended; `normal`, `high` and
+  `critical` show at once.
+- A higher priority also interrupts a lower notification; that one is shown
+  again afterwards for the time it had left.
+- A notification with the name of one still waiting replaces it;
+  `dismiss_notification` removes one by name, or all.
+- When no notification is left the carousel continues. With the carousel
+  off, notifications are still shown and the last one stays on the panel.
+
+Notes:
+
+- Content you send by hand or from an automation stays only until the next
+  screen; switch the carousel off to keep it.
+- Run a carousel on a group *or* on its members, not both: they would take
+  turns overwriting each other.
+- Screens are shown through the same actions as everything else, so a group
+  that spans its panels can only use the actions a spanning group supports.
 
 ## Avoiding flicker: how updates actually work
 
