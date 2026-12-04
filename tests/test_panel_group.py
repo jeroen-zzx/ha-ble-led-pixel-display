@@ -167,6 +167,8 @@ def make_group(hass, members=("a", "b"), mode=GROUP_MODE_MIRROR):
     grp.address = "group_g"
     grp.preview = make_preview()
     grp._device_info = None
+    grp._size_listeners = []
+    grp._member_watches = {}
     return grp
 
 
@@ -445,3 +447,42 @@ def test_grid_needs_four_panels_in_the_flow():
         CONF_MEMBERS: "grid_needs_four"
     }
     assert config_flow._members_errors(["a", "b", "c", "d"], GROUP_MODE_SPAN_GRID) == {}
+
+
+# --- the group knows its size before anything was sent ------------------------
+
+
+class SizedApi:
+    def __init__(self, size=None):
+        self.size = size
+        self.listeners = []
+
+    def _known_dimensions(self):
+        return self.size if self.size else (None, None)
+
+    def add_device_info_listener(self, listener):
+        self.listeners.append(listener)
+        return lambda: self.listeners.remove(listener)
+
+
+@pytest.mark.parametrize("mode, expected", [
+    (GROUP_MODE_MIRROR, (64, 16)),
+    (GROUP_MODE_SPAN, (128, 16)),
+    ("span_vertical", (64, 32)),
+])
+def test_group_size_comes_from_the_members(mode, expected):
+    a, b = SizedApi((64, 16)), SizedApi((64, 16))
+    grp = make_group(hass_with(data={DOMAIN: {"a": a, "b": b}}), mode=mode)
+    assert grp.device_info == {"width": expected[0], "height": expected[1]}
+
+
+def test_group_size_follows_a_member_that_reports_later():
+    a, b = SizedApi((64, 16)), SizedApi(None)
+    grp = make_group(hass_with(data={DOMAIN: {"a": a, "b": b}}), mode="span_vertical")
+    assert grp.device_info is None
+    told = []
+    grp.add_size_listener(lambda: told.append(grp.device_info))
+    b.size = (64, 16)
+    for listener in b.listeners:
+        listener()
+    assert told[-1] == {"width": 64, "height": 32}

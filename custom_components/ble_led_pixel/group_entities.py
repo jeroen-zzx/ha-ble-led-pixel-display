@@ -251,3 +251,13 @@ class BleLedPixelGroupPreview(BleLedPixelPreviewImage):
     def __init__(self, hass: HomeAssistant, group: PanelGroup) -> None:
         super().__init__(hass, group, group.address, group.name)
         self._attr_device_info = group_device_info(group)
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        # The width and height attributes follow the members' sizes; the
+        # pixel editor reads them to size its canvas.
+        self.async_on_remove(self._group_obj.add_size_listener(self.async_write_ha_state))
+
+    @property
+    def _group_obj(self) -> PanelGroup:
+        return self._api

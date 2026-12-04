@@ -273,6 +273,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Set up platforms
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
+    # Groups this panel belongs to follow its size from now on.
+    for other in hass.data.get(DOMAIN, {}).values():
+        if isinstance(other, PanelGroup) and entry.entry_id in other.members:
+            other.watch_members()
+
     # Once Home Assistant has started (entities restored, templates ready),
     # send the restored settings so the panel matches what Home Assistant
     # shows. A panel not connected by then gets them when its link comes up.
