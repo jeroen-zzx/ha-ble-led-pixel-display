@@ -139,7 +139,7 @@ Meldingen worden niet bewaard over een herstart, schermen wel.
 
 *Datum: 2026-12-04*
 
-**Besluit:** `fork-main` heeft versie `2.6.0-fork.N` (nu `.4`) in `manifest.json`. De feature-branches
+**Besluit:** `fork-main` heeft versie `2.6.0-fork.N` (nu `.5`) in `manifest.json`. De feature-branches
 laten de versie ongemoeid; die bepaalt upstream bij een release.
 
 **Waarom:** de kaarten worden geladen met `?v=<versie>`, dus een nieuwe versie zorgt dat de
