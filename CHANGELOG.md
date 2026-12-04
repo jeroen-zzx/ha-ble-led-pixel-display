@@ -600,6 +600,17 @@ out is easy and undoing it needs physical access to the power supply.
   stored on the config entry the first time it is seen and reused when the
   panel is quiet.
 
+## [Unreleased]
+
+### Added
+
+- **`BleLedPixelAPI.send_image_bytes()` sends a picture held in memory.** The
+  counterpart of `send_image_file` for pictures that never exist as a file:
+  rendered by Home Assistant, downloaded, or one slice of a picture spread over
+  several panels. `send_image_file` now reads the file and hands the bytes to
+  the same code path, so both share the preview recording, the "newer content
+  wins" check and the slot-save guard.
+
 ## [2.5.2] - 2026-11-29
 
 ### Added
