@@ -22,9 +22,9 @@ De branches zijn gestapeld: elke branch begint op de vorige. Een PR naar upstrea
 deze volgorde, of een branch wordt eerst op `main` gerebased.
 
 ```
-main ── send-image-bytes ── panel-group ── pixel-art ── pixel-editor-card ── carousel ── group-layouts ── manage-panel
+main ── send-image-bytes ── panel-group ── pixel-art ── pixel-editor-card ── carousel ── group-layouts ── manage-panel ── group-size
                                                                                                                 │
-fork-main (docs + alles hierboven, versie 2.6.0-fork.3) ◄───────────────────────────────────────────────────────┘
+fork-main (docs + alles hierboven, versie 2.6.0-fork.4) ◄───────────────────────────────────────────────────────┘
 ```
 
 Stap 2 en 3 zitten samen in één branch, `feature/panel-group`: mirror en span delen
@@ -39,6 +39,7 @@ config flow, entiteiten en verzendlaag (zie [D-006](DECISIONS.md)).
 | 6 | `feature/carousel` | Carrousel van schermen en meldingen met prioriteit | 🔄 gebouwd, wacht op test |
 | 6b | `feature/group-layouts` | Groepen ook boven elkaar (64×32) en als 2×2-raster (128×32); posities omwisselen in de volgordestap | 🔄 gebouwd, wacht op test |
 | 6c | `feature/manage-panel` | Pagina "LED Panels" in de zijbalk: overzicht, tekenen, carrousel-editor, meldingen | 🔄 gebouwd, getest in de browser met nep-HA |
+| fix | `feature/group-size` | Groep kent zijn totale grootte meteen (tekenkaart en foto kregen eerst 64×16) | 🔄 gevonden bij de eerste test in HA |
 | 7 | — | Testen in HA met beide panelen ([INSTALL.md](INSTALL.md)); bevindingen hieronder | ⬜ (Jeroen) |
 
 ## Wat na de test nog open staat

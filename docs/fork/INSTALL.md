@@ -13,7 +13,7 @@ bestaande panelen en automations blijven werken.
    File editor-add-on). Een bestaande map van die naam vervang je helemaal.
 3. Installeer **niet** daarnaast de upstream-versie via de Marketplace of HACS. Staat hij daar
    al: laat de bestanden vervangen zoals hierboven, en negeer een "update" die HACS aanbiedt
-   (die zet upstream terug). Onze versie heet `2.6.0-fork.3`.
+   (die zet upstream terug). Onze versie heet `2.6.0-fork.4`.
 4. Herstart Home Assistant (*Instellingen → Systeem → Herstarten*).
 5. Ververs de browser (of de app) hard, zodat de nieuwe kaarten geladen worden.
 
