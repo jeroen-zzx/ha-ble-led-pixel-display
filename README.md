@@ -31,6 +31,7 @@
 - [Display modes](#display-modes)
 - [Panel groups: mirror, side by side or stacked](#panel-groups-mirror-side-by-side-or-stacked)
 - [Photos as pixel art](#photos-as-pixel-art)
+- [The LED Panels page](#the-led-panels-page)
 - [Pixel editor card: draw and send](#pixel-editor-card-draw-and-send)
 - [Carousel and notifications](#carousel-and-notifications)
 - [Avoiding flicker: how updates actually work](#avoiding-flicker-how-updates-actually-work)
@@ -520,6 +521,27 @@ data:
 Aimed at a side-by-side group, the photo is converted once for the whole
 canvas. `send_image_data` shows a PNG or GIF passed inline as base64 — this
 is what the pixel editor card sends.
+
+## The LED Panels page
+
+As soon as the first panel is set up, a page called **LED Panels** appears in
+the sidebar (administrators only). Nothing to configure; it lists every panel
+and group the integration knows, including ones added later.
+
+- **Overview**: every panel and group with its live preview, power,
+  brightness, the text on its Display, and its carousel (on/off, what is
+  shown now, next screen). Groups show their layout and their panels.
+- **Draw**: the pixel editor for the chosen panel or group.
+- **Carousel**: the screens of the chosen display. Add, edit, reorder and
+  delete them; each screen is an action with its data (an example is filled
+  in when you pick an action), a duration and an optional *show only if*
+  template.
+- **Notifications**: send a test notification with a priority, or dismiss all.
+- **Add panel or group** opens the integration's page in Settings.
+
+The page disappears again when the last panel or group is removed. It reads
+`GET /api/ble_led_pixel/overview` and changes things only through the
+integration's own entities and actions.
 
 ## Pixel editor card: draw and send
 

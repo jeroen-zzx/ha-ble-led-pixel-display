@@ -414,7 +414,7 @@ def test_the_card_effects_hold_up_in_node():
         pytest.skip("node is not installed")
     root = Path(__file__).resolve().parent.parent
     result = subprocess.run(
-        [node, "--test", "tests/js/card_effects.test.mjs", "tests/js/editor_grid.test.mjs"],
+        [node, "--test", "tests/js/card_effects.test.mjs", "tests/js/editor_grid.test.mjs", "tests/js/panel.test.mjs"],
         cwd=root, capture_output=True, text=True, timeout=60,
     )
     assert result.returncode == 0, result.stdout + result.stderr
