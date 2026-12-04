@@ -71,6 +71,9 @@ class PanelGroup:
         self.preview = PanelPreview(hass, self.address, lambda: self.is_connected)
         # Width and height of the whole group, once known (see group_span.py).
         self._device_info: dict[str, Any] | None = None
+        # Told when a member reports its size, so the group's size follows.
+        self._size_listeners: list[Callable[[], None]] = []
+        self._member_watches: dict[str, tuple[Any, Callable[[], None]]] = {}
 
     # --- members -----------------------------------------------------------
 
@@ -108,7 +111,79 @@ class PanelGroup:
     # The preview image entity reads these two, as it does on a panel API.
     @property
     def device_info(self) -> dict[str, Any] | None:
+        """Width and height of the whole group, from what the members know.
+
+        Worked out from the members' sizes as soon as they have reported
+        them, so the card and the pixel editor get the full canvas (64x32 for
+        two stacked 64x16 panels) before anything was sent to the group.
+        """
+        size = self.known_size()
+        if size is not None:
+            return {"width": size[0], "height": size[1]}
         return self._device_info
+
+    def known_size(self) -> tuple[int, int] | None:
+        """The group's canvas size, or None while a member's size is unknown."""
+        sizes = []
+        for api in self.member_apis():
+            try:
+                width, height = api._known_dimensions()
+            except Exception:  # noqa: BLE001 - a member without a size yet
+                return None
+            if not width or not height:
+                return None
+            sizes.append((int(width), int(height)))
+        if not sizes or len(sizes) != len(self.members):
+            return None
+        if self.mode == GROUP_MODE_MIRROR:
+            return sizes[0]
+        from .group_span import layout_boxes
+
+        try:
+            _boxes, width, height = layout_boxes(self.mode, sizes)
+        except ValueError:
+            return None
+        return width, height
+
+    def add_size_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
+        """Call listener when the group's size may have changed; returns a remover."""
+        self._size_listeners.append(listener)
+        self.watch_members()
+
+        def remove() -> None:
+            if listener in self._size_listeners:
+                self._size_listeners.remove(listener)
+
+        return remove
+
+    def watch_members(self) -> None:
+        """Follow the size reports of every member that is set up now.
+
+        Called again when a member panel is (re)loaded, because members can
+        be set up after the group.
+        """
+        store = self._hass.data.get(DOMAIN, {})
+        changed = False
+        for entry_id in self.members:
+            api = store.get(entry_id)
+            if api is None or isinstance(api, PanelGroup):
+                continue
+            watched = self._member_watches.get(entry_id)
+            if watched is not None and watched[0] is api:
+                continue
+            if watched is not None:
+                watched[1]()
+            self._member_watches[entry_id] = (api, api.add_device_info_listener(self._size_changed))
+            changed = True
+        if changed:
+            self._size_changed()
+
+    def _size_changed(self) -> None:
+        for listener in list(self._size_listeners):
+            try:
+                listener()
+            except Exception:  # noqa: BLE001
+                _LOGGER.exception("Group size listener failed")
 
     def _resolved_dimensions(self, info: dict[str, Any]) -> tuple[int, int]:
         return info["width"], info["height"]
