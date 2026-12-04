@@ -13,7 +13,8 @@ from homeassistant.helpers.restore_state import RestoreEntity
 
 from .api import BleLedPixelAPI, BleLedPixelConnectionError
 from .fonts import resolve_font_for_library
-from .const import DOMAIN, CONF_ADDRESS, CONF_NAME, VERTICAL_TEXT_EFFECTS
+from .const import DOMAIN, CONF_ADDRESS, CONF_NAME, DISPLAYS_KEY, VERTICAL_TEXT_EFFECTS
+from .group import is_group_entry
 from .entity import panel_device_info
 from .common import get_entity_id_by_unique_id
 from .common import resolve_template_variables, update_panel_display
@@ -27,14 +28,29 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the BLE LED Pixel Display text input."""
+    if is_group_entry(entry):
+        from .group_entities import BleLedPixelGroupDisplay
+
+        async_add_entities([BleLedPixelGroupDisplay(hass, hass.data[DOMAIN][entry.entry_id])])
+        return
+
     address = entry.data[CONF_ADDRESS]
     name = entry.data[CONF_NAME]
     
     api = hass.data[DOMAIN][entry.entry_id]
     
-    async_add_entities([
-        BleLedPixelTextDisplay(hass, api, entry, address, name),
-    ])
+    display = BleLedPixelTextDisplay(hass, api, entry, address, name)
+    async_add_entities([display])
+
+    # Panel groups hand their actions to this entity (see group.py).
+    hass.data.setdefault(DISPLAYS_KEY, {})[entry.entry_id] = display
+
+    def _forget_display() -> None:
+        displays = hass.data.get(DISPLAYS_KEY, {})
+        if displays.get(entry.entry_id) is display:
+            displays.pop(entry.entry_id)
+
+    entry.async_on_unload(_forget_display)
     # Actions (send_mdi_icon, send_text, send_layout, etc.) are registered
     # once at integration setup in services.py, not here - see
     # https://developers.home-assistant.io/docs/core/integration-quality-scale/rules/action-setup/

@@ -14,6 +14,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from .api import BleLedPixelAPI, BleLedPixelConnectionError
 from .const import DOMAIN, CONF_ADDRESS, CONF_NAME
 from .entity import panel_device_info
+from .group import is_group_entry
 from .common import get_entity_id_by_unique_id
 from .common import update_panel_display
 
@@ -30,6 +31,12 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the BLE LED Pixel Display switch."""
+    if is_group_entry(entry):
+        from .group_entities import BleLedPixelGroupPower
+
+        async_add_entities([BleLedPixelGroupPower(hass, hass.data[DOMAIN][entry.entry_id])])
+        return
+
     address = entry.data[CONF_ADDRESS]
     name = entry.data[CONF_NAME]
     

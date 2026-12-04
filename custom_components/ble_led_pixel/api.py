@@ -1357,42 +1357,39 @@ class BleLedPixelAPI:
             width = device_info["width"]
             height = device_info["height"]
 
-            image_bytes = None
-            if image_path:
-                image_bytes = await self._hass.async_add_executor_job(Path(image_path).read_bytes)
-
-            if icons is None and icon:
-                icons = [{
-                    "icon": icon, "x": icon_x, "y": icon_y,
-                    "size": icon_size, "color_hex": icon_color,
-                    "blink": icon_blink, "blink_interval_ms": icon_blink_interval_ms,
-                }]
-
-            if texts is None and text:
-                texts = [{
-                    "text": text, "x": text_x, "y": text_y, "size": text_size,
-                    "font": text_font, "color_hex": text_color, "wrap": text_wrap,
-                    "align": text_align, "scroll": text_scroll,
-                    "line_spacing": text_line_spacing,
-                    "blink": text_blink, "blink_interval_ms": text_blink_interval_ms,
-                }]
-
-            session = async_get_clientsession(self._hass)
-            png_data, file_ext = await build_layout_media(
-                canvas_width=width,
-                canvas_height=height,
-                session=session,
-                bg_color_hex=bg_color,
+            png_data, file_ext = await self.render_layout(
+                width,
+                height,
+                icon=icon,
+                icon_x=icon_x,
+                icon_y=icon_y,
+                icon_size=icon_size,
+                icon_color=icon_color,
+                icon_blink=icon_blink,
+                icon_blink_interval_ms=icon_blink_interval_ms,
                 icons=icons,
-                image_bytes=image_bytes,
+                image_path=image_path,
                 image_x=image_x,
                 image_y=image_y,
                 image_width=image_width,
                 image_height=image_height,
+                text=text,
+                text_x=text_x,
+                text_y=text_y,
+                text_size=text_size,
+                text_font=text_font,
+                text_color=text_color,
+                text_wrap=text_wrap,
+                text_line_spacing=text_line_spacing,
+                text_align=text_align,
+                text_scroll=text_scroll,
+                text_blink=text_blink,
+                text_blink_interval_ms=text_blink_interval_ms,
                 texts=texts,
                 scroll_step=scroll_step,
                 scroll_frame_ms=scroll_frame_ms,
                 scroll_gap=scroll_gap,
+                bg_color=bg_color,
             )
 
             plan = await self._make_image_plan(
@@ -1416,13 +1413,94 @@ class BleLedPixelAPI:
 
             _LOGGER.info(
                 "Layout sent (%dx%d, n_icons=%d, n_texts=%d)",
-                width, height, len(icons or []), len(texts or []),
+                width, height, len(icons or []) or int(bool(icon)), len(texts or []) or int(bool(text)),
             )
             return True
 
         except Exception as err:
             _LOGGER.error("Error sending layout: %s", err)
             return False
+
+    async def render_layout(
+        self,
+        width: int,
+        height: int,
+        *,
+        icon: str | None = None,
+        icon_x: int = 0,
+        icon_y: int = 0,
+        icon_size: int | None = None,
+        icon_color: str = "ffffff",
+        icon_blink: bool = False,
+        icon_blink_interval_ms: int = 500,
+        icons: list[dict] | None = None,
+        image_path: str | None = None,
+        image_x: int = 0,
+        image_y: int = 0,
+        image_width: int | None = None,
+        image_height: int | None = None,
+        text: str | None = None,
+        text_x: int = 0,
+        text_y: int = 0,
+        text_size: float = 6,
+        text_font: str | None = None,
+        text_color: str = "ffffff",
+        text_wrap: bool = True,
+        text_line_spacing: int = 1,
+        text_align: str = "left",
+        text_scroll: bool = False,
+        text_blink: bool = False,
+        text_blink_interval_ms: int = 500,
+        texts: list[dict] | None = None,
+        scroll_step: int = 2,
+        scroll_frame_ms: int = 80,
+        scroll_gap: int = 16,
+        bg_color: str = "000000",
+    ) -> tuple[bytes, str]:
+        """Compose a layout on a canvas of any size, without sending it.
+
+        Takes the same elements as send_layout and returns the picture as
+        (bytes, ".png" or ".gif"). send_layout renders at the panel's size;
+        a panel group renders once at the size of the whole group and cuts
+        the result into one slice per panel.
+        """
+        image_bytes = None
+        if image_path:
+            image_bytes = await self._hass.async_add_executor_job(Path(image_path).read_bytes)
+
+        if icons is None and icon:
+            icons = [{
+                "icon": icon, "x": icon_x, "y": icon_y,
+                "size": icon_size, "color_hex": icon_color,
+                "blink": icon_blink, "blink_interval_ms": icon_blink_interval_ms,
+            }]
+
+        if texts is None and text:
+            texts = [{
+                "text": text, "x": text_x, "y": text_y, "size": text_size,
+                "font": text_font, "color_hex": text_color, "wrap": text_wrap,
+                "align": text_align, "scroll": text_scroll,
+                "line_spacing": text_line_spacing,
+                "blink": text_blink, "blink_interval_ms": text_blink_interval_ms,
+            }]
+
+        session = async_get_clientsession(self._hass)
+        return await build_layout_media(
+            canvas_width=width,
+            canvas_height=height,
+            session=session,
+            bg_color_hex=bg_color,
+            icons=icons,
+            image_bytes=image_bytes,
+            image_x=image_x,
+            image_y=image_y,
+            image_width=image_width,
+            image_height=image_height,
+            texts=texts,
+            scroll_step=scroll_step,
+            scroll_frame_ms=scroll_frame_ms,
+            scroll_gap=scroll_gap,
+        )
 
     async def send_image_file(
         self,

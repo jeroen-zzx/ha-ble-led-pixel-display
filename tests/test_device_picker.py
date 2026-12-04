@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from types import SimpleNamespace
 
 import pytest
 
@@ -22,7 +23,9 @@ class Flow(config_flow.ConfigFlow):
     def __init__(self, configured=(), ignored=()):
         super().__init__()
         self._ignored = set(ignored)
-        self.hass = object()
+        # No panel set up yet, so the flow goes straight to the panel list
+        # (with two or more it first asks: panel or group).
+        self.hass = SimpleNamespace(config_entries=SimpleNamespace(async_entries=lambda domain: []))
         self._configured = set(configured)
         self.created = None
 

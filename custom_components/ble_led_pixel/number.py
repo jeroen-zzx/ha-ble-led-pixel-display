@@ -14,6 +14,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from .api import BleLedPixelAPI
 from .const import DOMAIN, CONF_ADDRESS, CONF_NAME, MAX_WRITABLE_SLOT, MIN_WRITABLE_SLOT
 from .entity import panel_device_info
+from .group import is_group_entry
 from .common import get_entity_id_by_unique_id
 
 _LOGGER = logging.getLogger(__name__)
@@ -25,6 +26,12 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the BLE LED Pixel Display number entities."""
+    if is_group_entry(entry):
+        from .group_entities import BleLedPixelGroupBrightness
+
+        async_add_entities([BleLedPixelGroupBrightness(hass, hass.data[DOMAIN][entry.entry_id])])
+        return
+
     address = entry.data[CONF_ADDRESS]
     name = entry.data[CONF_NAME]
     

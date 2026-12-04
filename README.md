@@ -29,6 +29,7 @@
 - [Installation](#installation)
 - [Entities you get](#entities-you-get)
 - [Display modes](#display-modes)
+- [Panel groups: mirror or side by side](#panel-groups-mirror-or-side-by-side)
 - [Avoiding flicker: how updates actually work](#avoiding-flicker-how-updates-actually-work)
 - [Examples](#examples)
 - [Fonts](#fonts)
@@ -421,6 +422,57 @@ Three rules worth knowing:
 - **Six-digit hex only.** `[#f00]` is not recognised and reaches the panel as written.
 - **`textimage` mode cannot do this.** It renders a whole line into one greyscale mask and tints it afterwards, so there is no per-character colour to give. Tags are stripped there rather than displayed as markup — the text still shows, just in one colour.
 - **With a text gradient active**, the panel colours the text itself. How that interacts with per-character colours has not been tested on hardware.
+
+## Panel groups: mirror or side by side
+
+Several panels can be driven as one. Once two or more panels are set up,
+**Add Integration → BLE LED Pixel Display** first asks whether to add a panel
+or a **group**. A group picks two to four of the panels that are already set
+up, and one of two modes:
+
+| Mode | What the panels show |
+| --- | --- |
+| **Mirror** | All the same. Every action aimed at the group is handed to each panel, exactly as if it had been aimed at that panel. |
+| **Side by side** | One wide canvas, left to right: two 64×16 panels make 128×16. A second step asks which panel sits where. |
+
+The group is a device of its own with a **Display** text entity, a power
+switch, a brightness slider and a **Preview** for the dashboard card. Aim the
+usual actions at the group's Display:
+
+```yaml
+action: ble_led_pixel.send_text
+target:
+  entity_id: text.living_room_wall_display   # the group
+data:
+  text: "Welcome home"
+  animation: 1          # scroll left
+  color: [0, 200, 255]
+```
+
+The panels stay ordinary panels: they keep their own entities and can still
+be used on their own. The group's power and brightness switch the members'
+own entities, so those stay in step.
+
+**Side by side, in detail.** Pictures, layouts and icons are rendered once at
+the size of the whole group and cut into one slice per panel, which are sent
+at the same time. The actions that work this way are `send_text`,
+`send_layout`, `send_image_file`, `send_mdi_icon` and `show_gallery_image`,
+plus typing into the group's Display. `show_slot`, `delete_slot` and
+`delete_all_slots` go to every panel unchanged, so stored slices stay
+together. Other actions (presets, scoreboard, timers, emoji, the test
+pattern) cannot span and are refused with a message — switch the group to
+mirror for those.
+
+Text needs a note: the panel's firmware draws and scrolls text on its own
+screen only, so a side-by-side group renders text itself (in the
+`VCR_OSD_MONO` font unless the call names another bundled font) and sends
+scrolling text as an animated GIF. Both halves come from the same frames,
+but each panel starts its half when it has received it; the panels share no
+clock, so the halves can run a fraction of a second apart. Rainbow modes are
+drawn by the firmware and are not available across panels.
+
+All members must be set up and equally tall. A member that is out of range
+fails only its own slice (or, mirrored, its own copy); the others still update.
 
 ## Avoiding flicker: how updates actually work
 

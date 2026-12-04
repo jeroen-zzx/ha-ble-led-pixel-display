@@ -26,6 +26,35 @@
         "data": {
           "device": "Appareil"
         }
+      },
+      "choose": {
+        "title": "Ajouter à BLE LED Pixel Display",
+        "menu_options": {
+          "add_panel": "Ajouter un panneau",
+          "add_group": "Regrouper des panneaux"
+        }
+      },
+      "add_group": {
+        "title": "Groupe de panneaux",
+        "description": "Piloter plusieurs panneaux comme un seul. Miroir affiche le même contenu sur chaque panneau ; côte à côte les réunit en une large surface (deux panneaux 64x16 donnent 128x16).",
+        "data": {
+          "name": "Nom",
+          "members": "Panneaux",
+          "mode": "Mode"
+        },
+        "data_description": {
+          "members": "Deux à quatre panneaux déjà configurés."
+        }
+      },
+      "group_order": {
+        "title": "Ordre des panneaux",
+        "description": "Quel panneau se trouve où, de gauche à droite.",
+        "data": {
+          "position_1": "Panneau le plus à gauche",
+          "position_2": "Deuxième panneau",
+          "position_3": "Troisième panneau",
+          "position_4": "Quatrième panneau"
+        }
       }
     },
     "error": {
@@ -34,7 +63,10 @@
       "discovery_failed": "La recherche d'appareils a échoué. Vérifie que le Bluetooth est activé.",
       "no_devices_found": "Aucun panneau trouvé. Vérifie que le panneau est allumé et non connecté à une application mobile – un panneau connecté cesse d'émettre.",
       "device_not_found": "Appareil sélectionné introuvable.",
-      "unknown": "Erreur inattendue."
+      "unknown": "Erreur inattendue.",
+      "too_few_members": "Choisissez au moins deux panneaux.",
+      "too_many_members": "Un groupe peut contenir au plus quatre panneaux.",
+      "order_not_unique": "Chaque panneau ne peut occuper qu'une position."
     },
     "abort": {
       "already_configured": "L'appareil est déjà configuré.",
@@ -59,7 +91,33 @@
           "force_features": "Proposer quand même les préréglages, le tableau de score, le compte à rebours et le chronomètre",
           "password": "Mot de passe (uniquement pour un panneau verrouillé depuis l'application du fabricant)"
         }
+      },
+      "group_members": {
+        "title": "Options du groupe de panneaux",
+        "description": "Modifier les panneaux du groupe et la façon dont ils affichent le contenu.",
+        "data": {
+          "members": "Panneaux",
+          "mode": "Mode"
+        },
+        "data_description": {
+          "members": "Deux à quatre panneaux déjà configurés."
+        }
+      },
+      "group_order": {
+        "title": "Ordre des panneaux",
+        "description": "Quel panneau se trouve où, de gauche à droite.",
+        "data": {
+          "position_1": "Panneau le plus à gauche",
+          "position_2": "Deuxième panneau",
+          "position_3": "Troisième panneau",
+          "position_4": "Quatrième panneau"
+        }
       }
+    },
+    "error": {
+      "too_few_members": "Choisissez au moins deux panneaux.",
+      "too_many_members": "Un groupe peut contenir au plus quatre panneaux.",
+      "order_not_unique": "Chaque panneau ne peut occuper qu'une position."
     }
   },
   "entity": {
@@ -73,6 +131,14 @@
     "unknown_panel": {
       "title": "Le panneau {product_id} n'est pas dans la table des marques",
       "description": "Ton panneau à l'adresse {address} fonctionne normalement : sa résolution vient du type d'appareil, pas de la marque, rien ne manque donc en fonctionnement. Seul le champ fabricant du registre des appareils reste vide.\n\nSélectionne **En savoir plus** pour ouvrir un rapport de bug dont les valeurs techniques sont déjà remplies. Ajoute la marque et le modèle, et si possible une photo de l'étiquette au dos – c'est la seule chose que toi seul peux voir. Une photo de l'emballage aide aussi, mais reste facultative.\n\nDès que l'identifiant produit est ajouté, cet avis disparaît tout seul."
+    }
+  },
+  "selector": {
+    "group_mode": {
+      "options": {
+        "mirror": "Miroir : chaque panneau affiche la même chose",
+        "span_horizontal": "Côte à côte : une large surface, de gauche à droite"
+      }
     }
   }
 }

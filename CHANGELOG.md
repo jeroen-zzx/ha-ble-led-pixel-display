@@ -604,6 +604,19 @@ out is easy and undoing it needs physical access to the power supply.
 
 ### Added
 
+- **Panel groups: mirror several panels, or join them side by side.** With
+  two or more panels set up, adding the integration again offers to create a
+  group of two to four of them. *Mirror* hands every action aimed at the
+  group to each member's own Display entity. *Side by side* renders pictures,
+  layouts, icons and text once at the size of the whole group (two 64×16
+  panels make 128×16), cuts the result into one slice per panel and sends the
+  slices at the same time; scrolling text becomes an animated GIF so both
+  halves move together. A group has a Display, power, brightness and Preview
+  of its own; its power and brightness drive the members' own entities. The
+  members and mode can be changed in the group's options. Existing panels are
+  untouched: a panel entry has no entry type, so no migration is needed.
+- **`BleLedPixelAPI.render_layout()` composes a layout without sending it**,
+  on a canvas of any size. `send_layout` now uses it at the panel's size.
 - **`BleLedPixelAPI.send_image_bytes()` sends a picture held in memory.** The
   counterpart of `send_image_file` for pictures that never exist as a file:
   rendered by Home Assistant, downloaded, or one slice of a picture spread over
