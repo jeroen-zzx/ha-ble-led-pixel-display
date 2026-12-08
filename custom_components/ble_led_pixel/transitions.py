@@ -246,12 +246,16 @@ def build_gif(
 
 def transition_for_send(
     old: bytes | None, new: bytes, file_extension: str, width: int, height: int, save_slot: int = 0,
+    spec: dict[str, Any] | None = None,
 ) -> tuple[bytes, str] | None:
     """(GIF, '.gif') when the carousel asked for a transition, else None.
 
+    `spec` is what current() gave: read it on the event loop and pass it
+    in. This runs in an executor thread, and a worker thread does not see
+    the carousel's context variable.
+
     Not for pictures saved to a memory slot: those are kept, not shown.
     """
-    spec = current()
     if not spec or not old or save_slot or not width or not height:
         return None
     gif = build_gif(old, new, width, height, spec["effect"], spec["accent"])

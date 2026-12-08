@@ -1094,9 +1094,12 @@ class BleLedPixelAPI:
         from .preview import KIND_IMAGE
         from .transitions import current, transition_for_send
 
-        if current() and self.preview.kind == KIND_IMAGE and self.preview.image:
+        spec = current()
+        if spec and self.preview.kind == KIND_IMAGE and self.preview.image:
             # The carousel is changing screens: make the change a short
-            # animation the panel plays itself (transitions.py).
+            # animation the panel plays itself (transitions.py). The spec is
+            # read here, on the loop: the executor thread below does not see
+            # the carousel's context variable.
             info = kwargs.get("device_info_dict") or {}
             old = self.preview.image
 
@@ -1104,7 +1107,7 @@ class BleLedPixelAPI:
                 made = transition_for_send(
                     old, kwargs["image_bytes"], kwargs.get("file_extension", ".png"),
                     int(info.get("width") or 0), int(info.get("height") or 0),
-                    kwargs.get("save_slot", 0),
+                    kwargs.get("save_slot", 0), spec,
                 )
                 job = dict(kwargs)
                 if made:
