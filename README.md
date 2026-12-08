@@ -575,6 +575,14 @@ A card opens that display's own page:
   or from an automation with `show_drawing`). Tap saved photos to put them in
   the album; they come in the order you tap them. Between two other screens
   the album gives photo 1, info, photo 2, info, and so on.
+- **Style**: how screens change into each other, and a colour theme. The
+  transition (flip clock, pixel by pixel, raining in, push aside, slide up,
+  loading bar, circle, fade, or a different one each time) plays as a small
+  preview. Seven ready-made themes (Classic, Ocean, Sunset, Forest, Neon,
+  Candy, Night) or your own four colours: text, icons, background and accent
+  (the edge or sparkle in a transition). New screens use the theme's colours
+  (*Colour: Theme*); a screen can also keep its own colour, and have its own
+  transition.
 - **Notifications**: send a test notification with a priority, or clear all.
 
 **Draw** has the pixel editor for the chosen panel or group. The **+** in the
@@ -721,6 +729,32 @@ works:
       data: {}
       rotate: [{ name: beach }, { name: cat }, { name: birthday }]
 ```
+
+**Transitions and colour themes.** The change from one screen to the
+next can be animated. Home Assistant builds the step from the old picture
+to the new one as a short GIF (about a second) and the panel plays it
+itself, so it costs one send per screen, a little longer than a still
+picture. Only still pictures get a transition; scrolling or blinking text
+simply appears.
+
+```yaml
+action: ble_led_pixel.set_carousel
+target:
+  entity_id: text.living_room_display
+data:
+  transition: flip     # flip, dissolve, rain, push, slide_up, wipe, circle, fade, random, none
+  theme:
+    name: ocean
+    text: "#7fdfff"
+    icon: "#00a0ff"
+    background: "#000814"
+    accent: "#00ffcc"
+```
+
+Screen data that says `"@text"`, `"@icon"`, `"@background"` or `"@accent"`
+where a colour goes gets the theme's colour when the screen is shown, so a
+new theme recolours all those screens at once. A screen may have its own
+`transition`.
 
 `carousel_add_screen` adds or replaces one screen by name (handy from the
 action editor in the app), `carousel_remove_screen` removes one, and

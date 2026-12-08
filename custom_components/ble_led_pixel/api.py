@@ -1091,6 +1091,27 @@ class BleLedPixelAPI:
         pypixelcolor decodes, resizes and encodes the picture, which takes
         long enough to stall Home Assistant if done on the loop.
         """
+        from .preview import KIND_IMAGE
+        from .transitions import current, transition_for_send
+
+        if current() and self.preview.kind == KIND_IMAGE and self.preview.image:
+            # The carousel is changing screens: make the change a short
+            # animation the panel plays itself (transitions.py).
+            info = kwargs.get("device_info_dict") or {}
+            old = self.preview.image
+
+            def build():
+                made = transition_for_send(
+                    old, kwargs["image_bytes"], kwargs.get("file_extension", ".png"),
+                    int(info.get("width") or 0), int(info.get("height") or 0),
+                    kwargs.get("save_slot", 0),
+                )
+                job = dict(kwargs)
+                if made:
+                    job["image_bytes"], job["file_extension"] = made
+                return make_image_command(**job)
+
+            return await self._hass.async_add_executor_job(build)
         return await self._hass.async_add_executor_job(
             partial(make_image_command, **kwargs)
         )

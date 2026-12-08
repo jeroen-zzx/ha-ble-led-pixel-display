@@ -250,3 +250,74 @@ def test_rotate_is_kept_when_stored():
     screen = carousel_module.normalize_screen(
         {"name": "album", "action": "show_drawing", "rotate": [{"name": "a"}]})
     assert screen["rotate"] == [{"name": "a"}]
+
+
+def test_theme_colours_and_transition_reach_the_action():
+    from custom_components.ble_led_pixel import transitions
+
+    async def go():
+        c, _ = make()
+        seen = []
+
+        async def call(domain, service, data, blocking=False):
+            seen.append((data.get("text_color"), data.get("bg_color"), transitions.current()))
+
+        c.hass.services.async_call = call
+        await c.async_set_style("wipe", {"text": "#102030", "background": [1, 2, 3]})
+        await c.async_set_screens([{"name": "s", "action": "send_layout", "duration": TICK,
+                                    "data": {"text": "hi", "text_color": "@text", "bg_color": "@background"}}],
+                                  enabled=True)
+        c.start()
+        await asyncio.sleep(TICK / 2)
+        await c.async_stop()
+        return seen
+
+    text_color, bg, spec = asyncio.run(go())[0]
+    assert text_color == [16, 32, 48] and bg == [1, 2, 3]
+    assert spec["effect"] == "wipe"
+
+
+def test_a_screen_can_have_its_own_transition_and_pinned_has_none():
+    from custom_components.ble_led_pixel import transitions
+
+    async def go():
+        c, _ = make()
+        seen = []
+
+        async def call(domain, service, data, blocking=False):
+            spec = transitions.current()
+            seen.append((data.get("name"), spec and spec["effect"]))
+
+        c.hass.services.async_call = call
+        await c.async_set_style("fade")
+        await c.async_set_screens([{"name": "a", "action": "show_drawing", "data": {"name": "a"},
+                                    "transition": "flip", "duration": TICK}], enabled=True)
+        c.start()
+        await asyncio.sleep(TICK / 2)
+        c.pin({"name": "wake", "action": "show_drawing", "data": {"name": "wake"}})
+        await asyncio.sleep(TICK / 2)
+        await c.async_stop()
+        return seen
+
+    seen = asyncio.run(go())
+    assert seen[0] == ("a", "flip")
+    assert ("wake", None) in seen
+
+
+def test_style_is_stored_and_checked():
+    async def go():
+        store = FakeStore()
+        c, _ = make(store)
+        await c.async_set_style("rain", {"name": "ocean", "icon": "#00a0ff"})
+        again, _ = make(store)
+        await again.async_load()
+        return again
+
+    c = asyncio.run(go())
+    assert c.transition == "rain"
+    assert c.theme["name"] == "ocean" and c.theme["icon"] == [0, 160, 255]
+    assert c.theme["text"] == carousel_module.DEFAULT_THEME["text"]
+    with pytest.raises(Exception):
+        carousel_module.normalize_transition("spin")
+    with pytest.raises(Exception):
+        carousel_module.normalize_theme({"text": "#12"})

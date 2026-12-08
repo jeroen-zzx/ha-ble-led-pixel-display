@@ -96,3 +96,27 @@ def test_send_image_file_reads_the_file_and_uses_its_suffix(tmp_path):
 def test_send_image_file_missing_file_fails_cleanly(tmp_path):
     api = make_real_api()
     assert not asyncio.run(api.send_image_file(str(tmp_path / "nope.png")))
+
+
+def test_inside_a_carousel_transition_a_still_picture_becomes_a_transition_gif(monkeypatch):
+    from custom_components.ble_led_pixel import api as api_module
+    from custom_components.ble_led_pixel.transitions import use_transition
+
+    sent = []
+    monkeypatch.setattr(api_module, "make_image_command", lambda **kw: sent.append(kw) or object())
+    api = make_real_api()
+    # The real plan builder, which is where the transition is made.
+    api._make_image_plan = api_module.BleLedPixelAPI._make_image_plan.__get__(api)
+
+    async def scenario():
+        await api.send_image_bytes(png(64, 16))          # what the panel shows now
+        with use_transition("wipe", (0, 255, 0)):
+            await api.send_image_bytes(png(64, 16, (0, 0, 255)))  # the next screen
+        await api.send_image_bytes(png(64, 16))          # outside the carousel
+
+    asyncio.run(scenario())
+    assert [kw["file_extension"] for kw in sent] == [".png", ".gif", ".png"]
+    gif = Image.open(io.BytesIO(sent[1]["image_bytes"]))
+    assert gif.n_frames > 1
+    # The preview keeps the still picture, not the animation.
+    assert Image.open(io.BytesIO(api.preview.image)).format == "PNG"

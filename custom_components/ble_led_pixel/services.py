@@ -498,6 +498,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
 
     # --- carousel and notifications (carousel.py) ---------------------------
     from .carousel import PRIORITIES, SCREEN_ACTIONS
+    from .transitions import CHOICES as TRANSITION_CHOICES
 
     screen_fields = {
         vol.Optional("action", default="text"): vol.In(SCREEN_ACTIONS),
@@ -511,8 +512,10 @@ def async_setup_services(hass: HomeAssistant) -> None:
         "set_carousel",
         entity_domain=Platform.TEXT,
         schema={
-            vol.Required("screens"): [dict],
+            vol.Optional("screens"): [dict],
             vol.Optional("enabled"): cv.boolean,
+            vol.Optional("transition"): vol.In(TRANSITION_CHOICES),
+            vol.Optional("theme"): dict,
         },
         func="async_set_carousel",
     )
@@ -526,6 +529,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             **screen_fields,
             vol.Optional("show_if"): cv.string,
             vol.Optional("rotate"): [dict],
+            vol.Optional("transition"): vol.In(TRANSITION_CHOICES),
             vol.Optional("position"): vol.All(vol.Coerce(int), vol.Range(min=1, max=50)),
         },
         func="async_carousel_add_screen",

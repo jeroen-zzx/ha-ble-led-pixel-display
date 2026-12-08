@@ -1504,7 +1504,9 @@ set_carousel:
     Replace all screens of the carousel of a panel or group. Each screen is a
     mapping with name, action (text, send_text, send_layout, send_photo,
     show_drawing, ...), text or data, duration in seconds (default 10) and
-    optionally show_if, a template that skips the screen while false.
+    optionally show_if, a template that skips the screen while false. Also
+    sets the transition between screens and the colour theme; give only those
+    to change the style and keep the screens.
   target:
     entity:
       integration: ble_led_pixel
@@ -1512,7 +1514,7 @@ set_carousel:
   fields:
     screens:
       name: Screens
-      required: true
+      required: false
       example: >
         [{"name": "clock", "text": "{{ now().strftime('%H:%M') }}", "duration": 15},
          {"name": "power", "action": "send_layout", "data": {"icon": "mdi:flash",
@@ -1525,6 +1527,37 @@ set_carousel:
       required: false
       selector:
         boolean:
+    transition:
+      name: Transition
+      description: >-
+        How one screen changes into the next: flip (a flip clock), dissolve
+        (pixel by pixel), rain (falling in), push, slide_up, wipe, circle,
+        fade, random (a different one each time) or none. The panel plays it
+        itself; only still pictures get one, scrolling text simply appears.
+      required: false
+      selector:
+        select:
+          options:
+            - "none"
+            - "random"
+            - "flip"
+            - "dissolve"
+            - "rain"
+            - "push"
+            - "slide_up"
+            - "wipe"
+            - "circle"
+            - "fade"
+    theme:
+      name: Colour theme
+      description: >-
+        Colours for text, icon, background and accent (the edge or sparkle in
+        a transition), as [r, g, b] or "#rrggbb". Screen data that says
+        "@text", "@icon", "@background" or "@accent" gets these colours.
+      required: false
+      example: '{"name": "ocean", "text": "#7fdfff", "icon": "#00a0ff", "background": "#000814", "accent": "#00ffcc"}'
+      selector:
+        object:
 
 carousel_add_screen:
   name: Add Carousel Screen
@@ -1576,6 +1609,23 @@ carousel_add_screen:
       example: "{{ is_state('sun.sun', 'above_horizon') }}"
       selector:
         template:
+    transition:
+      name: Transition
+      description: The transition into this screen; empty uses the carousel's.
+      required: false
+      selector:
+        select:
+          options:
+            - "none"
+            - "random"
+            - "flip"
+            - "dissolve"
+            - "rain"
+            - "push"
+            - "slide_up"
+            - "wipe"
+            - "circle"
+            - "fade"
     rotate:
       name: Take turns
       description: >-

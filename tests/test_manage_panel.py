@@ -128,7 +128,7 @@ def test_overview_lists_panels_then_groups(monkeypatch):
         SimpleNamespace(entry_id="x", title="ignored", source="ignore", data={"address": "cc"}, options={}),
     ]
     group = SimpleNamespace(members=["p1", "p2"], mode="span_vertical")
-    carousel = SimpleNamespace(enabled=True, current_name="clock", queued=0, pinned=None,
+    carousel = SimpleNamespace(enabled=True, current_name="clock", queued=0, pinned=None, transition="flip", theme={"name": "classic"},
                                screens=[{"name": "clock", "action": "text", "data": {"value": "x"}, "duration": 10}])
     hass = SimpleNamespace(
         config_entries=SimpleNamespace(async_entries=lambda domain: entries),
