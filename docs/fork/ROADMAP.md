@@ -22,9 +22,9 @@ De branches zijn gestapeld: elke branch begint op de vorige. Een PR naar upstrea
 deze volgorde, of een branch wordt eerst op `main` gerebased.
 
 ```
-main ── send-image-bytes ── panel-group ── pixel-art ── pixel-editor-card ── carousel ── group-layouts ── manage-panel ── group-size ── flow-menu-fix ── panel-redesign ── carousel-start-fix ── wake-effects ── photo-album
-                                                                                                                                                                                                                           │
-fork-main (docs + alles hierboven, versie 2.6.0-fork.9) ◄──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+main ── send-image-bytes ── panel-group ── pixel-art ── pixel-editor-card ── carousel ── group-layouts ── manage-panel ── group-size ── flow-menu-fix ── panel-redesign ── carousel-start-fix ── wake-effects ── photo-album ── startup-log-fix
+                                                                                                                                                                                                                                              │
+fork-main (docs + alles hierboven, versie 2.6.0-fork.10) ◄────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 Stap 2 en 3 zitten samen in één branch, `feature/panel-group`: mirror en span delen
@@ -45,6 +45,7 @@ config flow, entiteiten en verzendlaag (zie [D-006](DECISIONS.md)).
 | fix | `feature/carousel-start-fix` | Carrousel en wekker startten nooit (startfunctie liep in een werkthread); rood/groen-knop toont de kleur opnieuw; dialoog niet meer doorzichtig. Erbij: knop "Gelijkzetten" voor groepen en een kader om het deel van een foto te kiezen (`zoom`) | 🔄 gevonden bij de test in HA; nieuwe delen getest in de browser |
 | 6e | `feature/wake-effects` | Wekker gaat rustig aan: per kleur een effect (in één keer, vervagen, laadbalk links/rechts, opkomend water, cirkel van binnen naar buiten, van buiten naar binnen, zonsopkomst, twinkelen) en aantal minuten; kleursterkte in % voor minder licht dan de laagste helderheid | 🔄 gebouwd, getest met unittests en in de browser met nep-HA |
 | 6f | `feature/photo-album` | Fotoalbum-scherm: foto van telefoon kiezen, kader, opslaan als pixelart (bij de tekeningen); album toont elke ronde de volgende foto, om de beurt met andere schermen (`rotate`) | 🔄 gebouwd, getest met unittests en in de browser met nep-HA |
+| fix | `feature/startup-log-fix` | Twee fouten in het HA-log bij elke start: pagina dubbel geregistreerd, `group.py` gezien als groepsplatform van HA | 🔄 gevonden in het log van HA via ha-mcp |
 | 7 | — | Testen in HA met beide panelen ([INSTALL.md](INSTALL.md)); bevindingen hieronder | ⬜ (Jeroen) |
 
 ## Wat na de test nog open staat

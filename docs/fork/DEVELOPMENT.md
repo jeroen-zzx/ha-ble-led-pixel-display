@@ -67,6 +67,16 @@ bijvoorbeeld in `~/.venvs/ble-led-pixel`. Installeer ook de `requirements` uit `
 Claude Code: `pip install` faalt binnen de sandbox met een TLS-fout (OSStatus -26276) via de
 proxy; draai die ene opdracht buiten de sandbox.
 
+## In Home Assistant kijken
+
+Claude kan via de ha-mcp-server van Jeroen in HA kijken (log, entiteiten, acties aanroepen).
+Het adres staat niet in de repo (het bevat een geheime sleutel); vraag het aan Jeroen. Vanuit
+Claude Code werkt het alleen buiten de sandbox (die blokkeert het lokale netwerk).
+
+Een fout "werkt niet" op de pagina na een update: kijk eerst of de browser nog de oude
+versie draait (tabblad dat al open stond). Ctrl+F5 / herladen lost dat op. HA zet de versie in
+de URL van het script, dus een nieuw geopende pagina haalt altijd de nieuwe.
+
 ## Testen op echte hardware
 
 Bluetooth werkt vanaf deze Mac **alleen via het Terminal-paneel** van de Claude-app, niet via de
