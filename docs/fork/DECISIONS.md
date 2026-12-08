@@ -245,3 +245,29 @@ ook voor andere acties.
 Welke beurt aan de beurt is, onthoudt de carrousel alleen in het geheugen; na een herstart
 begint het album weer bij de eerste foto.
 
+## D-015 Overgangen als GIF; kleurthema als plaatshouders
+
+*Datum: 2026-12-08*
+
+**Besluit:** een overgang tussen carrouselschermen is één GIF: twaalf frames van 80 ms van het
+oude naar het nieuwe beeld, daarna het nieuwe beeld met een frametijd van 10 minuten. Home
+Assistant maakt die GIF; het paneel speelt hem zelf af. Alleen stilstaande beelden krijgen een
+overgang. De carrousel geeft de overgang door via een contextvariabele; `_make_image_plan`
+(waar elk beeld langskomt) maakt er dan de GIF van, met het vorige beeld uit de preview.
+
+Een kleurthema heeft vier rollen (tekst, iconen, achtergrond, accent). Schermdata mag `"@text"`,
+`"@icon"`, `"@background"` en `"@accent"` bevatten; de carrousel vult de themakleuren in vlak
+voor het tonen.
+
+**Waarom:** elk tussenbeeld los versturen kost per beeld een Bluetooth-overdracht; dat wordt
+schokkerig en traag. Een GIF van ~5 KB kost op test1 1,4 s (een PNG 0,13 s), één keer per scherm.
+Via de contextvariabele hoeft geen van de vijftien weergave-acties en de groepen (mirror en
+span) iets te weten van overgangen: elk paneel maakt zijn eigen overgang van zijn eigen vorige
+beeld. Scrollende tekst is al een GIF die herhaalt; een overgang ervoor zou elke herhaling
+opnieuw spelen, dus die verschijnt gewoon. Met plaatshouders verkleurt een nieuw thema alle
+schermen in één keer, zonder ze opnieuw op te slaan; schermen met een eigen kleur blijven zo.
+
+**Hoe:** `transitions.pixel()` en de JS-versie `transitionPixel` rekenen hetzelfde (test met
+vingerafdrukken in `test_transitions.py`). Nog onbekend: of de firmware de lange laatste
+frametijd respecteert; anders speelt de overgang na korte tijd opnieuw.
+
