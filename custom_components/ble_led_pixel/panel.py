@@ -138,6 +138,8 @@ def build_overview(hass: HomeAssistant) -> dict[str, Any]:
                 "current": carousel.current_name,
                 "queued": carousel.queued,
                 "screens": carousel.screens,
+                "transition": carousel.transition,
+                "theme": carousel.theme,
                 "pinned": (carousel.pinned or {}).get("name"),
             },
         })

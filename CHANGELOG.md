@@ -602,6 +602,20 @@ out is easy and undoing it needs physical access to the power supply.
 
 ## [Unreleased]
 
+### Added
+
+- **Transitions between carousel screens.** Flip clock, pixel by pixel,
+  raining in, push aside, slide up, loading bar, circle and fade, or a
+  different one each time; per carousel and per screen. They are built as a
+  short GIF that the panel plays itself (transitions.py), only for still
+  pictures. New `set_carousel` field `transition`, screen field
+  `transition`.
+- **Colour themes for the carousel.** Four colours (text, icons, background,
+  accent), seven ready-made themes and an own-colours picker on the LED
+  Panels page. Screen data may use `"@text"`, `"@icon"`, `"@background"` and
+  `"@accent"`; new screens from the page use the theme. New `set_carousel`
+  field `theme`; `screens` is no longer required.
+
 ### Fixed
 
 - **Errors in the log at every start.** The LED Panels page was registered

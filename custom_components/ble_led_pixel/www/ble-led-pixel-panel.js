@@ -64,6 +64,14 @@ const PANEL_TEXTS = {
     w_drawing: "Drawing", w_drawing_d: "A saved drawing or photo",
     w_photo: "Photo", w_photo_d: "From Media, as pixel art",
     w_album: "Photo album", w_album_d: "Your photos, a different one each time",
+    style: "Style", style_hint: "How screens change into each other, and the colours they use.",
+    transition: "Transition", theme: "Colour theme", own_colors: "Own colours", use_theme: "Theme", own: "Own",
+    as_carousel: "As the carousel", role_text: "Text", role_icon: "Icons", role_background: "Background", role_accent: "Accent",
+    tr_none: "None", tr_random: "Different each time", tr_flip: "Flip clock", tr_dissolve: "Pixel by pixel",
+    tr_rain: "Raining in", tr_push: "Push aside", tr_slide_up: "Slide up", tr_wipe: "Loading bar", tr_circle: "Circle", tr_fade: "Fade",
+    th_classic: "Classic", th_ocean: "Ocean", th_sunset: "Sunset", th_forest: "Forest", th_neon: "Neon", th_candy: "Candy",
+    th_night: "Night (dim)", th_custom: "Own",
+    theme_hint: "Screens set to Theme use these colours. Keep the background dark: every lit pixel gives light.",
     album_hint: "Tap photos to put them in the album; they come in the order you tap them.",
     add_photo: "Add photo", photo_name: "Name", save_photo: "Save photo", converting: "Converting…",
     photo_saved: "Photo saved", need_photo: "Choose at least one photo", no_photos: "No saved photos yet: add one.",
@@ -116,6 +124,14 @@ const PANEL_TEXTS = {
     w_drawing: "Tekening", w_drawing_d: "Een opgeslagen tekening of foto",
     w_photo: "Foto", w_photo_d: "Uit Media, als pixelart",
     w_album: "Fotoalbum", w_album_d: "Je eigen foto's, elke keer een andere",
+    style: "Stijl", style_hint: "Hoe schermen in elkaar overgaan, en welke kleuren ze gebruiken.",
+    transition: "Overgang", theme: "Kleurthema", own_colors: "Eigen kleuren", use_theme: "Thema", own: "Eigen",
+    as_carousel: "Zoals de carrousel", role_text: "Tekst", role_icon: "Iconen", role_background: "Achtergrond", role_accent: "Accent",
+    tr_none: "Geen", tr_random: "Elke keer anders", tr_flip: "Klapklok", tr_dissolve: "Pixel voor pixel",
+    tr_rain: "Inregenen", tr_push: "Opzij duwen", tr_slide_up: "Omhoog schuiven", tr_wipe: "Laadbalk", tr_circle: "Cirkel", tr_fade: "Vervagen",
+    th_classic: "Klassiek", th_ocean: "Oceaan", th_sunset: "Zonsondergang", th_forest: "Bos", th_neon: "Neon", th_candy: "Snoep",
+    th_night: "Nacht (gedimd)", th_custom: "Eigen",
+    theme_hint: "Schermen op Thema gebruiken deze kleuren. Houd de achtergrond donker: elke brandende pixel geeft licht.",
     album_hint: "Tik foto's aan om ze in het album te zetten; ze komen in de volgorde waarin je tikt.",
     add_photo: "Foto toevoegen", photo_name: "Naam", save_photo: "Foto opslaan", converting: "Omzetten…",
     photo_saved: "Foto opgeslagen", need_photo: "Kies minstens één foto", no_photos: "Nog geen opgeslagen foto's: voeg er een toe.",
@@ -139,7 +155,13 @@ PANEL_TEXTS.de = {
   fx_instant: "Sofort", fx_fade: "Langsam heller", fx_left_to_right: "Balken, links nach rechts",
   fx_right_to_left: "Balken, rechts nach links", fx_bottom_up: "Von unten nach oben", fx_center_out: "Kreis, von innen nach außen",
   fx_outside_in: "Von außen nach innen", fx_sunrise: "Sonnenaufgang", fx_sparkle: "Pixel für Pixel", w_album: "Fotoalbum", w_album_d: "Deine Fotos, jedes Mal ein anderes",
-  add_photo: "Foto hinzufügen", save_photo: "Foto speichern", photo_name: "Name", auto: "Auto", delete: "Löschen", cancel: "Abbrechen",
+  add_photo: "Foto hinzufügen", save_photo: "Foto speichern", photo_name: "Name", style: "Stil",
+  transition: "Übergang", theme: "Farbthema", use_theme: "Thema", own: "Eigene", as_carousel: "Wie das Karussell",
+  role_text: "Text", role_icon: "Symbole", role_background: "Hintergrund", role_accent: "Akzent",
+  tr_none: "Keiner", tr_random: "Jedes Mal anders", tr_flip: "Klappuhr", tr_dissolve: "Pixel für Pixel", tr_rain: "Einregnen",
+  tr_push: "Zur Seite schieben", tr_slide_up: "Nach oben schieben", tr_wipe: "Ladebalken", tr_circle: "Kreis", tr_fade: "Überblenden",
+  th_classic: "Klassisch", th_ocean: "Ozean", th_sunset: "Sonnenuntergang", th_forest: "Wald", th_night: "Nacht (gedimmt)", th_custom: "Eigene",
+  auto: "Auto", delete: "Löschen", cancel: "Abbrechen",
 };
 
 function pt(hass, key) {
@@ -167,6 +189,27 @@ const WIDGETS = [
   { type: "photo", icon: "mdi:image" },
   { type: "advanced", icon: "mdi:code-json" },
 ];
+
+const TRANSITIONS = ["flip", "dissolve", "rain", "push", "slide_up", "wipe", "circle", "fade"];
+const TRANSITION_CHOICES = ["none", "random", ...TRANSITIONS];
+const THEME_ROLES = ["text", "icon", "background", "accent"];
+// Ready-made colour themes: text, icons, background, accent.
+const THEMES = {
+  classic: ["#ffffff", "#ffc800", "#000000", "#ffffff"],
+  ocean: ["#7fdfff", "#00a0ff", "#000814", "#00ffcc"],
+  sunset: ["#ffb070", "#ff5040", "#140004", "#ffd000"],
+  forest: ["#b0ff90", "#40c040", "#000a00", "#e0ff40"],
+  neon: ["#ff40ff", "#00ffff", "#000000", "#ffff00"],
+  candy: ["#ffc0e0", "#ff60a0", "#0a000a", "#80e0ff"],
+  night: ["#a04040", "#802020", "#000000", "#c06030"],
+};
+
+/** A theme as set_carousel wants it: {name, text: [r,g,b], ...}. */
+function themeFromColors(name, colors) {
+  const theme = { name };
+  THEME_ROLES.forEach((role, i) => { theme[role] = hexToRgb(colors[i]); });
+  return theme;
+}
 
 const WEATHER_ICONS = {
   "clear-night": "mdi:weather-night", cloudy: "mdi:weather-cloudy", exceptional: "mdi:alert-circle-outline",
@@ -239,10 +282,12 @@ function conditionExpr(cond) {
 function iconTextLayout(size, iconName, text, color, extra = {}) {
   const height = size[1];
   const top = Math.max(0, Math.floor((height - 16) / 2));
+  // One [r, g, b] for both, or the theme's roles: {icon, text, bg}.
+  const c = Array.isArray(color) ? { icon: color, text: color } : color;
   const data = iconName
-    ? { icon: iconName, icon_x: 0, icon_y: top, icon_size: 16, icon_color: color, text, text_x: 18 }
+    ? { icon: iconName, icon_x: 0, icon_y: top, icon_size: 16, icon_color: c.icon, text, text_x: 18 }
     : { text, text_x: 0 };
-  return { ...data, text_y: top + 4, text_color: color, ...extra };
+  return { ...data, text_y: top + 4, text_color: c.text, ...(c.bg ? { bg_color: c.bg } : {}), ...extra };
 }
 
 /**
@@ -253,7 +298,10 @@ function iconTextLayout(size, iconName, text, color, extra = {}) {
 function widgetToScreen(widget, size) {
   const w = { ...widget };
   const e = String(w.entity || "").replace(/'/g, "");
-  const color = hexToRgb(w.color || "#ffffff");
+  // "theme": the carousel fills in its theme's colours when it shows the screen.
+  const color = w.color === "theme"
+    ? { icon: "@icon", text: "@text", bg: "@background" }
+    : hexToRgb(w.color || "#ffffff");
   const decimals = Math.max(0, Math.min(3, parseInt(w.decimals ?? 0, 10) || 0));
   const conditions = [];
   let action = "send_layout";
@@ -352,6 +400,7 @@ function widgetToScreen(widget, size) {
   if (action === "text") screen.text = text;
   else screen.data = data;
   if (rotate) screen.rotate = rotate;
+  if (w.transition) screen.transition = w.transition;
   if (conditions.length === 1) screen.show_if = `{{ ${conditions[0]} }}`;
   else if (conditions.length > 1) screen.show_if = `{{ ${conditions.map((c) => `(${c})`).join(" and ")} }}`;
   return screen;
@@ -376,6 +425,7 @@ function screensForService(screens) {
     else out.data = s.data || {};
     if (s.show_if) out.show_if = s.show_if;
     if (s.rotate) out.rotate = s.rotate;
+    if (s.transition) out.transition = s.transition;
     if (s.widget) out.widget = s.widget;
     return out;
   });
@@ -404,6 +454,81 @@ function sparkleRank(x, y) {
 }
 
 /** How lit pixel (x, y) is, 0..1, at progress 0..1. Pure. */
+/** A fixed pseudo-random moment per column, 0..1 (transitions.py _column_start). */
+function rainStart(x) {
+  let v = Math.imul(x, 2654435761) >>> 0;
+  v = (v ^ (v >>> 15)) >>> 0;
+  v = Math.imul(v, 2246822519) >>> 0;
+  v = (v ^ (v >>> 13)) >>> 0;
+  return (v % 1000) / 1000;
+}
+
+/**
+ * Colour of pixel (x, y) at moment t of a transition (0 = old, 1 = new):
+ * a port of transitions.py `pixel`. `oldPx` / `newPx` are (x, y) => [r, g, b].
+ */
+function transitionPixel(effect, w, h, x, y, t, oldPx, newPx, accent) {
+  if (t <= 0) return oldPx(x, y);
+  if (t >= 1) return newPx(x, y);
+  const dim = (c, k) => c.map((v) => Math.round(v * k));
+  const clampY = (v) => Math.min(h - 1, Math.max(0, v));
+  if (effect === "wipe" || effect === "circle" || effect === "dissolve") {
+    const [fill, scale] = {
+      wipe: ["left_to_right", w], circle: ["center_out", Math.hypot(w / 2, h / 2)], dissolve: ["sparkle", 40],
+    }[effect];
+    const k = wakeLevel(fill, w, h, x, y, t);
+    if (k <= 0) return oldPx(x, y);
+    if (k < 1 || wakeLevel(fill, w, h, x, y, t - 1.5 / scale) < 1) return accent;
+    return newPx(x, y);
+  }
+  if (effect === "fade") return t < 0.5 ? dim(oldPx(x, y), 1 - 2 * t) : dim(newPx(x, y), 2 * t - 1);
+  if (effect === "push") {
+    const sx = x + Math.round(t * w);
+    return sx < w ? oldPx(sx, y) : newPx(sx - w, y);
+  }
+  if (effect === "slide_up") {
+    const top = Math.round((1 - t) * h);
+    return y < top ? oldPx(x, y) : newPx(x, y - top);
+  }
+  if (effect === "rain") {
+    const local = Math.min(1, Math.max(0, (t - rainStart(x) * 0.5) / 0.5));
+    const sy = y + Math.round((1 - local) * h);
+    return sy < h ? newPx(x, sy) : oldPx(x, y);
+  }
+  if (effect === "flip") {
+    const mid = h / 2;
+    if (t < 0.5) {
+      const a = t * 2;
+      if (y >= mid) return oldPx(x, y);
+      if (y < mid - (1 - a) * mid) return newPx(x, y);
+      return dim(oldPx(x, clampY(Math.floor(mid - (mid - y - 0.5) / Math.max(1 - a, 1e-6)))), 1 - 0.5 * a);
+    }
+    const b = (t - 0.5) * 2;
+    if (y < mid) return newPx(x, y);
+    if (y >= mid + b * mid) return oldPx(x, y);
+    return dim(newPx(x, clampY(Math.floor(mid + (y + 0.5 - mid) / Math.max(b, 1e-6)))), 0.5 + 0.5 * b);
+  }
+  return newPx(x, y);
+}
+
+/** Two sample screens in a theme's colours, as ImageData of w x h. */
+function sampleScreens(w, h, colors) {
+  const draw = (label, iconShape) => {
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const g = c.getContext("2d");
+    g.fillStyle = colors[2]; g.fillRect(0, 0, w, h);
+    g.fillStyle = colors[1];
+    const top = Math.max(0, Math.floor((h - 12) / 2));
+    if (iconShape === "box") g.fillRect(2, top + 1, 9, 9);
+    else { g.beginPath(); g.arc(6.5, top + 5.5, 5, 0, 7); g.fill(); }
+    g.fillStyle = colors[0]; g.font = "bold 10px monospace"; g.textBaseline = "top";
+    g.fillText(label, 15, top + 1);
+    return g.getImageData(0, 0, w, h);
+  };
+  return [draw("12:34", "box"), draw("21°C", "sun")];
+}
+
 function wakeLevel(effect, width, height, x, y, progress) {
   const p = Math.min(1, Math.max(0, progress));
   if (effect === "instant") return 1;
@@ -573,6 +698,19 @@ const STYLES = `
   .field-row > .field.narrow { flex: 0 0 100px; }
   .check { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 14px; }
   .actions { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+  canvas.tr { width: 128px; height: 32px; flex: none; image-rendering: pixelated; border-radius: 4px; background: #000; }
+  .themes { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .theme-tile { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; padding: 8px 10px; border-radius: 10px;
+    border: var(--lp-border); background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+  .theme-tile.on { border-color: var(--lp-accent); background: var(--lp-soft); }
+  .theme-tile.own { grid-column: 1 / -1; cursor: default; }
+  .dots { display: flex; gap: 4px; }
+  .dot-c { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); }
+  .own-colors { display: flex; flex-wrap: wrap; gap: 12px; }
+  .own-colors label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--secondary-text-color); }
+  .own-colors input[type=color] { width: 32px; height: 28px; padding: 0; border: none; background: none; }
+  .color-pick { display: flex; gap: 8px; align-items: center; }
+  .color-pick .seg { flex: 1; }
   .album { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
   .thumb { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 10px;
     border: var(--lp-border); background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; min-width: 0; }
@@ -837,6 +975,7 @@ class BleLedPixelPanel extends HTMLElement {
         </div>
         <div class="col">
           ${this._carouselCardHtml(d)}
+          ${this._styleCardHtml(d)}
           ${this._wakeCardHtml(d)}
           ${this._notifyCardHtml(d)}
         </div>
@@ -916,6 +1055,39 @@ class BleLedPixelPanel extends HTMLElement {
     </div>`;
   }
 
+  /** The carousel's transition and colour theme. */
+  _styleCardHtml(d) {
+    const h = this._hass;
+    if (!d.carousel) return "";
+    const tr = d.carousel.transition || "none";
+    const theme = d.carousel.theme || themeFromColors("classic", THEMES.classic);
+    const colors = THEME_ROLES.map((role) => rgbToHex(theme[role]));
+    const dots = (list) => list.map((c) => `<span class="dot-c" style="background:${esc(c)}"></span>`).join("");
+    return `<div class="card">
+      <div class="section-head"><h3>${esc(pt(h, "style"))}</h3></div>
+      <div class="hint">${esc(pt(h, "style_hint"))}</div>
+      <div class="row sub wrap"><span class="ic">${icon("mdi:transition")}</span>
+        <canvas class="tr" width="64" height="16" data-tr="${esc(tr)}" data-colors="${esc(colors.join(","))}"></canvas>
+        <select class="grow fx-pick" data-change="style" data-key="transition">${TRANSITION_CHOICES.map((x) => `<option value="${x}" ${x === tr ? "selected" : ""}>${esc(pt(h, `tr_${x}`))}</option>`).join("")}</select>
+      </div>
+      <div class="field" style="margin-top:12px"><label>${esc(pt(h, "theme"))}</label>
+        <div class="themes">${Object.entries(THEMES).map(([name, list]) => `
+          <button class="theme-tile ${theme.name === name ? "on" : ""}" data-action="theme" data-theme="${name}">
+            <span class="dots">${dots(list)}</span><span class="t2">${esc(pt(h, `th_${name}`))}</span></button>`).join("")}
+          <div class="theme-tile own ${THEMES[theme.name] ? "" : "on"}"><span class="t2">${esc(pt(h, "th_custom"))}</span>
+            <span class="own-colors">${THEME_ROLES.map((role, i) => `<label title="${esc(pt(h, `role_${role}`))}">
+              <input type="color" data-change="theme-color" data-role="${role}" value="${esc(colors[i])}"><span>${esc(pt(h, `role_${role}`))}</span></label>`).join("")}</span>
+          </div>
+        </div>
+        <div class="hint" style="margin-top:6px">${esc(pt(h, "theme_hint"))}</div>
+      </div>
+    </div>`;
+  }
+
+  async _style(d, change) {
+    if (await this._call("ble_led_pixel", "set_carousel", change, { entity_id: d.entities.display })) await this._load();
+  }
+
   _condText(cond) {
     const h = this._hass;
     const name = this._state(cond.entity)?.attributes?.friendly_name || cond.entity;
@@ -983,9 +1155,11 @@ class BleLedPixelPanel extends HTMLElement {
   _animateEffects() {
     cancelAnimationFrame(this._fxFrame);
     const canvases = [...this.shadowRoot.querySelectorAll("canvas.fx")];
-    if (!canvases.length) return;
+    const previews = [...this.shadowRoot.querySelectorAll("canvas.tr")];
+    if (!canvases.length && !previews.length) return;
     const start = performance.now();
     const tick = (now) => {
+      for (const c of previews) if (c.isConnected) this._drawTransition(c, (now - start) / 1000);
       const t = ((now - start) / 1000) % 4;
       const progress = Math.min(1, t / 3);
       for (const c of canvases) {
@@ -1003,9 +1177,38 @@ class BleLedPixelPanel extends HTMLElement {
         }
         ctx.putImageData(img, 0, 0);
       }
-      if (canvases.some((c) => c.isConnected)) this._fxFrame = requestAnimationFrame(tick);
+      if ([...canvases, ...previews].some((c) => c.isConnected)) this._fxFrame = requestAnimationFrame(tick);
     };
     this._fxFrame = requestAnimationFrame(tick);
+  }
+
+  /** One moment of the transition preview: 12:34 -> 21°C and back, every 2.5 s. */
+  _drawTransition(c, seconds) {
+    const w = c.width, h = c.height;
+    const colors = c.dataset.colors.split(",");
+    if (!c._samples || c._samplesFor !== c.dataset.colors) {
+      c._samples = sampleScreens(w, h, colors);
+      c._samplesFor = c.dataset.colors;
+    }
+    const pass = Math.floor(seconds / 2.5);
+    const within = seconds % 2.5;
+    const t = Math.min(1, within / 1.0);
+    let effect = c.dataset.tr;
+    if (effect === "random") effect = TRANSITIONS[pass % TRANSITIONS.length];
+    const [from, to] = pass % 2 ? [c._samples[1], c._samples[0]] : c._samples;
+    const get = (img) => (x, y) => { const i = (y * w + x) * 4; return [img.data[i], img.data[i + 1], img.data[i + 2]]; };
+    const ctx = c.getContext("2d");
+    const out = ctx.createImageData(w, h);
+    const accent = hexToRgb(colors[3]);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const px = effect === "none" ? (t < 0.5 ? get(from)(x, y) : get(to)(x, y))
+          : transitionPixel(effect, w, h, x, y, t, get(from), get(to), accent);
+        const i = (y * w + x) * 4;
+        out.data[i] = px[0]; out.data[i + 1] = px[1]; out.data[i + 2] = px[2]; out.data[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(out, 0, 0);
   }
 
   _notifyCardHtml(d) {
@@ -1129,7 +1332,7 @@ class BleLedPixelPanel extends HTMLElement {
       case "add-screen": this._dialog = { kind: "pick" }; this._render(); break;
       case "pick-widget": {
         const type = target.dataset.type;
-        const widget = { type, name: pt(this._hass, `w_${type}`), duration: 10, color: "#ffffff" };
+        const widget = { type, name: pt(this._hass, `w_${type}`), duration: 10, color: "theme" };
         if (type === "energy") widget.icon = "mdi:flash";
         if (type === "album") widget.photos = [];
         if (type === "drawing" || type === "album") await this._loadDrawings();
@@ -1149,6 +1352,17 @@ class BleLedPixelPanel extends HTMLElement {
       case "close-backdrop": if (ev.target === target) { this._dialog = null; this._render(); } break;
       case "dialog-cancel": this._dialog = null; this._render(); break;
       case "dialog-save": await this._saveWidget(d); break;
+      case "color-mode": {
+        this._collectDialog();
+        const w = this._dialog.widget;
+        if (target.dataset.mode === "theme") { if (w.color !== "theme") w.ownColor = w.color; w.color = "theme"; }
+        else w.color = w.ownColor || "#ffffff";
+        this._render(); break;
+      }
+      case "theme": {
+        const name = target.dataset.theme;
+        await this._style(d, { theme: themeFromColors(name, THEMES[name]) }); break;
+      }
       case "album-add": this.shadowRoot.querySelector(".dialog .album-file")?.click(); break;
       case "album-toggle": {
         this._collectDialog();
@@ -1204,6 +1418,11 @@ class BleLedPixelPanel extends HTMLElement {
     const d = this._detail ? this._display(this._detail) : null;
     if (el.dataset.change === "brightness" && el.dataset.entity) {
       await this._call("number", "set_value", { value: Number(el.value) }, { entity_id: el.dataset.entity });
+    } else if (el.dataset.change === "style" && d) {
+      await this._style(d, { [el.dataset.key]: el.value });
+    } else if (el.dataset.change === "theme-color" && d) {
+      const current = d.carousel?.theme || themeFromColors("classic", THEMES.classic);
+      await this._style(d, { theme: { ...current, name: "custom", [el.dataset.role]: hexToRgb(el.value) } });
     } else if (el.dataset.change === "wake" && d) {
       const key = el.dataset.key;
       let value = el.value;
@@ -1282,7 +1501,11 @@ class BleLedPixelPanel extends HTMLElement {
       `<div data-picker="${key}" data-domains="${esc((domains || []).join(","))}" data-classes="${esc((classes || []).join(","))}"></div>`;
     const check = (key, label) =>
       `<label class="check"><input type="checkbox" data-field="${key}" ${w[key] ? "checked" : ""}> ${esc(pt(h, label))}</label>`;
-    const colorField = f("color", `<input type="color" data-field="color" value="${esc(w.color || "#ffffff")}">`, "narrow");
+    const themed = w.color === "theme";
+    const colorField = f("color", `<div class="color-pick"><div class="seg">
+        <button class="${themed ? "on" : ""}" data-action="color-mode" data-mode="theme">${esc(pt(h, "use_theme"))}</button>
+        <button class="${themed ? "" : "on"}" data-action="color-mode" data-mode="own">${esc(pt(h, "own"))}</button></div>
+        ${themed ? "" : `<input type="color" data-field="color" value="${esc(w.color || "#ffffff")}">`}</div>`);
     let fields = "";
     switch (w.type) {
       case "sensor":
@@ -1351,6 +1574,7 @@ class BleLedPixelPanel extends HTMLElement {
       <div class="field-row">${f("name", `<input type="text" data-field="name" value="${esc(w.name || "")}">`)}
         ${f("duration", `<input type="number" min="2" max="3600" data-field="duration" value="${esc(w.duration ?? 10)}">`, "narrow")}</div>
       ${fields}
+      ${f("transition", `<select data-field="transition"><option value="">${esc(pt(h, "as_carousel"))}</option>${TRANSITION_CHOICES.map((x) => `<option value="${x}" ${x === w.transition ? "selected" : ""}>${esc(pt(h, `tr_${x}`))}</option>`).join("")}</select>`)}
       ${condHtml}
       <div class="actions">
         ${this._dialog.index >= 0 ? `<button class="btn" data-action="dialog-delete">${icon("mdi:delete-outline", 18)} ${esc(pt(h, "delete"))}</button>` : ""}
@@ -1529,5 +1753,6 @@ if (!customElements.get("ble-led-pixel-panel")) {
 }
 
 globalThis.__bleLedPixelPanel = {
-  moveItem, screensForService, screenToWidget, widgetToScreen, conditionExpr, positionKeys, wakeLevel, sparkleRank, PANEL_VERSION,
+  moveItem, screensForService, screenToWidget, widgetToScreen, conditionExpr, positionKeys, wakeLevel, sparkleRank,
+  transitionPixel, rainStart, THEMES, PANEL_VERSION,
 };

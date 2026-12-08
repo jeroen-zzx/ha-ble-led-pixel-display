@@ -20,8 +20,14 @@ Text in the data may hold templates (``{{ states('sensor.x') }}``); they are
 rendered each time the screen comes round, which is how entity values get on
 the panel. A screen with ``show_if`` is skipped while that template is false.
 
-The screens and the on/off state are stored, so they survive a restart;
-notifications are not.
+Each carousel also has a **style**: a transition between screens (see
+transitions.py) and a colour theme. A screen's data may say ``"@text"``,
+``"@icon"``, ``"@background"`` or ``"@accent"`` where a colour goes; that
+becomes the theme's colour when the screen is shown, so changing the theme
+recolours every such screen at once.
+
+The screens, the on/off state and the style are stored, so they survive a
+restart; notifications are not.
 """
 from __future__ import annotations
 
@@ -38,6 +44,9 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
+from .transitions import CHOICES as TRANSITION_CHOICES
+from .transitions import NONE as NO_TRANSITION
+from .transitions import use_transition
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -72,6 +81,59 @@ SCREEN_ACTIONS = (
     "set_stopwatch",
     "send_test_pattern",
 )
+
+THEME_ROLES = ("text", "icon", "background", "accent")
+DEFAULT_THEME: dict[str, Any] = {
+    "name": "classic",
+    "text": [255, 255, 255],
+    "icon": [255, 200, 0],
+    "background": [0, 0, 0],
+    "accent": [255, 255, 255],
+}
+
+
+def normalize_theme(raw: Any) -> dict[str, Any]:
+    """A theme: a name and an [r, g, b] per role; missing roles from the default."""
+    if not isinstance(raw, dict):
+        raise ServiceValidationError("A theme is a mapping of text, icon, background and accent colours.")
+    theme: dict[str, Any] = {"name": str(raw.get("name") or "custom")[:40]}
+    for role in THEME_ROLES:
+        color = raw.get(role, DEFAULT_THEME[role])
+        if isinstance(color, str):
+            text = color.strip().lstrip("#")
+            if len(text) != 6:
+                raise ServiceValidationError(f"Theme colour {role}: use #rrggbb or [r, g, b].")
+            try:
+                color = [int(text[i:i + 2], 16) for i in (0, 2, 4)]
+            except ValueError as err:
+                raise ServiceValidationError(f"Theme colour {role}: use #rrggbb or [r, g, b].") from err
+        if not (isinstance(color, (list, tuple)) and len(color) == 3):
+            raise ServiceValidationError(f"Theme colour {role}: use #rrggbb or [r, g, b].")
+        theme[role] = [max(0, min(255, int(c))) for c in color]
+    return theme
+
+
+def normalize_transition(raw: Any, *, allow_default: bool = False) -> str:
+    value = str(raw or "")
+    if allow_default and value == "":
+        return ""
+    if value not in TRANSITION_CHOICES:
+        raise ServiceValidationError(
+            f"Unknown transition '{value}'. Use one of: {', '.join(TRANSITION_CHOICES)}."
+        )
+    return value
+
+
+def apply_theme(value: Any, theme: dict[str, Any]) -> Any:
+    """Replace "@text", "@icon", "@background" and "@accent" by the theme's colours."""
+    if isinstance(value, str) and value.startswith("@") and value[1:] in THEME_ROLES:
+        return list(theme[value[1:]])
+    if isinstance(value, dict):
+        return {k: apply_theme(v, theme) for k, v in value.items()}
+    if isinstance(value, list):
+        return [apply_theme(v, theme) for v in value]
+    return value
+
 
 Renderer = Callable[[Any], Awaitable[Any]]
 Condition = Callable[[str], Awaitable[bool]]
@@ -127,6 +189,9 @@ def normalize_screen(raw: dict[str, Any], index: int = 0) -> dict[str, Any]:
         if action == "text":
             raise ServiceValidationError(f"Screen {index + 1}: a text screen cannot rotate.")
         screen["rotate"] = rotate
+    # The transition into this screen; "" or missing: the carousel's own.
+    if raw.get("transition"):
+        screen["transition"] = normalize_transition(raw["transition"])
     # What the LED Panels page built the screen from (a sensor, the weather,
     # the calendar...), so it can be edited in that form again. Not used here.
     if isinstance(raw.get("widget"), dict):
@@ -193,6 +258,8 @@ class Carousel:
 
         self.enabled = False
         self.screens: list[dict[str, Any]] = []
+        self.transition = NO_TRANSITION
+        self.theme: dict[str, Any] = dict(DEFAULT_THEME)
         self._position = -1
         self._notes: list[tuple[int, int, dict[str, Any]]] = []  # heap: (-priority, order, note)
         self._order = itertools.count()
@@ -224,9 +291,17 @@ class Carousel:
             _LOGGER.warning("Ignoring the stored carousel of %s: %s", self.key, err)
             self.screens = []
         self.enabled = bool(stored.get("enabled", False))
+        try:
+            self.transition = normalize_transition(stored.get("transition") or NO_TRANSITION)
+            self.theme = normalize_theme(stored.get("theme") or DEFAULT_THEME)
+        except ServiceValidationError as err:
+            _LOGGER.warning("Ignoring the stored carousel style of %s: %s", self.key, err)
 
     async def _async_save(self) -> None:
-        await self._store.async_save({"enabled": self.enabled, "screens": self.screens})
+        await self._store.async_save({
+            "enabled": self.enabled, "screens": self.screens,
+            "transition": self.transition, "theme": self.theme,
+        })
 
     def add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
         self._listeners.append(listener)
@@ -284,6 +359,15 @@ class Carousel:
             self.enabled = enabled
         await self._async_save()
         self._interrupt_screen()
+        self._changed()
+
+    async def async_set_style(self, transition: str | None = None, theme: Any = None) -> None:
+        """Change the transition between screens and/or the colour theme."""
+        if transition is not None:
+            self.transition = normalize_transition(transition)
+        if theme is not None:
+            self.theme = normalize_theme(theme)
+        await self._async_save()
         self._changed()
 
     async def async_put_screen(self, screen: dict[str, Any], position: int | None = None) -> None:
@@ -415,7 +499,14 @@ class Carousel:
                 _LOGGER.warning("Carousel screen '%s': show_if failed: %s", screen["name"], err)
         return None
 
-    async def _show(self, item: dict[str, Any]) -> None:
+    async def _show(self, item: dict[str, Any], kind: str = "screen") -> None:
+        # The wake light changes its picture step by step; a transition per
+        # step would only slow it down.
+        transition = None if kind == "pinned" else (item.get("transition") or self.transition)
+        with use_transition(transition, self.theme["accent"]):
+            await self._show_item(item)
+
+    async def _show_item(self, item: dict[str, Any]) -> None:
         entity_id = self._display_entity_id()
         if not entity_id:
             _LOGGER.debug("Carousel %s: the Display entity is not there yet", self.key)
@@ -435,7 +526,7 @@ class Carousel:
             turn = (self._turns.get(item["name"], -1) + 1) % len(rotate)
             self._turns[item["name"]] = turn
             data = {**data, **rotate[turn]}
-        data = await self._render(data)
+        data = await self._render(apply_theme(data, self.theme))
         await self.hass.services.async_call(
             DOMAIN, item["action"], {"entity_id": entity_id, **data}, blocking=True
         )
@@ -455,7 +546,7 @@ class Carousel:
             self._changed()
             started = self._clock()
             try:
-                await self._show(entry)
+                await self._show(entry, kind)
             except asyncio.CancelledError:
                 raise
             except Exception as err:  # noqa: BLE001 - one failing screen must not stop the loop
@@ -559,9 +650,21 @@ class CarouselActions:
     async def _carousel_show_text(self, value: str) -> None:
         raise NotImplementedError
 
-    async def async_set_carousel(self, screens: list[dict[str, Any]], enabled: bool | None = None) -> None:
-        """Replace all screens (service: set_carousel)."""
-        await self._carousel().async_set_screens(screens, enabled)
+    async def async_set_carousel(
+        self,
+        screens: list[dict[str, Any]] | None = None,
+        enabled: bool | None = None,
+        transition: str | None = None,
+        theme: dict[str, Any] | None = None,
+    ) -> None:
+        """Replace all screens and/or change the style (service: set_carousel)."""
+        carousel = self._carousel()
+        if transition is not None or theme is not None:
+            await carousel.async_set_style(transition, theme)
+        if screens is not None:
+            await carousel.async_set_screens(screens, enabled)
+        elif enabled is not None:
+            await carousel.async_set_enabled(enabled)
 
     async def async_carousel_add_screen(self, position: int | None = None, **screen: Any) -> None:
         """Add or replace one screen by name (service: carousel_add_screen)."""
