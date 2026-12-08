@@ -204,3 +204,24 @@ de backend widgets hoeft te kennen.
 `unpin()` aan; actie `set_wake_light`. De pagina gebruikt `ha-entity-picker` als HA die al
 geladen heeft, anders een eigen zoeklijst gefilterd op domein.
 
+## D-013 Wekkereffecten als reeks afbeeldingen vanuit HA
+
+*Datum: 2026-12-08*
+
+**Besluit:** het rustig aangaan van de wekker tekent Home Assistant zelf: elke stap is een
+afbeelding (PNG) die via `send_image_data` vastgepind wordt op de carrousel. Hoogstens één
+afbeelding per 3 seconden en hoogstens 60 stappen. Het begin van een fase komt uit het schema
+(de rood- of groentijd), niet uit het moment van starten; alleen een met de hand gekozen kleur
+begint op dat moment. Daarnaast een *kleursterkte* die de RGB-waarden zelf dimt.
+
+**Waarom:** het paneel kent geen eigen animatie die langzaam vult, en een GIF van tien minuten
+zou groot worden en bij een herstart opnieuw beginnen. Losse afbeeldingen zijn klein (64×16)
+en de 3 seconden houden Bluetooth rustig. Omdat het begin uit het schema komt, gaat een effect
+na een herstart van HA verder waar het was in plaats van opnieuw donker te worden. De laagste
+helderheid van het paneel geeft nog veel licht; alleen de kleur dimmen gaat lager.
+
+**Hoe:** `wake_effects.py` geeft elke pixel een plek in de volgorde (0 = eerst, 1 = laatst) en
+rekent `niveau = clamp(p·(s+1) − rank·s, 0, 1)` met een zachte rand van één pixel. De pagina
+heeft dezelfde formule in `wakeLevel` voor de bewegende voorbeeldjes; houd die twee gelijk
+(test op `sparkleRank`: (5,3) → 0,2976).
+

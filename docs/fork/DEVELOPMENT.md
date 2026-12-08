@@ -61,7 +61,11 @@ Pillow meldt dat `Image.getdata` verouderd is (verdwijnt in Pillow 14, 2027-10);
 bestaande code.
 
 Lokale venv: houd die **buiten OneDrive** (OneDrive synchroniseert anders duizenden bestanden),
-bijvoorbeeld in `~/.venvs/ble-led-pixel`.
+bijvoorbeeld in `~/.venvs/ble-led-pixel`. Installeer ook de `requirements` uit `manifest.json`
+(onder andere `bleak`), anders falen 17 testbestanden al bij het laden.
+
+Claude Code: `pip install` faalt binnen de sandbox met een TLS-fout (OSStatus -26276) via de
+proxy; draai die ene opdracht buiten de sandbox.
 
 ## Testen op echte hardware
 

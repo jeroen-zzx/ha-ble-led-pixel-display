@@ -114,7 +114,8 @@ Stand: upstream v2.5.2 (`ce317ca`), 2026-12-04. Paden zijn relatief aan
 | `drawings.py` | Opgeslagen tekeningen (PNG in de config-map) |
 | `carousel.py` | Carrousel en meldingen: lus, prioriteiten, opslag, acties (mixin) |
 | `carousel_entities.py` | Carrousel-schakelaar, -sensor en "volgende"-knop |
-| `wakelight.py` | Wekker: schema rood → groen → uit, handmatige kleur, pint een scherm op de carrousel |
+| `wakelight.py` | Wekker: schema rood → groen → uit, handmatige kleur, pint een scherm op de carrousel en speelt het effect af |
+| `wake_effects.py` | Wekkereffecten: per pixel een volgorde (`rank`) en de afbeelding op een moment van het effect |
 | `www/ble-led-pixel-panel.js` | De pagina "LED Panels": kaarten, detailpagina, schermformulieren, wekker |
 | `www/ble-led-pixel-editor-card.js` | De tekenkaart |
 
