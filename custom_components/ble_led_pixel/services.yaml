@@ -1576,6 +1576,15 @@ carousel_add_screen:
       example: "{{ is_state('sun.sun', 'above_horizon') }}"
       selector:
         template:
+    rotate:
+      name: Take turns
+      description: >-
+        A list of data to take turns with. Each time the screen comes up the
+        next one is laid over Data, for example a photo album with
+        show_drawing and a list of names.
+      example: '[{"name": "beach"}, {"name": "cat"}]'
+      selector:
+        object:
     position:
       name: Position
       description: Where to put the screen (1 is first). Empty puts a new screen last.

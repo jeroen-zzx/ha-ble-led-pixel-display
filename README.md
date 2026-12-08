@@ -557,7 +557,8 @@ A card opens that display's own page:
   | Weather | a weather icon for the condition and the temperature |
   | Calendar | the next appointment, scrolling; skipped when there is none |
   | Clock | the time, optionally with the date |
-  | Text, Drawing | your own text (templates allowed), a saved drawing |
+  | Text, Drawing | your own text (templates allowed), a saved drawing or photo |
+  | Photo album | your own photos, a different one each time the screen comes up |
   | Photo | a photo as pixel art; drag the frame on it to choose the part |
   | Advanced | any carousel action with JSON data |
 
@@ -567,6 +568,13 @@ A card opens that display's own page:
   ordinary carousel screen (`send_layout` with templates, and a `show_if`)
   and keeps the form with it, so the screen opens in the same form again.
 - **Wake light**: see below.
+- **Photo album**: *Add photo* picks a photo on your phone or computer;
+  drag the frame to the part you want, give it a name and *Save photo*. It
+  is turned into pixel art at the display's size and saved with the
+  drawings, so it can be used again (in another album, as a Drawing screen
+  or from an automation with `show_drawing`). Tap saved photos to put them in
+  the album; they come in the order you tap them. Between two other screens
+  the album gives photo 1, info, photo 2, info, and so on.
 - **Notifications**: send a test notification with a priority, or clear all.
 
 **Draw** has the pixel editor for the chosen panel or group. The **+** in the
@@ -701,6 +709,17 @@ data:
       action: show_drawing
       data: { name: sun }
       show_if: "{{ is_state('sun.sun', 'above_horizon') }}"
+```
+
+A screen can also **take turns** with a list: each time it comes up, the
+next item of `rotate` is laid over its `data`. That is how the photo album
+works:
+
+```yaml
+    - name: album
+      action: show_drawing
+      data: {}
+      rotate: [{ name: beach }, { name: cat }, { name: birthday }]
 ```
 
 `carousel_add_screen` adds or replaces one screen by name (handy from the
