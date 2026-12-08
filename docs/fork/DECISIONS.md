@@ -225,3 +225,23 @@ rekent `niveau = clamp(p·(s+1) − rank·s, 0, 1)` met een zachte rand van éé
 heeft dezelfde formule in `wakeLevel` voor de bewegende voorbeeldjes; houd die twee gelijk
 (test op `sparkleRank`: (5,3) → 0,2976).
 
+## D-014 Fotoalbum: opgeslagen pixelart en een scherm dat om de beurt toont
+
+*Datum: 2026-12-08*
+
+**Besluit:** een foto voor het album wordt één keer omgezet naar pixelart op de maat van het
+scherm en opgeslagen bij de tekeningen (`<config>/ble_led_pixel/drawings/`). Een album is één
+carrouselscherm (`show_drawing`) met een lijst `rotate`: elke keer dat het scherm aan de beurt
+is, komt het volgende item over `data` heen.
+
+**Waarom:** opslaan als pixelart maakt een foto herbruikbaar (ander album, los scherm,
+automatisering) en hoeft niet elke ronde opnieuw omgezet te worden. Met één albumscherm wisselen
+foto's vanzelf af met informatieschermen (foto 1, info, foto 2, info) zonder dat het
+informatiescherm tussen elke foto herhaald hoeft te worden. `rotate` is algemeen, dus het werkt
+ook voor andere acties.
+
+**Hoe:** de pagina verkleint de foto in de browser, stuurt hem met het gekozen kader naar
+`/api/ble_led_pixel/pixelart` en slaat het resultaat op via `/api/ble_led_pixel/drawings`.
+Welke beurt aan de beurt is, onthoudt de carrousel alleen in het geheugen; na een herstart
+begint het album weer bij de eerste foto.
+
