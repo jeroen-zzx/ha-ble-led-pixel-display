@@ -50,6 +50,9 @@ async def async_ensure_panel(hass: HomeAssistant) -> None:
     """Add the sidebar page once. Never raises: the page is optional."""
     if hass.data.get(_REGISTERED):
         return
+    # Claimed before the first await: panels and groups are set up at the
+    # same time, and a second registration of the same path fails.
+    hass.data[_REGISTERED] = True
     try:
         from homeassistant.components import panel_custom
         from homeassistant.components.http import StaticPathConfig
@@ -72,8 +75,8 @@ async def async_ensure_panel(hass: HomeAssistant) -> None:
             require_admin=True,
             config={},
         )
-        hass.data[_REGISTERED] = True
     except Exception as err:  # noqa: BLE001
+        hass.data[_REGISTERED] = False
         _LOGGER.warning("Could not add the LED Panels page to the sidebar: %s", err)
 
 

@@ -50,6 +50,50 @@ def test_page_is_registered_once_for_admins(monkeypatch):
     assert calls[0]["module_url"].startswith("/ble_led_pixel/ble-led-pixel-panel.js?v=")
 
 
+def test_page_is_registered_once_when_entries_start_together(monkeypatch):
+    """Panels and groups set up at the same moment: the path is registered once."""
+    calls = []
+
+    async def register(hass, **kwargs):
+        calls.append(kwargs)
+
+    fake = types.ModuleType("homeassistant.components.panel_custom")
+    fake.async_register_panel = register
+    monkeypatch.setitem(sys.modules, "homeassistant.components.panel_custom", fake)
+    import homeassistant.components as components
+    monkeypatch.setattr(components, "panel_custom", fake, raising=False)
+    import homeassistant.components.http as http_module
+    monkeypatch.setattr(http_module, "StaticPathConfig", lambda *args: args, raising=False)
+
+    class Http:
+        registered = 0
+
+        async def async_register_static_paths(self, paths):
+            await asyncio.sleep(0)
+            Http.registered += 1
+            if Http.registered > 1:
+                raise RuntimeError("Added route will never be executed, method GET is already registered")
+
+    async def executor(job, *args):
+        await asyncio.sleep(0)
+        return job(*args)
+
+    hass = SimpleNamespace(data={}, http=Http(), async_add_executor_job=executor)
+
+    async def go():
+        await asyncio.gather(*(panel.async_ensure_panel(hass) for _ in range(3)))
+
+    asyncio.run(go())
+    assert Http.registered == 1 and len(calls) == 1
+
+
+def test_group_module_is_a_quiet_group_platform():
+    """Home Assistant's group integration calls this on our group.py."""
+    from custom_components.ble_led_pixel import group
+
+    assert group.async_describe_on_off_states(None, None) is None
+
+
 def test_page_stays_while_another_entry_is_loaded(monkeypatch):
     removed = []
     import homeassistant.components as components
