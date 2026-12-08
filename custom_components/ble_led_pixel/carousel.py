@@ -111,6 +111,22 @@ def normalize_screen(raw: dict[str, Any], index: int = 0) -> dict[str, Any]:
     }
     if raw.get("show_if"):
         screen["show_if"] = str(raw["show_if"])
+    # A list of data to take turns with: each time the screen comes up, the
+    # next one is laid over `data` (a photo album: show_drawing with a
+    # different name each round).
+    rotate = raw.get("rotate")
+    if rotate:
+        if (
+            not isinstance(rotate, list)
+            or len(rotate) > MAX_SCREENS
+            or not all(isinstance(item, dict) for item in rotate)
+        ):
+            raise ServiceValidationError(
+                f"Screen {index + 1}: rotate must be a list of at most {MAX_SCREENS} mappings."
+            )
+        if action == "text":
+            raise ServiceValidationError(f"Screen {index + 1}: a text screen cannot rotate.")
+        screen["rotate"] = rotate
     # What the LED Panels page built the screen from (a sensor, the weather,
     # the calendar...), so it can be edited in that form again. Not used here.
     if isinstance(raw.get("widget"), dict):
@@ -189,6 +205,8 @@ class Carousel:
         # Shown until unpinned, in front of screens and notifications (only a
         # critical notification still goes first). Used by the wake light.
         self._pinned: dict[str, Any] | None = None
+        # Per rotating screen: which of its turns was shown last.
+        self._turns: dict[str, int] = {}
 
         # What is on the panel now: ("screen", screen), ("notification", note)
         # or ("pinned", item).
@@ -411,7 +429,13 @@ class Carousel:
                 return
             await self.show_text(item["data"]["value"])
             return
-        data = await self._render(item["data"])
+        data = item["data"]
+        rotate = item.get("rotate")
+        if rotate:
+            turn = (self._turns.get(item["name"], -1) + 1) % len(rotate)
+            self._turns[item["name"]] = turn
+            data = {**data, **rotate[turn]}
+        data = await self._render(data)
         await self.hass.services.async_call(
             DOMAIN, item["action"], {"entity_id": entity_id, **data}, blocking=True
         )

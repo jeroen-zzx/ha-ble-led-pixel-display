@@ -213,6 +213,9 @@ def test_put_screen_replaces_in_place():
     [{"name": "x", "action": "text"}],
     [{"name": "x", "text": "a"}, {"name": "x", "text": "b"}],
     [{"name": "x", "action": "send_text", "data": "nope"}],
+    [{"name": "x", "action": "show_drawing", "rotate": "nope"}],
+    [{"name": "x", "action": "show_drawing", "rotate": ["nope"]}],
+    [{"name": "x", "text": "a", "rotate": [{"value": "b"}]}],
     "not a list",
 ])
 def test_bad_screens_are_refused(bad):
@@ -224,3 +227,26 @@ def test_unknown_priority_is_refused():
     c, _ = make()
     with pytest.raises(Exception, match="priority"):
         c.notify(name="x", text="x", priority="urgent")
+
+
+def test_album_screen_shows_the_next_photo_each_round():
+    """A photo album alternates with an info screen: photo 1, info, photo 2, info, photo 1..."""
+    async def go():
+        c, shown = make()
+        await c.async_set_screens([
+            {"name": "album", "action": "show_drawing", "data": {},
+             "rotate": [{"name": "beach"}, {"name": "cat"}], "duration": TICK},
+            {"name": "info", "text": "21 C", "duration": TICK},
+        ], enabled=True)
+        c.start()
+        await asyncio.sleep(TICK * 4.5)
+        await c.async_stop()
+        return shown
+
+    assert [v for _, v in asyncio.run(go())[:5]] == ["beach", "21 C", "cat", "21 C", "beach"]
+
+
+def test_rotate_is_kept_when_stored():
+    screen = carousel_module.normalize_screen(
+        {"name": "album", "action": "show_drawing", "rotate": [{"name": "a"}]})
+    assert screen["rotate"] == [{"name": "a"}]

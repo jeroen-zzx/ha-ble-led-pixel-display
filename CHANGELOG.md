@@ -604,6 +604,11 @@ out is easy and undoing it needs physical access to the power supply.
 
 ### Added
 
+- **A photo album screen.** On the LED Panels page a photo is picked on the
+  phone or computer, framed, and saved as pixel art at the display's size
+  (with the drawings, so it can be reused). An album screen shows the next of
+  its photos each time it comes up, so photos take turns with the other
+  screens. Carousel screens take a new `rotate` list for this.
 - **The wake light comes on slowly, in a chosen way.** Red and green each get
   an effect (instant, fade, loading bar left or right, rising, circle from the
   middle, from the edges inward, sunrise, sparkle) and a number of minutes to

@@ -61,8 +61,13 @@ const PANEL_TEXTS = {
     w_calendar: "Calendar", w_calendar_d: "The next appointment",
     w_clock: "Clock", w_clock_d: "Time, optionally with the date",
     w_text: "Text", w_text_d: "Your own text",
-    w_drawing: "Drawing", w_drawing_d: "A saved drawing",
+    w_drawing: "Drawing", w_drawing_d: "A saved drawing or photo",
     w_photo: "Photo", w_photo_d: "From Media, as pixel art",
+    w_album: "Photo album", w_album_d: "Your photos, a different one each time",
+    album_hint: "Tap photos to put them in the album; they come in the order you tap them.",
+    add_photo: "Add photo", photo_name: "Name", save_photo: "Save photo", converting: "Converting…",
+    photo_saved: "Photo saved", need_photo: "Choose at least one photo", no_photos: "No saved photos yet: add one.",
+    overwrite: "There is already a picture with this name. Replace it?",
     w_advanced: "Advanced", w_advanced_d: "Any action with JSON data",
     name: "Name", duration: "Seconds", entity: "Entity", icon: "Icon", label: "Label", unit: "Unit",
     decimals: "Decimals", color: "Colour", condition: "Show", always: "Always", when: "Only when",
@@ -108,8 +113,13 @@ const PANEL_TEXTS = {
     w_calendar: "Agenda", w_calendar_d: "De eerstvolgende afspraak",
     w_clock: "Klok", w_clock_d: "Tijd, eventueel met datum",
     w_text: "Tekst", w_text_d: "Je eigen tekst",
-    w_drawing: "Tekening", w_drawing_d: "Een opgeslagen tekening",
+    w_drawing: "Tekening", w_drawing_d: "Een opgeslagen tekening of foto",
     w_photo: "Foto", w_photo_d: "Uit Media, als pixelart",
+    w_album: "Fotoalbum", w_album_d: "Je eigen foto's, elke keer een andere",
+    album_hint: "Tik foto's aan om ze in het album te zetten; ze komen in de volgorde waarin je tikt.",
+    add_photo: "Foto toevoegen", photo_name: "Naam", save_photo: "Foto opslaan", converting: "Omzetten…",
+    photo_saved: "Foto opgeslagen", need_photo: "Kies minstens één foto", no_photos: "Nog geen opgeslagen foto's: voeg er een toe.",
+    overwrite: "Er is al een plaatje met deze naam. Vervangen?",
     w_advanced: "Geavanceerd", w_advanced_d: "Elke actie met JSON-gegevens",
     name: "Naam", duration: "Seconden", entity: "Entiteit", icon: "Icoon", label: "Label", unit: "Eenheid",
     decimals: "Decimalen", color: "Kleur", condition: "Tonen", always: "Altijd", when: "Alleen als",
@@ -128,7 +138,8 @@ PANEL_TEXTS.de = {
   red: "Rot", green: "Grün", fill: "Geht an", strength: "Farbstärke",
   fx_instant: "Sofort", fx_fade: "Langsam heller", fx_left_to_right: "Balken, links nach rechts",
   fx_right_to_left: "Balken, rechts nach links", fx_bottom_up: "Von unten nach oben", fx_center_out: "Kreis, von innen nach außen",
-  fx_outside_in: "Von außen nach innen", fx_sunrise: "Sonnenaufgang", fx_sparkle: "Pixel für Pixel", auto: "Auto", delete: "Löschen", cancel: "Abbrechen",
+  fx_outside_in: "Von außen nach innen", fx_sunrise: "Sonnenaufgang", fx_sparkle: "Pixel für Pixel", w_album: "Fotoalbum", w_album_d: "Deine Fotos, jedes Mal ein anderes",
+  add_photo: "Foto hinzufügen", save_photo: "Foto speichern", photo_name: "Name", auto: "Auto", delete: "Löschen", cancel: "Abbrechen",
 };
 
 function pt(hass, key) {
@@ -151,6 +162,7 @@ const WIDGETS = [
   { type: "calendar", icon: "mdi:calendar-clock" },
   { type: "clock", icon: "mdi:clock-outline" },
   { type: "text", icon: "mdi:format-text" },
+  { type: "album", icon: "mdi:image-multiple" },
   { type: "drawing", icon: "mdi:draw" },
   { type: "photo", icon: "mdi:image" },
   { type: "advanced", icon: "mdi:code-json" },
@@ -177,6 +189,25 @@ const SCREEN_ACTIONS = [
   "show_gallery_image", "send_image_file", "send_image_data", "show_emoji", "show_slot",
   "show_preset", "set_scoreboard", "set_countdown", "set_stopwatch", "send_test_pattern",
 ];
+
+/** A photo file, shrunk to at most `maxSide` px, as base64 JPEG. */
+function shrinkImage(file, maxSide = 1024) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.naturalWidth * k));
+      c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.9).split(",")[1]);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("bad_photo")); };
+    img.src = url;
+  });
+}
 
 function hexToRgb(hex) {
   const v = parseInt(String(hex || "#ffffff").slice(1), 16);
@@ -228,6 +259,7 @@ function widgetToScreen(widget, size) {
   let action = "send_layout";
   let data = {};
   let text;
+  let rotate;
 
   const needEntity = () => { if (!e) throw new Error("need_entity"); };
 
@@ -271,6 +303,15 @@ function widgetToScreen(widget, size) {
       data = iconTextLayout(size, w.icon || "", String(w.text || ""), color,
         w.scroll ? { text_scroll: true } : {});
       break;
+    case "album": {
+      // One screen that shows the next photo each time it comes up.
+      const photos = (w.photos || []).filter(Boolean);
+      if (!photos.length) throw new Error("need_photo");
+      action = "show_drawing";
+      data = { name: photos[0] };
+      rotate = photos.map((name) => ({ name }));
+      break;
+    }
     case "drawing":
       if (!w.drawing) throw new Error("need_entity");
       action = "show_drawing";
@@ -310,6 +351,7 @@ function widgetToScreen(widget, size) {
   };
   if (action === "text") screen.text = text;
   else screen.data = data;
+  if (rotate) screen.rotate = rotate;
   if (conditions.length === 1) screen.show_if = `{{ ${conditions[0]} }}`;
   else if (conditions.length > 1) screen.show_if = `{{ ${conditions.map((c) => `(${c})`).join(" and ")} }}`;
   return screen;
@@ -333,6 +375,7 @@ function screensForService(screens) {
     if (s.action === "text") out.text = (s.data || {}).value ?? s.text ?? "";
     else out.data = s.data || {};
     if (s.show_if) out.show_if = s.show_if;
+    if (s.rotate) out.rotate = s.rotate;
     if (s.widget) out.widget = s.widget;
     return out;
   });
@@ -530,6 +573,16 @@ const STYLES = `
   .field-row > .field.narrow { flex: 0 0 100px; }
   .check { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 14px; }
   .actions { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+  .album { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .thumb { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 6px; border-radius: 10px;
+    border: var(--lp-border); background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; min-width: 0; }
+  .thumb img { width: 100%; image-rendering: pixelated; background: #000; border-radius: 4px; }
+  .thumb.on { border-color: var(--lp-accent); background: var(--lp-soft); }
+  .thumb .n { position: absolute; top: 2px; right: 2px; min-width: 20px; height: 20px; border-radius: 10px;
+    background: var(--lp-accent); color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; }
+  .thumb:not(.on) .n { display: none; }
+  .thumb .cap { font-size: 12px; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .newphoto { border: var(--lp-border); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
   .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 20; padding: 10px 16px;
     border-radius: 8px; background: var(--primary-text-color); color: var(--primary-background-color); font-size: 14px; }
   .empty { padding: 32px; text-align: center; color: var(--secondary-text-color); }
@@ -1078,14 +1131,15 @@ class BleLedPixelPanel extends HTMLElement {
         const type = target.dataset.type;
         const widget = { type, name: pt(this._hass, `w_${type}`), duration: 10, color: "#ffffff" };
         if (type === "energy") widget.icon = "mdi:flash";
-        if (type === "drawing") await this._loadDrawings();
+        if (type === "album") widget.photos = [];
+        if (type === "drawing" || type === "album") await this._loadDrawings();
         this._dialog = { kind: "edit", index: -1, widget, size: this._size(d) };
         this._render(); break;
       }
       case "edit-screen": {
         const index = Number(target.dataset.index);
         const widget = screenToWidget(d.carousel.screens[index]);
-        if (widget.type === "drawing") await this._loadDrawings();
+        if (widget.type === "drawing" || widget.type === "album") await this._loadDrawings();
         this._dialog = { kind: "edit", index, widget, size: this._size(d) };
         this._render(); break;
       }
@@ -1095,6 +1149,17 @@ class BleLedPixelPanel extends HTMLElement {
       case "close-backdrop": if (ev.target === target) { this._dialog = null; this._render(); } break;
       case "dialog-cancel": this._dialog = null; this._render(); break;
       case "dialog-save": await this._saveWidget(d); break;
+      case "album-add": this.shadowRoot.querySelector(".dialog .album-file")?.click(); break;
+      case "album-toggle": {
+        this._collectDialog();
+        const w = this._dialog.widget;
+        const name = target.dataset.name;
+        const photos = w.photos || [];
+        w.photos = photos.includes(name) ? photos.filter((x) => x !== name) : [...photos, name];
+        this._render(); break;
+      }
+      case "album-cancel-photo": this._collectDialog(); this._dialog.newPhoto = null; this._render(); break;
+      case "album-save-photo": await this._saveAlbumPhoto(); break;
       case "dialog-delete": {
         if (!confirm(pt(this._hass, "confirm_delete"))) return;
         const index = this._dialog.index;
@@ -1187,7 +1252,7 @@ class BleLedPixelPanel extends HTMLElement {
     try {
       screen = widgetToScreen(this._dialog.widget, this._size(d));
     } catch (err) {
-      this._toast(pt(this._hass, err.message === "bad_json" ? "bad_json" : "need_entity"));
+      this._toast(pt(this._hass, ["bad_json", "need_photo"].includes(err.message) ? err.message : "need_entity"));
       return;
     }
     const screens = screensForService(d.carousel?.screens || []);
@@ -1238,6 +1303,27 @@ class BleLedPixelPanel extends HTMLElement {
           + `<div class="field-row">${f("icon", `<input type="text" data-field="icon" value="${esc(w.icon || "")}" placeholder="mdi:heart">`)}${colorField}</div>`
           + check("scroll", "scroll");
         break;
+      case "album": {
+        const chosen = w.photos || [];
+        const all = this._drawings || [];
+        const np = this._dialog.newPhoto;
+        fields = `<div class="field"><label>${esc(pt(h, "album_hint"))}</label>
+          <div class="album">${all.length ? all.map((x) => {
+            const i = chosen.indexOf(x.name);
+            return `<button class="thumb ${i >= 0 ? "on" : ""}" data-action="album-toggle" data-name="${esc(x.name)}">
+              <img src="data:image/png;base64,${x.data}" alt=""><span class="n">${i >= 0 ? i + 1 : ""}</span>
+              <span class="cap">${esc(x.name)}</span></button>`;
+          }).join("") : `<span class="muted">${esc(pt(h, "no_photos"))}</span>`}</div></div>
+          ${np ? `<div class="newphoto"><ble-led-pixel-photo-frame class="album-frame"></ble-led-pixel-photo-frame>
+            <div class="field-row">${f("photo_name", `<input type="text" class="photo-name" value="${esc(np.name)}">`)}
+              <div class="field" style="flex:none;flex-direction:row;gap:8px">
+                <button class="btn" data-action="album-cancel-photo">${esc(pt(h, "cancel"))}</button>
+                <button class="btn primary" data-action="album-save-photo" ${np.busy ? "disabled" : ""}>${esc(pt(h, np.busy ? "converting" : "save_photo"))}</button>
+              </div></div></div>`
+            : `<button class="btn" data-action="album-add" style="margin-bottom:12px">${icon("mdi:image-plus", 18)} ${esc(pt(h, "add_photo"))}</button>`}
+          <input type="file" accept="image/*" class="album-file" hidden>`;
+        break;
+      }
       case "drawing":
         fields = f("drawing", `<select data-field="drawing">${(this._drawings || []).map((x) => `<option ${x.name === w.drawing ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>`);
         break;
@@ -1279,6 +1365,7 @@ class BleLedPixelPanel extends HTMLElement {
     const w = this._dialog?.widget;
     if (!w) return;
     this._wirePhotoFrame(w);
+    this._wireAlbum();
     this.shadowRoot.querySelectorAll("[data-picker]").forEach((slot) => {
       const key = slot.dataset.picker;
       const domains = slot.dataset.domains ? slot.dataset.domains.split(",") : null;
@@ -1310,10 +1397,70 @@ class BleLedPixelPanel extends HTMLElement {
     });
   }
 
+  /** The photo album: pick a photo from this device, frame it, save it. */
+  _wireAlbum() {
+    const input = this.shadowRoot.querySelector(".dialog .album-file");
+    if (!input) return;
+    input.addEventListener("change", async () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      this._collectDialog();
+      try {
+        const data = await shrinkImage(file);
+        if (!this._dialog) return;
+        const name = file.name.replace(/\.[^.]*$/, "").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^[-_]+|[-_]+$/g, "").slice(0, 40);
+        this._dialog.newPhoto = { data, name: name || "foto", focus_x: 0.5, focus_y: 0.5, zoom: 1 };
+      } catch (err) {
+        this._toast(String(err.message || err));
+      }
+      this._render();
+    });
+    const np = this._dialog.newPhoto;
+    const frame = this.shadowRoot.querySelector(".dialog .album-frame");
+    if (!np || !frame) return;
+    const [width, height] = this._dialog.size || [64, 16];
+    frame.hass = this._hass;
+    frame.ratio = width / height;
+    frame.value = { focus_x: np.focus_x, focus_y: np.focus_y, zoom: np.zoom };
+    frame.addEventListener("frame-changed", (ev) => Object.assign(np, ev.detail.value));
+    frame.src = `data:image/jpeg;base64,${np.data}`;
+    const name = this.shadowRoot.querySelector(".dialog .photo-name");
+    name.addEventListener("input", () => { np.name = name.value; });
+  }
+
+  /** Turn the framed photo into pixel art at the display's size and save it. */
+  async _saveAlbumPhoto() {
+    const np = this._dialog?.newPhoto;
+    if (!np || np.busy) return;
+    this._collectDialog();
+    const h = this._hass;
+    const name = String(np.name || "").trim() || "foto";
+    if ((this._drawings || []).some((x) => x.name === name) && !confirm(pt(h, "overwrite"))) return;
+    np.busy = true;
+    this._render();
+    try {
+      const [width, height] = this._dialog.size || [64, 16];
+      const art = await h.callApi("POST", "ble_led_pixel/pixelart", {
+        data: np.data, width, height, crop: "center", focus_x: np.focus_x, focus_y: np.focus_y, zoom: np.zoom,
+      });
+      const saved = await h.callApi("POST", "ble_led_pixel/drawings", { name, data: art.data });
+      await this._loadDrawings();
+      if (!this._dialog) return;
+      const w = this._dialog.widget;
+      w.photos = [...(w.photos || []).filter((x) => x !== saved.name), saved.name];
+      this._dialog.newPhoto = null;
+      this._toast(pt(h, "photo_saved"));
+    } catch (err) {
+      np.busy = false;
+      this._toast(String(err?.body?.message || err?.message || err));
+    }
+    this._render();
+  }
+
   /** The frame to choose the part of a photo screen's photo. */
   _wirePhotoFrame(w) {
     const frame = this.shadowRoot.querySelector(".dialog ble-led-pixel-photo-frame");
-    if (!frame) return;
+    if (!frame || w.type !== "photo") return;
     const [width, height] = this._dialog.size || [64, 16];
     frame.hass = this._hass;
     frame.ratio = width / height;

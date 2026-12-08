@@ -525,6 +525,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             vol.Required("name"): cv.string,
             **screen_fields,
             vol.Optional("show_if"): cv.string,
+            vol.Optional("rotate"): [dict],
             vol.Optional("position"): vol.All(vol.Coerce(int), vol.Range(min=1, max=50)),
         },
         func="async_carousel_add_screen",
