@@ -77,6 +77,11 @@ Een fout "werkt niet" op de pagina na een update: kijk eerst of de browser nog d
 versie draait (tabblad dat al open stond). Ctrl+F5 / herladen lost dat op. HA zet de versie in
 de URL van het script, dus een nieuw geopende pagina haalt altijd de nieuwe.
 
+**Valkuil: contextvariabelen en werkthreads.** `hass.async_add_executor_job` draait in een
+werkthread die de contextvariabelen van de event loop *niet* ziet. Lees zo'n variabele (zoals de
+overgang van de carrousel) dus vóór de executor-aanroep en geef hem mee. Tests die executor-jobs
+direct uitvoeren zien dit niet; laat zo'n test een echte thread gebruiken (`run_in_executor`).
+
 ## Testen op echte hardware
 
 Bluetooth werkt vanaf deze Mac **alleen via het Terminal-paneel** van de Claude-app, niet via de

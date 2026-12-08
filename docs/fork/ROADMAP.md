@@ -22,9 +22,9 @@ De branches zijn gestapeld: elke branch begint op de vorige. Een PR naar upstrea
 deze volgorde, of een branch wordt eerst op `main` gerebased.
 
 ```
-main ── send-image-bytes ── panel-group ── pixel-art ── pixel-editor-card ── carousel ── group-layouts ── manage-panel ── group-size ── flow-menu-fix ── panel-redesign ── carousel-start-fix ── wake-effects ── photo-album ── startup-log-fix ── carousel-style
-                                                                                                                                                                                                                                                                │
-fork-main (docs + alles hierboven, versie 2.6.0-fork.11) ◄──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+main ── send-image-bytes ── panel-group ── pixel-art ── pixel-editor-card ── carousel ── group-layouts ── manage-panel ── group-size ── flow-menu-fix ── panel-redesign ── carousel-start-fix ── wake-effects ── photo-album ── startup-log-fix ── carousel-style ── transition-thread-fix
+                                                                                                                                                                                                                                                                                         │
+fork-main (docs + alles hierboven, versie 2.6.0-fork.12) ◄───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 Stap 2 en 3 zitten samen in één branch, `feature/panel-group`: mirror en span delen
@@ -47,6 +47,7 @@ config flow, entiteiten en verzendlaag (zie [D-006](DECISIONS.md)).
 | 6f | `feature/photo-album` | Fotoalbum-scherm: foto van telefoon kiezen, kader, opslaan als pixelart (bij de tekeningen); album toont elke ronde de volgende foto, om de beurt met andere schermen (`rotate`) | 🔄 gebouwd, getest met unittests en in de browser met nep-HA |
 | fix | `feature/startup-log-fix` | Twee fouten in het HA-log bij elke start: pagina dubbel geregistreerd, `group.py` gezien als groepsplatform van HA | 🔄 gevonden in het log van HA via ha-mcp |
 | 6g | `feature/carousel-style` | Overgangen tussen carrouselschermen (klapklok, pixel voor pixel, inregenen, opzij duwen, omhoog schuiven, laadbalk, cirkel, vervagen, willekeurig) en kleurthema's (4 kleuren, 7 kant-en-klaar + eigen) | 🔄 gebouwd, getest met unittests en in de browser met nep-HA; GIF-tijd gemeten op test1 (1,4 s); nog bekijken op het paneel |
+| fix | `feature/transition-thread-fix` | Overgangen speelden nooit: de instelling werd gelezen in een werkthread, die de contextvariabele van de carrousel niet ziet | 🔄 gevonden in HA (verzendtijd 0,25 s i.p.v. ~1,4 s) |
 | 7 | — | Testen in HA met beide panelen ([INSTALL.md](INSTALL.md)); bevindingen hieronder | ⬜ (Jeroen) |
 
 ## Wat na de test nog open staat
