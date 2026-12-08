@@ -618,6 +618,9 @@ out is easy and undoing it needs physical access to the power supply.
 
 ### Fixed
 
+- **Carousel transitions never played.** The transition was looked up in
+  the executor thread that builds the picture, where the carousel's context
+  variable is not visible; it is now read on the event loop and passed in.
 - **Errors in the log at every start.** The LED Panels page was registered
   once per panel and group at the same moment, and all but the first
   attempt logged "method GET is already registered". Home Assistant's group

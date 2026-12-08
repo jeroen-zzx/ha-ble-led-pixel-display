@@ -96,15 +96,17 @@ def test_animated_new_picture_gets_no_transition():
 
 
 def test_only_inside_use_transition():
-    assert transitions.transition_for_send(png(RED), png(BLUE), ".png", W, H) is None
+    assert transitions.current() is None
     with transitions.use_transition("dissolve", ACCENT):
-        made = transitions.transition_for_send(png(RED), png(BLUE), ".png", W, H)
+        spec = transitions.current()
+        made = transitions.transition_for_send(png(RED), png(BLUE), ".png", W, H, spec=spec)
         assert made is not None and made[1] == ".gif"
         # Not when saving to a slot, and not without an old picture.
-        assert transitions.transition_for_send(png(RED), png(BLUE), ".png", W, H, save_slot=2) is None
-        assert transitions.transition_for_send(None, png(BLUE), ".png", W, H) is None
+        assert transitions.transition_for_send(png(RED), png(BLUE), ".png", W, H, save_slot=2, spec=spec) is None
+        assert transitions.transition_for_send(None, png(BLUE), ".png", W, H, spec=spec) is None
     with transitions.use_transition("none"):
-        assert transitions.transition_for_send(png(RED), png(BLUE), ".png", W, H) is None
+        assert transitions.current() is None
+    assert transitions.transition_for_send(png(RED), png(BLUE), ".png", W, H, spec=None) is None
     assert transitions.current() is None
 
 

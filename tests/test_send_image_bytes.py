@@ -108,6 +108,13 @@ def test_inside_a_carousel_transition_a_still_picture_becomes_a_transition_gif(m
     # The real plan builder, which is where the transition is made.
     api._make_image_plan = api_module.BleLedPixelAPI._make_image_plan.__get__(api)
 
+    # Like Home Assistant: executor jobs run in a worker thread, which does
+    # not see the carousel's context variable.
+    async def in_thread(job, *args):
+        return await asyncio.get_running_loop().run_in_executor(None, job, *args)
+
+    api._hass.async_add_executor_job = in_thread
+
     async def scenario():
         await api.send_image_bytes(png(64, 16))          # what the panel shows now
         with use_transition("wipe", (0, 255, 0)):
