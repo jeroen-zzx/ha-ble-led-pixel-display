@@ -6,13 +6,21 @@
   **Put live Home Assistant data on a cheap Bluetooth LED panel — text, images, animated GIFs, Material Design Icons and composed layouts.**
   A custom integration for LED pixel matrix displays that speak the iPIXEL Color protocol, sold as **BGLight** and as the **B.K. Light LED Pixel Board** at Action. Fully local over Bluetooth LE — no cloud, no vendor app, no account.
 
-  [![Marketplace](https://img.shields.io/badge/Marketplace-Default-41BDF5?style=for-the-badge)](https://my.home-assistant.io/redirect/marketplace_browse/)
-  [![Release](https://img.shields.io/github/v/release/sphings79/ha-ble-led-pixel-display?style=for-the-badge&color=7C7CF5)](https://github.com/sphings79/ha-ble-led-pixel-display/releases)
+  [![Fork version](https://img.shields.io/github/v/tag/jeroen-zzx/ha-ble-led-pixel-display?style=for-the-badge&color=7C7CF5&label=fork)](https://github.com/jeroen-zzx/ha-ble-led-pixel-display/tags)
+  [![Upstream](https://img.shields.io/github/v/release/sphings79/ha-ble-led-pixel-display?style=for-the-badge&color=555555&label=upstream)](https://github.com/sphings79/ha-ble-led-pixel-display)
   [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-41BDF5?style=for-the-badge)](https://www.home-assistant.io)
   [![License](https://img.shields.io/badge/License-GPL--3.0-3ddc97?style=for-the-badge)](LICENSE)
 
-  **English** · [Deutsch](README.de.md)
+  **English** · [Deutsch](README.de.md) <sub>(the German page describes the original, without this fork's additions)</sub>
 </div>
+
+> [!NOTE]
+> **This is a fork** of [sphings79/ha-ble-led-pixel-display](https://github.com/sphings79/ha-ble-led-pixel-display).
+> It adds panel groups, photos as pixel art, a drawing card, a carousel with notifications,
+> transitions and colour themes, a photo album, a wake light and an **LED Panels** page in the
+> sidebar to manage it all — see [What this fork adds](#what-this-fork-adds). Everything of the
+> original still works the same; the additions are offered back as pull requests.
+> To install this fork, see [Installing this fork](#installing-this-fork).
 
 <div align="center">
   <img src="assets/panels.gif" alt="Animation: a 64x16 BLE LED pixel panel cycling through H 99M 62, PV 2400W, SoC 78% and B 1557W, beside a 32x32 panel showing a heart, a sun, a battery and a lightning bolt" width="100%">
@@ -22,11 +30,13 @@
 
 ## Table of contents
 
+- [What this fork adds](#what-this-fork-adds)
 - [What this integration does](#what-this-integration-does)
 - [Supported devices](#supported-devices)
 - [The bundled picture gallery](#the-bundled-picture-gallery)
 - [Actions](#actions)
 - [Installation](#installation)
+  - [Installing this fork](#installing-this-fork)
 - [Entities you get](#entities-you-get)
 - [Display modes](#display-modes)
 - [Panel groups: mirror, side by side or stacked](#panel-groups-mirror-side-by-side-or-stacked)
@@ -38,7 +48,7 @@
 - [Avoiding flicker: how updates actually work](#avoiding-flicker-how-updates-actually-work)
 - [Examples](#examples)
 - [Fonts](#fonts)
-- [Why this fork exists](#why-this-fork-exists)
+- [History: why this integration is a fork](#history-why-this-integration-is-a-fork)
 - [Troubleshooting](#troubleshooting)
 - [FAQ](#faq)
 - [Further documentation](#further-documentation)
@@ -46,6 +56,27 @@
 - [Contributing](#contributing)
 - [Disclaimer](#disclaimer)
 - [License](#license)
+
+## What this fork adds
+
+Built for two 64×16 panels (Action / B.K. Light) driven as one, and tested in a real Home
+Assistant. In short:
+
+| | What | Where to read more |
+|---|---|---|
+| 🧩 | **Panel groups**: several panels as one display — mirrored, side by side (128×16), stacked (64×32) or as a 2×2 grid; resync button when they drift apart | [Panel groups](#panel-groups-mirror-side-by-side-or-stacked) |
+| 🖼️ | **Photos as pixel art**: a photo converted to the panel's size, with a frame to drag and zoom to the part you want | [Photos as pixel art](#photos-as-pixel-art) |
+| ✏️ | **Pixel editor card**: draw pixel by pixel on your phone, save drawings, send them | [Pixel editor card](#pixel-editor-card-draw-and-send) |
+| 🎠 | **Carousel and notifications**: screens that take turns (sensor values, energy, weather, calendar, clock, text, drawings, photos), each optionally *only when* a condition holds; notifications with a priority that interrupt | [Carousel and notifications](#carousel-and-notifications) |
+| ✨ | **Transitions and colour themes**: flip clock, pixel by pixel, raining in, push aside, slide up, loading bar, circle or fade between screens, played by the panel itself; seven colour themes or your own four colours | [Transitions and colour themes](#carousel-and-notifications) |
+| 📷 | **Photo album**: pick photos on your phone, frame and save them, and the album shows the next one each time — between your other screens | [The LED Panels page](#the-led-panels-page) |
+| ⏰ | **Wake light** for a child's room: red until it is time to get up, then green, coming on slowly in a chosen way (loading bar, circle, sunrise, sparkle...) and dimmer than the panel's lowest brightness | [Wake light](#wake-light-red-until-it-is-time-to-get-up) |
+| 🗂️ | **LED Panels page** in the sidebar: every panel and group as a card, with a page per display for power, brightness, text, layout and rotation, carousel, style, wake light and notifications | [The LED Panels page](#the-led-panels-page) |
+
+New actions: `send_image_data`, `send_photo`, `show_drawing`,
+`set_carousel`, `carousel_add_screen`, `carousel_remove_screen`, `carousel_next`,
+`show_notification`, `dismiss_notification` and `set_wake_light`. The full list of changes
+is in the [changelog](CHANGELOG.md) under *Unreleased*.
 
 ## What this integration does
 
@@ -339,6 +370,28 @@ It shows what Home Assistant last sent to the panel successfully, including what
 - A GIF (an animated layout or image file) shows its first frame only.
 
 ## Installation
+
+### Installing this fork
+
+The fork uses the same domain (`ble_led_pixel`) as the original, so it **replaces** it: your
+panels, entities and automations stay as they are.
+
+**By hand (simplest):**
+
+1. Download the code of this fork: **Code → Download ZIP** on the `fork-main` branch, or the
+   zip of a [tag](https://github.com/jeroen-zzx/ha-ble-led-pixel-display/tags) such as
+   `v2.6.0-fork.12`.
+2. Replace the folder `custom_components/ble_led_pixel` in your Home Assistant configuration
+   with the one from the zip.
+3. Restart Home Assistant.
+4. Reload the browser page with **Ctrl+F5** (or close and reopen the app), so the LED Panels page
+   and the cards load the new version. A tab that was already open keeps running the old one.
+
+**Through the Marketplace or HACS:** add `https://github.com/jeroen-zzx/ha-ble-led-pixel-display`
+as a *custom repository* of type *Integration*, then install **BLE LED Pixel Display** from it.
+This replaces the original from the default list.
+
+The sections below install the **original** integration, without this fork's additions.
 
 ### Marketplace (Home Assistant 2026.11 and newer)
 
@@ -1001,7 +1054,7 @@ Bundled: `3x5-de`, `WP7xn`, `OpenSans-Light`, `Lepidos`, `VCR_OSD_MONO`, `Silksc
 
 > **Why the paths matter:** pypixelcolor also has built-in font names, but they are not stable — 0.4 shipped `CUSONG`, `SIMSUN` and `VCR_OSD_MONO`, later versions replaced all three with a single `UNIFONT`. Upstream passed those names straight through, so a library update would have changed or broken the font. This fork resolves everything to a file path instead, and ships `VCR_OSD_MONO` so it is always available.
 
-## Why this fork exists
+## History: why this integration is a fork
 
 This continues [cagcoach/ha-ipixel-color](https://github.com/cagcoach/ha-ipixel-color) by Christian Grund, which has had no commits since December 2025 while pull requests and issues piled up. It merges the image, MDI icon and layout work from [tigers75](https://github.com/tigers75/ha-ipixel-color) and adds fixes of its own — among them the font fallback above, and pinning `pypixelcolor` below 0.5 because the library has since removed the fonts that existing installations depend on.
 
