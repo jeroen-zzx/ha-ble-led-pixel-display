@@ -602,6 +602,14 @@ out is easy and undoing it needs physical access to the power supply.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Errors in the log at every start.** The LED Panels page was registered
+  once per panel and group at the same moment, and all but the first
+  attempt logged "method GET is already registered". Home Assistant's group
+  integration also read the integration's `group.py` (panel groups) as an
+  entity-group platform and logged an AttributeError.
+
 ### Added
 
 - **A photo album screen.** On the LED Panels page a photo is picked on the

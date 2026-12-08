@@ -22,7 +22,7 @@ from collections.abc import Awaitable, Callable, Iterable
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
 
@@ -262,3 +262,14 @@ def group_device_info(group: PanelGroup) -> DeviceInfo:
         manufacturer="BLE LED Pixel Display",
         model="Panel group",
     )
+
+
+@callback
+def async_describe_on_off_states(hass: HomeAssistant, registry: Any) -> None:
+    """Nothing to describe.
+
+    Home Assistant's group integration reads the ``group.py`` of every
+    integration as its group platform. This file is about panel groups, not
+    entity groups, so it adds no on/off states; without this function Home
+    Assistant logs an error at every start.
+    """
