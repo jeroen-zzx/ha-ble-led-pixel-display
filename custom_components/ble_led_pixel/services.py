@@ -557,6 +557,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
         },
         func="async_show_notification",
     )
+    from .wake_effects import EFFECTS as WAKE_EFFECTS
     from .wakelight import MODES as WAKE_MODES
 
     time_string = vol.Match(r"^\d{1,2}:\d{2}(:\d{2})?$")
@@ -577,6 +578,11 @@ def async_setup_services(hass: HomeAssistant) -> None:
             vol.Optional("turn_off"): cv.boolean,
             vol.Optional("red_color"): rgb,
             vol.Optional("green_color"): rgb,
+            vol.Optional("red_effect"): vol.In(WAKE_EFFECTS),
+            vol.Optional("green_effect"): vol.In(WAKE_EFFECTS),
+            vol.Optional("red_minutes"): vol.All(vol.Coerce(float), vol.Range(min=0, max=120)),
+            vol.Optional("green_minutes"): vol.All(vol.Coerce(float), vol.Range(min=0, max=120)),
+            vol.Optional("strength"): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
         },
         func="async_set_wake_light",
     )

@@ -1727,3 +1727,68 @@ set_wake_light:
       name: Green colour
       selector:
         color_rgb:
+    red_effect:
+      name: Red effect
+      description: >
+        How red comes on: instant, fade (slowly brighter), left_to_right or
+        right_to_left (a loading bar), bottom_up, center_out (a growing
+        circle), outside_in, sunrise or sparkle (pixel by pixel).
+      required: false
+      selector:
+        select:
+          options:
+            - "instant"
+            - "fade"
+            - "left_to_right"
+            - "right_to_left"
+            - "bottom_up"
+            - "center_out"
+            - "outside_in"
+            - "sunrise"
+            - "sparkle"
+    red_minutes:
+      name: Red fills in (minutes)
+      description: How long the red effect takes to fill the display.
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 120
+          step: 0.5
+          unit_of_measurement: min
+    green_effect:
+      name: Green effect
+      description: How green comes on; the same effects as red.
+      required: false
+      selector:
+        select:
+          options:
+            - "instant"
+            - "fade"
+            - "left_to_right"
+            - "right_to_left"
+            - "bottom_up"
+            - "center_out"
+            - "outside_in"
+            - "sunrise"
+            - "sparkle"
+    green_minutes:
+      name: Green fills in (minutes)
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 120
+          step: 0.5
+          unit_of_measurement: min
+    strength:
+      name: Colour strength
+      description: >
+        The colours at this percentage. Lower than the lowest brightness of
+        the panel allows, for a dark bedroom.
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"

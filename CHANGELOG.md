@@ -604,6 +604,14 @@ out is easy and undoing it needs physical access to the power supply.
 
 ### Added
 
+- **The wake light comes on slowly, in a chosen way.** Red and green each get
+  an effect (instant, fade, loading bar left or right, rising, circle from the
+  middle, from the edges inward, sunrise, sparkle) and a number of minutes to
+  fill the display, plus a colour strength that dims the colours below the
+  panel's lowest brightness. The page previews each effect. New
+  `set_wake_light` fields: `red_effect`, `red_minutes`, `green_effect`,
+  `green_minutes`, `strength`. The display shows a filling picture instead of
+  the moon and sun icons.
 - **Resync for groups.** A group remembers what it shows; its new Resync
   button sends that to all panels again at the same moment, for when they
   have drifted apart.
