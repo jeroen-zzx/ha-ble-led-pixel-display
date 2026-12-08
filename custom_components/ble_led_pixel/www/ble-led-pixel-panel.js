@@ -46,6 +46,11 @@ const PANEL_TEXTS = {
     days: "Days", red_from: "Red from", green_from: "Green from", off_at: "Off at",
     turn_off_end: "Switch off afterwards", auto: "Auto", red: "Red", green: "Green",
     wake_by_hand: "set by hand, until the schedule changes something",
+    fill: "Comes on", fill_in: "in", minutes: "min", strength: "Colour strength",
+    strength_hint: "Dims the colours themselves, darker than the lowest brightness.",
+    fx_instant: "At once", fx_fade: "Slowly brighter", fx_left_to_right: "Bar, left to right",
+    fx_right_to_left: "Bar, right to left", fx_bottom_up: "Rising from below", fx_center_out: "Circle, inside out",
+    fx_outside_in: "From the edges inwards", fx_sunrise: "Sunrise", fx_sparkle: "Pixel by pixel",
     notifications: "Notifications", notify_placeholder: "Message", send: "Send", dismiss_all: "Clear all",
     low: "Low", normal: "Normal", high: "High", critical: "Critical",
     open_editor: "Open the pixel editor",
@@ -88,6 +93,11 @@ const PANEL_TEXTS = {
     days: "Dagen", red_from: "Rood vanaf", green_from: "Groen vanaf", off_at: "Uit om",
     turn_off_end: "Daarna uitzetten", auto: "Auto", red: "Rood", green: "Groen",
     wake_by_hand: "met de hand gezet, tot het schema weer iets verandert",
+    fill: "Gaat aan", fill_in: "in", minutes: "min", strength: "Kleursterkte",
+    strength_hint: "Dimt de kleuren zelf, donkerder dan de laagste helderheid.",
+    fx_instant: "In één keer", fx_fade: "Langzaam feller", fx_left_to_right: "Laadbalk, links naar rechts",
+    fx_right_to_left: "Laadbalk, rechts naar links", fx_bottom_up: "Van onder naar boven", fx_center_out: "Cirkel, van binnen naar buiten",
+    fx_outside_in: "Van buiten naar binnen", fx_sunrise: "Zonsopkomst", fx_sparkle: "Pixel voor pixel",
     notifications: "Meldingen", notify_placeholder: "Bericht", send: "Versturen", dismiss_all: "Alles wissen",
     low: "Laag", normal: "Normaal", high: "Hoog", critical: "Kritiek",
     open_editor: "Tekenaar openen",
@@ -115,7 +125,10 @@ PANEL_TEXTS.de = {
   title: "LED-Panels", displays: "Anzeigen", draw: "Zeichnen", add: "Panel oder Gruppe hinzufügen",
   panel: "Panel", group: "Gruppe", on: "An", off: "Aus", back: "Zurück", save: "Speichern",
   carousel: "Karussell", resync: "Synchronisieren", wake: "Wecklicht", notifications: "Meldungen", layout: "Anordnung",
-  red: "Rot", green: "Grün", auto: "Auto", delete: "Löschen", cancel: "Abbrechen",
+  red: "Rot", green: "Grün", fill: "Geht an", strength: "Farbstärke",
+  fx_instant: "Sofort", fx_fade: "Langsam heller", fx_left_to_right: "Balken, links nach rechts",
+  fx_right_to_left: "Balken, rechts nach links", fx_bottom_up: "Von unten nach oben", fx_center_out: "Kreis, von innen nach außen",
+  fx_outside_in: "Von außen nach innen", fx_sunrise: "Sonnenaufgang", fx_sparkle: "Pixel für Pixel", auto: "Auto", delete: "Löschen", cancel: "Abbrechen",
 };
 
 function pt(hass, key) {
@@ -333,6 +346,47 @@ function moveItem(list, index, delta) {
   return copy;
 }
 
+// --- wake light effects (same formula as wake_effects.py) --------------------
+
+const WAKE_EFFECTS = [
+  "instant", "fade", "left_to_right", "right_to_left", "bottom_up",
+  "center_out", "outside_in", "sunrise", "sparkle",
+];
+
+function sparkleRank(x, y) {
+  let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263)) >>> 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+  h = (h ^ (h >>> 16)) >>> 0;
+  return (h % 10007) / 10007;
+}
+
+/** How lit pixel (x, y) is, 0..1, at progress 0..1. Pure. */
+function wakeLevel(effect, width, height, x, y, progress) {
+  const p = Math.min(1, Math.max(0, progress));
+  if (effect === "instant") return 1;
+  if (p <= 0) return 0;
+  if (effect === "fade") return Math.max(0.03, p);
+  const cx = x + 0.5;
+  const cy = y + 0.5;
+  let rank;
+  let scale;
+  if (effect === "left_to_right") { rank = cx / width; scale = width; }
+  else if (effect === "right_to_left") { rank = (width - cx) / width; scale = width; }
+  else if (effect === "bottom_up") { rank = (height - cy) / height; scale = height; }
+  else if (effect === "center_out" || effect === "outside_in") {
+    const reach = Math.hypot(width / 2, height / 2);
+    const distance = Math.hypot(cx - width / 2, cy - height / 2) / reach;
+    rank = effect === "center_out" ? distance : 1 - distance;
+    scale = reach;
+  } else if (effect === "sunrise") {
+    const reach = Math.hypot(width / 2, height);
+    rank = Math.hypot(cx - width / 2, cy - height) / reach;
+    scale = reach;
+  } else if (effect === "sparkle") { rank = sparkleRank(x, y); scale = 40; }
+  else return 1;
+  return Math.min(1, Math.max(0, p * (scale + 1) - rank * scale));
+}
+
 /** Text keys for the positions of a group's panels, per mode. */
 function positionKeys(mode, count) {
   const ends = (first, last) => Array.from({ length: count }, (_, i) =>
@@ -448,6 +502,13 @@ const STYLES = `
   .wake-state { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 10px; background: var(--lp-soft); margin-bottom: 10px; }
   .swatch { width: 14px; height: 14px; border-radius: 50%; border: var(--lp-border); flex: none; }
   .wake-state .swatch { width: 22px; height: 22px; }
+  .row.sub { padding-top: 0; min-height: 40px; }
+  .row.sub + .row, .row + .row.sub { border-top: none; }
+  canvas.fx { width: 96px; height: 24px; flex: none; image-rendering: pixelated; border-radius: 4px; background: #000;
+    border: var(--lp-border); }
+  select.fx-pick { min-width: 150px; flex: 1 1 150px; }
+  .fx-min { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
+  .strength { display: flex; align-items: center; gap: 8px; flex: 1 1 160px; margin-left: auto; }
   .backdrop { position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.7); display: flex; align-items: center;
     justify-content: center; padding: 16px; }
   /* Themes often make cards see-through; the dialog gets the card colour
@@ -520,6 +581,7 @@ class BleLedPixelPanel extends HTMLElement {
 
   disconnectedCallback() {
     clearInterval(this._timer);
+    cancelAnimationFrame(this._fxFrame);
   }
 
   // --- data --------------------------------------------------------------------
@@ -618,6 +680,7 @@ class BleLedPixelPanel extends HTMLElement {
     }
     if (this._dialog) this._wireDialog();
     this._updateLive();
+    this._animateEffects();
     window.scrollTo(0, scroll);
   }
 
@@ -823,24 +886,73 @@ class BleLedPixelPanel extends HTMLElement {
         <button class="switch ${w.enabled ? "on" : ""}" data-action="wake-enabled"></button></div>
       <div class="hint">${esc(pt(h, "wake_hint"))}</div>
       <div class="wake-state"><span class="swatch" style="background:${phaseColor}"></span>
-        <span class="grow">${esc(pt(h, "now"))}: <b>${esc(pt(h, phase))}</b>${w.mode !== "auto" ? ` <span class="muted">· ${esc(pt(h, "wake_by_hand"))}</span>` : ""}</span></div>
+        <span class="grow">${esc(pt(h, "now"))}: <b>${esc(pt(h, phase))}</b>${phase !== "off" && w.progress != null && w.progress < 1 ? ` <span class="muted">· ${Math.round(w.progress * 100)}%</span>` : ""}${w.mode !== "auto" ? ` <span class="muted">· ${esc(pt(h, "wake_by_hand"))}</span>` : ""}</span></div>
       <div class="seg">${["auto", "red", "green", "off"].map((m) => `<button class="${m === w.mode ? "on" : ""}" data-action="wake-mode" data-mode="${m}">${m === "red" || m === "green" ? `<span class="swatch" style="background:${rgbToHex(w[`${m}_color`])}"></span>` : icon(m === "auto" ? "mdi:calendar-clock" : "mdi:power-off", 16)} ${esc(pt(h, m))}</button>`).join("")}</div>
       <div style="${off ? "opacity:.55" : ""}">
       <div class="row wrap"><span class="ic">${icon("mdi:calendar-week")}</span><span class="txt t1">${esc(pt(h, "days"))}</span>
         <span class="days">${dayNames.map((n, i) => `<button class="${w.days.includes(i) ? "on" : ""}" data-action="wake-day" data-day="${i}">${esc(n)}</button>`).join("")}</span></div>
       <div class="row"><span class="ic">${icon("mdi:weather-night")}</span><span class="txt t1">${esc(pt(h, "red_from"))}</span>
         <input type="time" data-change="wake" data-key="on_time" value="${esc(w.on_time)}"><input type="color" data-change="wake" data-key="red_color" value="${rgbToHex(w.red_color)}"></div>
+      ${this._effectRowHtml(w, "red")}
       <div class="row"><span class="ic">${icon("mdi:white-balance-sunny")}</span><span class="txt t1">${esc(pt(h, "green_from"))}</span>
         <input type="time" data-change="wake" data-key="green_time" value="${esc(w.green_time)}"><input type="color" data-change="wake" data-key="green_color" value="${rgbToHex(w.green_color)}"></div>
+      ${this._effectRowHtml(w, "green")}
       <div class="row"><span class="ic">${icon("mdi:power-sleep")}</span><span class="txt t1">${esc(pt(h, "off_at"))}</span>
         <input type="time" data-change="wake" data-key="off_time" value="${esc(w.off_time)}"></div>
       <div class="row"><span class="ic">${icon("mdi:brightness-4")}</span><span class="t1">${esc(pt(h, "brightness"))}</span>
         <input type="range" min="1" max="100" value="${esc(w.brightness)}" data-change="wake" data-key="brightness" data-label="wake-brightness">
         <span class="muted" style="width:32px;text-align:right" data-label-of="wake-brightness">${esc(w.brightness)}</span></div>
+      <div class="row wrap"><span class="ic">${icon("mdi:palette-outline")}</span>
+        <span class="txt" style="flex:1 1 180px;min-width:0"><div class="t1">${esc(pt(h, "strength"))}</div><div class="t2" style="white-space:normal">${esc(pt(h, "strength_hint"))}</div></span>
+        <span class="strength"><input type="range" min="1" max="100" value="${esc(w.strength ?? 100)}" data-change="wake" data-key="strength" data-label="wake-strength">
+        <span class="muted" style="width:40px;text-align:right" data-label-of="wake-strength">${esc(w.strength ?? 100)}%</span></span></div>
       <div class="row"><span class="ic">${icon("mdi:power-off")}</span><span class="txt t1">${esc(pt(h, "turn_off_end"))}</span>
         <button class="switch ${w.turn_off ? "on" : ""}" data-action="wake-turn-off"></button></div>
       </div>
     </div>`;
+  }
+
+  /** How a colour comes on: effect, minutes, and a little moving preview. */
+  _effectRowHtml(w, phase) {
+    const h = this._hass;
+    const effect = w[`${phase}_effect`] || "instant";
+    return `<div class="row sub wrap">
+      <span class="ic">${icon(phase === "red" ? "mdi:progress-clock" : "mdi:progress-check")}</span>
+      <canvas class="fx" width="64" height="16" data-fx="${esc(effect)}" data-color="${rgbToHex(w[`${phase}_color`])}" data-strength="${esc(w.strength ?? 100)}"></canvas>
+      <select class="grow fx-pick" data-change="wake" data-key="${phase}_effect">${WAKE_EFFECTS.map((e) => `<option value="${e}" ${e === effect ? "selected" : ""}>${esc(pt(h, `fx_${e}`))}</option>`).join("")}</select>
+      ${effect === "instant" ? "" : `<span class="fx-min"><span class="muted">${esc(pt(h, "fill_in"))}</span>
+      <input type="number" min="0" max="120" step="0.5" style="width:64px" data-change="wake" data-key="${phase}_minutes" value="${esc(w[`${phase}_minutes`] ?? 0)}">
+      <span class="muted">${esc(pt(h, "minutes"))}</span></span>`}
+    </div>`;
+  }
+
+  /** Play the effect previews: a few seconds filling, a moment full, again. */
+  _animateEffects() {
+    cancelAnimationFrame(this._fxFrame);
+    const canvases = [...this.shadowRoot.querySelectorAll("canvas.fx")];
+    if (!canvases.length) return;
+    const start = performance.now();
+    const tick = (now) => {
+      const t = ((now - start) / 1000) % 4;
+      const progress = Math.min(1, t / 3);
+      for (const c of canvases) {
+        if (!c.isConnected) continue;
+        const ctx = c.getContext("2d");
+        const img = ctx.createImageData(c.width, c.height);
+        const [r, g, b] = hexToRgb(c.dataset.color);
+        const k = Math.max(0.25, Number(c.dataset.strength) / 100); // stay visible on screen
+        for (let y = 0; y < c.height; y++) {
+          for (let x = 0; x < c.width; x++) {
+            const v = wakeLevel(c.dataset.fx, c.width, c.height, x, y, progress) * k;
+            const i = (y * c.width + x) * 4;
+            img.data[i] = r * v; img.data[i + 1] = g * v; img.data[i + 2] = b * v; img.data[i + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, 0, 0);
+      }
+      if (canvases.some((c) => c.isConnected)) this._fxFrame = requestAnimationFrame(tick);
+    };
+    this._fxFrame = requestAnimationFrame(tick);
   }
 
   _notifyCardHtml(d) {
@@ -915,7 +1027,7 @@ class BleLedPixelPanel extends HTMLElement {
     if (el.dataset.bind === "text") el.dataset.touched = "1";
     if (el.dataset.label) {
       const label = this.shadowRoot.querySelector(`[data-label-of="${el.dataset.label}"]`);
-      if (label) label.textContent = el.value;
+      if (label) label.textContent = el.dataset.label === "wake-strength" ? `${el.value}%` : el.value;
     }
     if (el.dataset.bind === "number") {
       const label = this.shadowRoot.querySelector(`[data-bind="number-label"][data-entity="${el.dataset.entity}"]`);
@@ -1031,8 +1143,14 @@ class BleLedPixelPanel extends HTMLElement {
       const key = el.dataset.key;
       let value = el.value;
       if (key.endsWith("_color")) value = hexToRgb(value);
-      if (key === "brightness") value = Number(value);
-      await this._wake(d, { [key]: value });
+      if (["brightness", "strength", "red_minutes", "green_minutes"].includes(key)) value = Number(value);
+      const change = { [key]: value };
+      // An effect needs time to fill: give it some when it had none.
+      const phase = key.replace("_effect", "");
+      if (key.endsWith("_effect") && value !== "instant" && !Number(d.wake_light?.[`${phase}_minutes`])) {
+        change[`${phase}_minutes`] = phase === "red" ? 10 : 2;
+      }
+      await this._wake(d, change);
     } else if (el.dataset.rerender) {
       this._collectDialog();
       this._render();
@@ -1264,5 +1382,5 @@ if (!customElements.get("ble-led-pixel-panel")) {
 }
 
 globalThis.__bleLedPixelPanel = {
-  moveItem, screensForService, screenToWidget, widgetToScreen, conditionExpr, positionKeys, PANEL_VERSION,
+  moveItem, screensForService, screenToWidget, widgetToScreen, conditionExpr, positionKeys, wakeLevel, sparkleRank, PANEL_VERSION,
 };

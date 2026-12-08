@@ -580,9 +580,8 @@ the integration's own entities and actions.
 ### Wake light: red until it is time to get up
 
 For a child's room. On the chosen days the display turns on at the *red*
-time and fills with red (with a dark moon), turns green (with a sun) at the
-*green* time, and goes off at the *off* time — switched off as well, if you
-like. While it runs it is pinned on the carousel: screens and ordinary
+time and fills with red, turns green at the *green* time, and goes off at
+the *off* time — switched off as well, if you like. While it runs it is pinned on the carousel: screens and ordinary
 notifications wait, only a *critical* notification still shows.
 
 The buttons **Auto / Red / Green / Off** set the colour by hand, for example
@@ -601,9 +600,37 @@ data:
   green_time: "07:00"
   off_time: "08:00"
   brightness: 20
+  red_effect: left_to_right   # how red comes on
+  red_minutes: 10             # ... and how long it takes to fill
+  green_effect: instant
+  strength: 30                # colour strength in %
 ```
 
 `mode: green` (or `red`, `off`, `auto`) does what the buttons do.
+
+**Coming on slowly.** All LEDs at once can be too bright in a dark room, even
+at the lowest brightness. Each colour therefore has an *effect* and a number
+of *minutes* in which the display fills:
+
+| Effect | What it does |
+| --- | --- |
+| `instant` | all at once |
+| `fade` | everything together, slowly brighter |
+| `left_to_right`, `right_to_left` | a loading bar |
+| `bottom_up` | rising like water |
+| `center_out` | a circle growing from the middle |
+| `outside_in` | from the edges to the middle |
+| `sunrise` | a half circle rising from the bottom |
+| `sparkle` | pixel by pixel, in a fixed random order |
+
+The display gets a new picture at most every 3 seconds (at most 60 steps), so
+Bluetooth stays quiet. After a restart of Home Assistant the effect continues
+where it would have been. The page shows each effect as a small moving
+preview.
+
+**Colour strength** dims the colours themselves (an RGB value of 255 becomes
+for example 77 at 30%). That goes further than the panel's own brightness,
+whose lowest step is still quite bright.
 
 ## Pixel editor card: draw and send
 

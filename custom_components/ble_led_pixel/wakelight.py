@@ -2,7 +2,9 @@
 
 Meant for a child's room. On the chosen days the display turns on at
 ``on_time`` and shows red, switches to green at ``green_time``, and goes off
-again at ``off_time``. While it runs it is pinned on the carousel, so screens
+again at ``off_time``. Each colour fills the display gradually with an effect
+(a loading bar, a growing circle, a sunrise...) over a chosen number of
+minutes, so the room does not light up all at once; see wake_effects.py. While it runs it is pinned on the carousel, so screens
 and ordinary notifications wait (a critical notification still shows).
 
 The colour can also be set by hand -- to teach that green means "you may get
@@ -11,8 +13,10 @@ schedule changes something, so the next morning runs by itself again.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
-from collections.abc import Callable
+import math
+from collections.abc import Awaitable, Callable
 from datetime import datetime, time, timedelta
 from typing import Any
 
@@ -21,6 +25,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
+from .wake_effects import EFFECTS, render_png_base64
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -39,11 +44,18 @@ DEFAULTS: dict[str, Any] = {
     "turn_off": True,
     "red_color": [255, 0, 0],
     "green_color": [0, 200, 0],
+    # How each colour comes on, and in how many minutes it is complete.
+    "red_effect": "left_to_right",
+    "red_minutes": 10,
+    "green_effect": "instant",
+    "green_minutes": 0,
+    # The colours themselves at this %: dimmer than the lowest brightness.
+    "strength": 100,
 }
 
-# What the display shows in each phase: the whole panel in the colour, with
-# a dark moon or sun in the middle so the meaning does not rest on colour only.
-PHASE_ICONS = {"red": "mdi:weather-night", "green": "mdi:white-balance-sunny"}
+# A new picture at most this often while an effect runs.
+MIN_FRAME_SECONDS = 3.0
+MAX_FRAMES = 60
 
 
 def _parse_time(value: Any, name: str) -> time:
@@ -75,6 +87,13 @@ def normalize_settings(raw: dict[str, Any]) -> dict[str, Any]:
         if not (isinstance(color, (list, tuple)) and len(color) == 3):
             raise ServiceValidationError(f"{key} must be [r, g, b].")
         settings[key] = [max(0, min(255, int(c))) for c in color]
+    for phase in ("red", "green"):
+        if settings[f"{phase}_effect"] not in EFFECTS:
+            raise ServiceValidationError(
+                f"{phase}_effect must be one of {', '.join(EFFECTS)}."
+            )
+        settings[f"{phase}_minutes"] = max(0.0, min(120.0, float(settings[f"{phase}_minutes"])))
+    settings["strength"] = max(1, min(100, int(settings["strength"])))
     return settings
 
 
@@ -119,6 +138,7 @@ class WakeLight:
         *,
         store: Any = None,
         now: Callable[[], datetime] | None = None,
+        sleep: Callable[[float], Awaitable[Any]] = asyncio.sleep,
     ) -> None:
         self.hass = hass
         self.key = key
@@ -138,6 +158,10 @@ class WakeLight:
         self.override_until: datetime | None = None
         self.phase = "off"
         self._listeners: list[Callable[[], None]] = []
+        self._sleep = sleep
+        # The running effect: sends the next picture until the colour is full.
+        self._animation: asyncio.Task | None = None
+        self.progress = 0.0
 
     async def async_load(self) -> None:
         stored = await self._store.async_load() or {}
@@ -154,6 +178,7 @@ class WakeLight:
         return {
             **self.settings,
             "phase": self.phase,
+            "progress": round(self.progress, 2),
             "mode": self.override or "auto",
             "override_until": self.override_until.isoformat() if self.override_until else None,
         }
@@ -189,8 +214,10 @@ class WakeLight:
         if wanted == self.phase and not (force and wanted != "off"):
             return
         previous, self.phase = self.phase, wanted
+        self.stop()
         try:
             if wanted == "off":
+                self.progress = 0.0
                 self._carousel.unpin()
                 if self.settings["turn_off"] and previous != "off":
                     await self._service("switch", "turn_off", "power", "switch")
@@ -201,19 +228,96 @@ class WakeLight:
                         "number", "set_value", "brightness", "number",
                         {"value": self.settings["brightness"]},
                     )
-                self._carousel.pin(self._screen(wanted))
+                await self._start_effect(wanted)
         finally:
             for listener in list(self._listeners):
                 listener()
 
-    def _screen(self, phase: str) -> dict[str, Any]:
-        color = self.settings[f"{phase}_color"]
-        dark = [c // 5 for c in color]
+    # --- the effect ----------------------------------------------------------
+
+    def stop(self) -> None:
+        """Stop a running effect (the picture on the display stays)."""
+        task, self._animation = self._animation, None
+        if task is not None and not task.done():
+            task.cancel()
+
+    def _phase_started(self, phase: str) -> datetime:
+        """When this colour began: now when set by hand, else its time today.
+
+        So after a restart in the middle of the morning the effect continues
+        where it would have been instead of starting over.
+        """
+        now = self._now()
+        if self.override is not None:
+            return now
+        moment = _parse_time(self.settings["on_time" if phase == "red" else "green_time"], "time")
+        started = datetime.combine(now.date(), moment, tzinfo=now.tzinfo)
+        return started if started <= now else now
+
+    def _size(self) -> tuple[int, int]:
+        entity_id = self._entity_id("preview", "image")
+        states = getattr(self.hass, "states", None)
+        state = states.get(entity_id) if (states is not None and entity_id) else None
+        attrs = getattr(state, "attributes", None) or {}
+        try:
+            width, height = int(attrs.get("width") or 0), int(attrs.get("height") or 0)
+        except (TypeError, ValueError):
+            width = height = 0
+        return (width, height) if width > 0 and height > 0 else (64, 16)
+
+    def _frame(self, phase: str, progress: float) -> dict[str, Any]:
+        width, height = self._size()
+        data = render_png_base64(
+            self.settings[f"{phase}_effect"], width, height, progress,
+            self.settings[f"{phase}_color"], self.settings["strength"],
+        )
         return {
             "name": f"wake light: {phase}",
-            "action": "send_mdi_icon",
-            "data": {"icon": PHASE_ICONS[phase], "color": dark, "bg_color": color},
+            "action": "send_image_data",
+            "data": {"data": data},
         }
+
+    async def _start_effect(self, phase: str) -> None:
+        started = self._phase_started(phase)
+        ramp = 0.0
+        if self.settings[f"{phase}_effect"] != "instant":
+            ramp = self.settings[f"{phase}_minutes"] * 60.0
+        steps = max(1, min(MAX_FRAMES, int(ramp // MIN_FRAME_SECONDS)))
+        step = self._show_step(phase, started, ramp, steps, None)
+        if step < steps:
+            create = getattr(self.hass, "async_create_background_task", None)
+            coro = self._animate(phase, started, ramp, steps, step)
+            self._animation = (
+                create(coro, f"{DOMAIN} wake light {self.key}") if create
+                else asyncio.get_running_loop().create_task(coro)
+            )
+
+    def _show_step(
+        self, phase: str, started: datetime, ramp: float, steps: int, last: int | None
+    ) -> int:
+        """Pin the picture of this moment if it differs from the last one."""
+        elapsed = (self._now() - started).total_seconds()
+        progress = 1.0 if ramp <= 0 else min(1.0, max(0.0, elapsed / ramp))
+        step = math.floor(progress * steps)
+        if step != last:
+            self.progress = step / steps
+            self._carousel.pin(self._frame(phase, self.progress))
+        return step
+
+    async def _animate(
+        self, phase: str, started: datetime, ramp: float, steps: int, step: int
+    ) -> None:
+        while step < steps:
+            elapsed = (self._now() - started).total_seconds()
+            await self._sleep(max(MIN_FRAME_SECONDS, (step + 1) / steps * ramp - elapsed))
+            if self.phase != phase:
+                return
+            try:
+                step = self._show_step(phase, started, ramp, steps, step)
+            except Exception:  # noqa: BLE001 - try again at the next step
+                _LOGGER.exception("Wake light %s: could not draw the next step", self.key)
+            for listener in list(self._listeners):
+                listener()
 
     async def _service(
         self, domain: str, service: str, suffix: str, platform: str,
@@ -244,6 +348,7 @@ async def async_setup_wake_light(
         lambda suffix, platform: get_entity_id_by_unique_id(hass, address, suffix, platform),
     )
     await light.async_load()
+    entry.async_on_unload(light.stop)
     hass.data.setdefault(WAKE_LIGHTS_KEY, {})[entry.entry_id] = light
 
     async def _tick(_now: Any = None) -> None:
