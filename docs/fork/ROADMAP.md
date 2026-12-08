@@ -23,8 +23,8 @@ deze volgorde, of een branch wordt eerst op `main` gerebased.
 
 ```
 main ── send-image-bytes ── panel-group ── pixel-art ── pixel-editor-card ── carousel ── group-layouts ── manage-panel ── group-size ── flow-menu-fix ── panel-redesign ── carousel-start-fix ── wake-effects
-                                                                                                                                                                         │
-fork-main (docs + alles hierboven, versie 2.6.0-fork.8) ◄────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+                                                                                                                                                                                                            │
+fork-main (docs + alles hierboven, versie 2.6.0-fork.8) ◄───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 Stap 2 en 3 zitten samen in één branch, `feature/panel-group`: mirror en span delen
