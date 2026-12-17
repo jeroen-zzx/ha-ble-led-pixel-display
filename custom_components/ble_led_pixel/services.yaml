@@ -1851,3 +1851,146 @@ set_wake_light:
           min: 1
           max: 100
           unit_of_measurement: "%"
+    ramp_enabled:
+      name: Brightness ramp
+      description: Let the panel's brightness build up (or die away) on the wake light's days.
+      required: false
+      selector:
+        boolean:
+    ramp_start:
+      name: Ramp starts at
+      required: false
+      example: "07:00"
+      selector:
+        time:
+    ramp_minutes:
+      name: Ramp takes (minutes)
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 240
+          unit_of_measurement: min
+    ramp_from:
+      name: Ramp from (dark end)
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+    ramp_to:
+      name: Ramp to (bright end)
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 100
+          unit_of_measurement: "%"
+    ramp_down:
+      name: Light to dark
+      description: >
+        Run the ramp the other way: from the bright end to the dark end, then
+        turn the panel off. A night light that slowly goes out.
+      required: false
+      selector:
+        boolean:
+
+set_walkers:
+  name: Set walking animals
+  description: >
+    Now and then an animal (or a saved drawing) walks across what the panel
+    shows, at a random moment every min to max minutes, between two times on
+    the chosen days. Panels only, not groups.
+  target:
+    entity:
+      integration: ble_led_pixel
+      domain: text
+  fields:
+    enabled:
+      name: Enabled
+      required: false
+      selector:
+        boolean:
+    days:
+      name: Days
+      description: 0 is Monday, 6 is Sunday.
+      required: false
+      example: "[0, 1, 2, 3, 4, 5, 6]"
+      selector:
+        object:
+    start_time:
+      name: From
+      required: false
+      example: "07:30"
+      selector:
+        time:
+    end_time:
+      name: Until
+      description: Before the start means the window runs past midnight.
+      required: false
+      example: "19:30"
+      selector:
+        time:
+    min_minutes:
+      name: At least every (minutes)
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 240
+          unit_of_measurement: min
+    max_minutes:
+      name: At most every (minutes)
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 240
+          unit_of_measurement: min
+    animals:
+      name: Animals
+      required: false
+      selector:
+        select:
+          multiple: true
+          options:
+            - "rabbit"
+            - "frog"
+            - "bee"
+            - "duck"
+            - "horse"
+    drawings:
+      name: Drawings
+      description: Names of saved drawings that walk along too.
+      required: false
+      selector:
+        object:
+
+show_walker:
+  name: Let an animal walk across
+  description: >
+    One walk right now, over what the panel shows. Without animal or drawing,
+    a random one from the chosen ones.
+  target:
+    entity:
+      integration: ble_led_pixel
+      domain: text
+  fields:
+    animal:
+      name: Animal
+      required: false
+      selector:
+        select:
+          options:
+            - "rabbit"
+            - "frog"
+            - "bee"
+            - "duck"
+            - "horse"
+    drawing:
+      name: Drawing
+      description: The name of a saved drawing.
+      required: false
+      selector:
+        text:

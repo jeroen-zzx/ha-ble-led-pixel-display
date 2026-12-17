@@ -40,7 +40,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
@@ -692,3 +692,21 @@ class CarouselActions:
         from .wakelight import get_wake_light
 
         await get_wake_light(self.hass, self._carousel_entry_id).async_configure(mode, **settings)
+
+    async def async_set_walkers(self, **settings: Any) -> None:
+        """Change when animals walk across the panel (service: set_walkers)."""
+        from .walkers import get_walkers
+
+        await get_walkers(self.hass, self._carousel_entry_id).async_configure(**settings)
+
+    async def async_show_walker(self, animal: str | None = None, drawing: str | None = None) -> None:
+        """Let an animal (or a drawing) walk across now (service: show_walker)."""
+        from .walkers import get_walkers
+
+        who = f"drawing:{drawing}" if drawing else animal
+        walked = await get_walkers(self.hass, self._carousel_entry_id).walk(who, check=False)
+        if not walked:
+            raise HomeAssistantError(
+                "Nothing walked: the panel shows no picture to walk over (plain text), "
+                "or the walk could not be sent."
+            )

@@ -701,6 +701,57 @@ preview.
 for example 77 at 30%). That goes further than the panel's own brightness,
 whose lowest step is still quite bright.
 
+**Brightness building up.** Separately from the colours, the panel's own
+brightness can build up slowly on the wake light's days: from a start time,
+over a number of minutes, from one percentage to another. With *light to
+dark* it runs the other way and the panel goes off at the end — a night
+light that slowly goes out. While the ramp runs, the wake light turns on at
+the ramp's brightness instead of its own.
+
+```yaml
+action: ble_led_pixel.set_wake_light
+target:
+  entity_id: text.bedroom_display
+data:
+  ramp_enabled: true
+  ramp_start: "07:00"
+  ramp_minutes: 30
+  ramp_from: 1      # the dark end, %
+  ramp_to: 40       # the bright end, %
+  ramp_down: false  # true: from 40 to 1, then off
+```
+
+### Animals walking across
+
+Now and then an animal walks across whatever the panel shows: a rabbit, a
+frog, a bee, a duck or a horse, drawn for a panel 16 pixels high. Saved
+drawings (the pixel editor's **Save**) can walk along too: their lit pixels
+are the figure, black is see-through. Walks happen only between two times on
+the chosen days, at a random moment every *min* to *max* minutes, and are
+skipped while the panel is off, while the wake light is still filling in, and
+when the panel shows plain text it draws itself (there is no picture to walk
+over then). Panels only, not groups.
+
+```yaml
+action: ble_led_pixel.set_walkers
+target:
+  entity_id: text.bedroom_display
+data:
+  enabled: true
+  days: [0, 1, 2, 3, 4, 5, 6]
+  start_time: "07:30"
+  end_time: "19:30"
+  min_minutes: 10
+  max_minutes: 20
+  animals: [rabbit, frog, bee, duck, horse]
+  drawings: [my_drawing]
+```
+
+`ble_led_pixel.show_walker` with `animal: duck` (or `drawing: my_drawing`)
+lets one walk across right away. Like the carousel's transitions, a walk is
+one GIF that the panel plays itself and that ends on the picture that was
+there, held for ten minutes.
+
 ## Pixel editor card: draw and send
 
 The integration also brings a second card, **BLE LED Pixel Editor**, for

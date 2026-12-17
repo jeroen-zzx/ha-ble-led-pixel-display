@@ -275,6 +275,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     carousel = await async_setup_carousel(hass, entry, address)
     await async_setup_wake_light(hass, entry, address, carousel)
 
+    from .walkers import async_setup_walkers
+
+    await async_setup_walkers(hass, entry, address, api)
+
     # Set up platforms
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
@@ -337,6 +341,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         await async_unload_carousel(hass, entry.entry_id)
         hass.data.get(WAKE_LIGHTS_KEY, {}).pop(entry.entry_id, None)
+        from .walkers import WALKERS_KEY
+
+        hass.data.get(WALKERS_KEY, {}).pop(entry.entry_id, None)
         # Disconnect from device
         api: BleLedPixelAPI = hass.data[DOMAIN].pop(entry.entry_id)
         async_remove_panel_if_unused(hass, entry.entry_id)

@@ -604,6 +604,18 @@ out is easy and undoing it needs physical access to the power supply.
 
 ### Added
 
+- **Brightness that builds up.** The wake light can raise the panel's
+  brightness step by step from a start time over a number of minutes, from
+  one percentage to another, or the other way round (light to dark, then
+  off). New `set_wake_light` fields `ramp_enabled`, `ramp_start`,
+  `ramp_minutes`, `ramp_from`, `ramp_to`, `ramp_down`. The wake light now
+  checks its schedule every 5 seconds instead of 20.
+- **Animals walking across the panel.** A rabbit, frog, bee, duck or horse
+  (or a saved drawing) walks across what the panel shows, at random moments
+  between two times (walkers.py). New actions `set_walkers` and
+  `show_walker`; a card on the LED Panels page. `send_image_bytes` takes
+  `shown_as`, the still picture to remember for an animation that ends on it.
+
 - **Transitions between carousel screens.** Flip clock, pixel by pixel,
   raining in, push aside, slide up, loading bar, circle and fade, or a
   different one each time; per carousel and per screen. They are built as a
