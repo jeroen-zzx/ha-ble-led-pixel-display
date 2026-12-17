@@ -536,16 +536,20 @@ the sidebar (administrators only). Nothing to configure; it lists every panel
 and group the integration knows, including ones added later.
 
 **Displays** shows a card per panel and group: live preview, on/off, what is
-shown now, and quick buttons for power, the carousel and the next screen. A
-row of chips on top counts panels, groups, running carousels and wake lights.
-A card opens that display's own page:
+shown now, and quick buttons for power, the carousel and the next screen.
+Under the preview a row of small labels says what the display does by itself:
+*Carousel 4*, *Wake light 06:30*, *Ramp 07:00*, *Animals 07:30–19:30*, or
+*Nothing planned* when it only shows what you send. A row of chips on top
+counts panels, groups, running carousels and wake lights.
 
-- **Preview and control**: power, brightness, text for the Display, and the
-  pixel editor.
-- **Layout** (groups): mirror, side by side, stacked or 2×2, and which panel
-  goes where. Saving reloads the group. **Resync** sends what the group shows
-  to all its panels again when they run out of step. **Rotation** (panels):
-  0°, 90°, 180° or 270°.
+A card opens that display's own page. The preview and **What it does** (one
+line per thing that is switched on, with times and what comes next; tap a
+line to go there) stay on the left; the rest is in tabs. A green dot on a tab
+means that part is switched on. Parts that are switched off show only their
+switch: their settings appear once you switch them on.
+
+- **Control**: power, brightness, text for the Display, the pixel editor, and
+  notifications (send a test one with a priority, or clear all).
 - **Carousel**: the screens, with an icon and what each shows. *Add screen*
   asks what the screen should show and gives a form for it, with entity
   pickers instead of YAML:
@@ -567,7 +571,6 @@ A card opens that display's own page:
   use only while `sensor.electricity_price` is above 0.35. The page writes an
   ordinary carousel screen (`send_layout` with templates, and a `show_if`)
   and keeps the form with it, so the screen opens in the same form again.
-- **Wake light**: see below.
 - **Photo album**: *Add photo* picks a photo on your phone or computer;
   drag the frame to the part you want, give it a name and *Save photo*. It
   is turned into pixel art at the display's size and saved with the
@@ -575,7 +578,15 @@ A card opens that display's own page:
   or from an automation with `show_drawing`). Tap saved photos to put them in
   the album; they come in the order you tap them. Between two other screens
   the album gives photo 1, info, photo 2, info, and so on.
-- **Style**: how screens change into each other, and a colour theme. The
+- **Wake light**: the wake light and, as a card of its own, the brightness
+  ramp (see below).
+- **Animals** (panels): see below.
+- **Settings**: what applies to everything the display shows.
+  **Rotation** (panels): 0°, 90°, 180° or 270°. **Layout** (groups): mirror,
+  side by side, stacked or 2×2, and which panel goes where. Saving reloads
+  the group. **Resync** sends what the group shows to all its panels again
+  when they run out of step.
+  **Style**: how the display changes from one picture to the next, and a colour theme. The
   transition (flip clock, pixel by pixel, raining in, push aside, slide up,
   loading bar, circle, fade, or a different one each time) plays as a small
   preview. Seven ready-made themes (Classic, Ocean, Sunset, Forest, Neon,
@@ -583,7 +594,9 @@ A card opens that display's own page:
   (the edge or sparkle in a transition). New screens use the theme's colours
   (*Colour: Theme*); a screen can also keep its own colour, and have its own
   transition.
-- **Notifications**: send a test notification with a priority, or clear all.
+  The transition is used for carousel screens and notifications, and, unless
+  *Also for text you send* is off, for text typed into the Display or set by
+  an automation (`set_carousel` with `transition_text`).
 
 **Draw** has the pixel editor for the chosen panel or group. The **+** in the
 top bar opens the integration's page in Settings to add a panel or group.
