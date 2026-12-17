@@ -71,11 +71,14 @@ Assistant. In short:
 | ✨ | **Transitions and colour themes**: flip clock, pixel by pixel, raining in, push aside, slide up, loading bar, circle or fade between screens, played by the panel itself; seven colour themes or your own four colours | [Transitions and colour themes](#carousel-and-notifications) |
 | 📷 | **Photo album**: pick photos on your phone, frame and save them, and the album shows the next one each time — between your other screens | [The LED Panels page](#the-led-panels-page) |
 | ⏰ | **Wake light** for a child's room: red until it is time to get up, then green, coming on slowly in a chosen way (loading bar, circle, sunrise, sparkle...) and dimmer than the panel's lowest brightness | [Wake light](#wake-light-red-until-it-is-time-to-get-up) |
+| 🌅 | **Brightness that builds up**: from a start time over a number of minutes, or the other way round as a night light that slowly goes out | [Wake light](#wake-light-red-until-it-is-time-to-get-up) |
+| 🐸 | **Animals walking across**: now and then a rabbit, frog, bee, duck, horse or your own drawing walks across the panel, only between two times | [Animals walking across](#animals-walking-across) |
 | 🗂️ | **LED Panels page** in the sidebar: every panel and group as a card, with a page per display for power, brightness, text, layout and rotation, carousel, style, wake light and notifications | [The LED Panels page](#the-led-panels-page) |
 
 New actions: `send_image_data`, `send_photo`, `show_drawing`,
 `set_carousel`, `carousel_add_screen`, `carousel_remove_screen`, `carousel_next`,
-`show_notification`, `dismiss_notification` and `set_wake_light`. The full list of changes
+`show_notification`, `dismiss_notification`, `set_wake_light`, `set_walkers` and
+`show_walker`. The full list of changes
 is in the [changelog](CHANGELOG.md) under *Unreleased*.
 
 ## What this integration does

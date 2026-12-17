@@ -22,9 +22,9 @@ De branches zijn gestapeld: elke branch begint op de vorige. Een PR naar upstrea
 deze volgorde, of een branch wordt eerst op `main` gerebased.
 
 ```
-main ── send-image-bytes ── panel-group ── pixel-art ── pixel-editor-card ── carousel ── group-layouts ── manage-panel ── group-size ── flow-menu-fix ── panel-redesign ── carousel-start-fix ── wake-effects ── photo-album ── startup-log-fix ── carousel-style ── transition-thread-fix
-                                                                                                                                                                                                                                                                                         │
-fork-main (docs + alles hierboven, versie 2.6.0-fork.12) ◄───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+main ── send-image-bytes ── panel-group ── pixel-art ── pixel-editor-card ── carousel ── group-layouts ── manage-panel ── group-size ── flow-menu-fix ── panel-redesign ── carousel-start-fix ── wake-effects ── photo-album ── startup-log-fix ── carousel-style ── transition-thread-fix ── wake-ramp-walkers
+                                                                                                                                                                                                                                                                                                              │
+fork-main (docs + alles hierboven, versie 2.6.0-fork.13) ◄────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 Stap 2 en 3 zitten samen in één branch, `feature/panel-group`: mirror en span delen
@@ -48,6 +48,7 @@ config flow, entiteiten en verzendlaag (zie [D-006](DECISIONS.md)).
 | fix | `feature/startup-log-fix` | Twee fouten in het HA-log bij elke start: pagina dubbel geregistreerd, `group.py` gezien als groepsplatform van HA | 🔄 gevonden in het log van HA via ha-mcp |
 | 6g | `feature/carousel-style` | Overgangen tussen carrouselschermen (klapklok, pixel voor pixel, inregenen, opzij duwen, omhoog schuiven, laadbalk, cirkel, vervagen, willekeurig) en kleurthema's (4 kleuren, 7 kant-en-klaar + eigen) | 🔄 gebouwd, getest met unittests en in de browser met nep-HA; GIF-tijd gemeten op test1 (1,4 s); nog bekijken op het paneel |
 | fix | `feature/transition-thread-fix` | Overgangen speelden nooit: de instelling werd gelezen in een werkthread, die de contextvariabele van de carrousel niet ziet | 🔄 gevonden in HA (verzendtijd 0,25 s i.p.v. ~1,4 s) |
+| 6h | `feature/wake-ramp-walkers` | Wekker: helderheid opbouwen (start, duur, van/tot, ook van licht naar donker en dan uit). Diertjes (konijn, kikker, bij, eend, paard of een eigen tekening) die af en toe over het paneel lopen, alleen tussen twee tijden | 🔄 gebouwd, getest met unittests en in de browser met nep-HA; nog bekijken op het paneel |
 | 7 | — | Testen in HA met beide panelen ([INSTALL.md](INSTALL.md)); bevindingen hieronder | ⬜ (Jeroen) |
 
 ## Wat na de test nog open staat
@@ -62,6 +63,11 @@ config flow, entiteiten en verzendlaag (zie [D-006](DECISIONS.md)).
 - **Pixelart:** de slimme uitsnede beoordelen op echte foto's.
 - **Overgangen:** speelt het paneel de overgang één keer en blijft het nieuwe beeld dan staan
   (laatste GIF-frame van 10 minuten)? Of herhaalt de firmware de GIF toch na korte tijd?
+
+- **Diertjes:** hoe lang duurt het versturen van een wandeling (~17 KB, ~40 frames) via
+  Bluetooth, en loopt het diertje vloeiend? Speelt het één keer en blijft het beeld dan staan?
+- **Helderheid opbouwen:** zijn de laagste stappen (1, 2, 3 %) zichtbare sprongen? Zo ja: onderaan
+  eerst de kleursterkte laten oplopen.
 
 ## Ideeën voor later
 

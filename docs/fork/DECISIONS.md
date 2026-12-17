@@ -271,3 +271,32 @@ schermen in één keer, zonder ze opnieuw op te slaan; schermen met een eigen kl
 vingerafdrukken in `test_transitions.py`). Nog onbekend: of de firmware de lange laatste
 frametijd respecteert; anders speelt de overgang na korte tijd opnieuw.
 
+## D-016 Helderheid opbouwen in de wekker; diertjes als GIF over het huidige beeld
+
+*Datum: 2026-12-17*
+
+**Besluit:** de wekker kan de helderheid van het paneel stap voor stap laten oplopen: vanaf een
+starttijd, in een aantal minuten, van een percentage naar een ander, of andersom (van licht naar
+donker, en dan uit). Het hoort bij de wekker (dezelfde dagen), maar staat los van de kleuren.
+De wekker kijkt nu elke 5 seconden in plaats van 20.
+
+Diertjes (`walkers.py`) lopen af en toe over het paneel: op een willekeurig moment elke *min* tot
+*max* minuten, alleen tussen twee tijden op gekozen dagen. Een wandeling is één GIF: het huidige
+beeld met het diertje erop, 2 pixels per frame van 70 ms, en als laatste frame het beeld zelf
+voor 10 minuten. De dieren zijn eigen pixeltekeningen (16 pixels hoog). Een opgeslagen tekening
+kan meelopen: de verlichte pixels zijn de figuur, zwart is doorzichtig. Alleen voor losse
+panelen, niet voor groepen.
+
+**Waarom:** het paneel kent één helderheid (1–100); die per stap zetten is één klein
+Bluetooth-bericht, veel lichter dan steeds een nieuw beeld. Een wandeling als GIF kost één
+overdracht (~17 KB) in plaats van veertig losse beelden, net als de overgangen (D-015). De
+wandeling wordt overgeslagen als er geen stilstaand beeld is om overheen te lopen (tekst die het
+paneel zelf tekent), als het paneel uit staat en zolang de wekker nog aan het vullen is (elke
+nieuwe stap van de wekker zou de wandeling afbreken). `send_image_bytes` kreeg `shown_as`: de
+preview onthoudt het stilstaande beeld, niet de wandeling, zodat de volgende wandeling en
+overgang van het juiste beeld uitgaan.
+
+**Hoe:** een frame dat alleen het beeld laat zien (de doorzichtige rand van de figuur) wordt
+weggelaten; de GIF-schrijver van Pillow zou het anders samenvoegen met het vastgehouden laatste
+frame. De pagina toont de dieren met dezelfde tekeningen, die het overzicht meestuurt.
+
