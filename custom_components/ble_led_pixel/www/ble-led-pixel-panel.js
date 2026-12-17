@@ -57,6 +57,11 @@ const PANEL_TEXTS = {
     walk_drawings: "Own drawings", walk_drawings_hint: "Lit pixels walk along; black is see-through. Draw one under Draw.",
     walk_none: "No drawings yet.", walk_next: "next around",
     walk_keep: "Keep the picture behind", walk_keep_hint: "Off: the other LEDs go dark while an animal walks by.",
+    settings: "Settings", doing: "What it does", act_none: "Nothing planned: it shows what you send.",
+    act_off: "Switched off", act_screens: "screens", act_queued: "notifications waiting", every_day: "every day",
+    off_hint: "Off. Switch it on to see its settings.", by_hand: "by hand", ramp_short: "Ramp",
+    tr_text: "Also for text you send", tr_text_hint: "Text typed under Control, or set by an automation, changes with this transition. Notifications always do.",
+    style_hint2: "How the panel changes from one picture to the next, and the colours screens use.",
     an_rabbit: "Rabbit", an_frog: "Frog", an_bee: "Bee", an_duck: "Duck", an_horse: "Horse",
     fx_instant: "At once", fx_fade: "Slowly brighter", fx_left_to_right: "Bar, left to right",
     fx_right_to_left: "Bar, right to left", fx_bottom_up: "Rising from below", fx_center_out: "Circle, inside out",
@@ -127,6 +132,11 @@ const PANEL_TEXTS = {
     walk_drawings: "Eigen tekeningen", walk_drawings_hint: "De verlichte pixels lopen mee; zwart is doorzichtig. Teken er een onder Tekenen.",
     walk_none: "Nog geen tekeningen.", walk_next: "volgende rond",
     walk_keep: "Beeld erachter laten staan", walk_keep_hint: "Uit: de andere ledjes gaan uit als er een diertje langskomt.",
+    settings: "Instellingen", doing: "Wat hij doet", act_none: "Niets ingepland: hij laat zien wat je stuurt.",
+    act_off: "Uitgeschakeld", act_screens: "schermen", act_queued: "meldingen in de wachtrij", every_day: "elke dag",
+    off_hint: "Uit. Zet hem aan om de instellingen te zien.", by_hand: "met de hand", ramp_short: "Opbouwen",
+    tr_text: "Ook bij tekst die je stuurt", tr_text_hint: "Tekst die je bij Bediening typt, of die een automatisering stuurt, komt met deze overgang in beeld. Meldingen altijd.",
+    style_hint2: "Hoe het paneel van het ene beeld naar het volgende gaat, en welke kleuren schermen gebruiken.",
     an_rabbit: "Konijn", an_frog: "Kikker", an_bee: "Bij", an_duck: "Eend", an_horse: "Paard",
     fx_instant: "In één keer", fx_fade: "Langzaam feller", fx_left_to_right: "Laadbalk, links naar rechts",
     fx_right_to_left: "Laadbalk, rechts naar links", fx_bottom_up: "Van onder naar boven", fx_center_out: "Cirkel, van binnen naar buiten",
@@ -191,6 +201,11 @@ PANEL_TEXTS.de = {
   walk_drawings: "Eigene Zeichnungen", walk_drawings_hint: "Leuchtende Pixel laufen mit; Schwarz ist durchsichtig.",
   walk_none: "Noch keine Zeichnungen.", walk_next: "nächstes etwa",
   walk_keep: "Bild dahinter stehen lassen", walk_keep_hint: "Aus: die übrigen LEDs gehen aus, solange ein Tier vorbeiläuft.",
+  control: "Bedienung", settings: "Einstellungen", doing: "Was es tut", act_none: "Nichts geplant: es zeigt, was du sendest.",
+  act_off: "Ausgeschaltet", act_screens: "Bildschirme", act_queued: "Meldungen warten", every_day: "jeden Tag",
+  off_hint: "Aus. Einschalten, um die Einstellungen zu sehen.", by_hand: "von Hand", ramp_short: "Aufbau",
+  tr_text: "Auch für gesendeten Text", tr_text_hint: "Text, den du unter Bedienung eingibst oder eine Automation sendet, kommt mit diesem Übergang. Meldungen immer.",
+  style_hint2: "Wie das Panel von einem Bild zum nächsten wechselt, und welche Farben Bildschirme nutzen.",
   an_rabbit: "Hase", an_frog: "Frosch", an_bee: "Biene", an_duck: "Ente", an_horse: "Pferd",
 };
 
@@ -649,6 +664,24 @@ const STYLES = `
   .seg button:disabled { opacity: .4; cursor: default; }
   .seg button.on { background: color-mix(in srgb, var(--lp-accent) 18%, transparent);
     border-color: color-mix(in srgb, var(--lp-accent) 55%, transparent); color: var(--primary-text-color); }
+  .dtabs { display: flex; gap: 4px; margin-bottom: 16px; border-bottom: var(--lp-border); overflow-x: auto; scrollbar-width: none; }
+  .dtabs button { display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; border: none; background: none;
+    color: var(--secondary-text-color); font: inherit; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+  .dtabs button:hover { color: var(--primary-text-color); }
+  .dtabs button.on { color: var(--lp-accent); border-bottom-color: var(--lp-accent); }
+  .dtabs .dot { width: 7px; height: 7px; }
+  @media (max-width: 600px) {
+    .dtabs { gap: 0; }
+    .dtabs button { flex: 1 1 0; flex-direction: column; gap: 2px; padding: 8px 2px; font-size: 11px; position: relative; min-width: 0; }
+    .dtabs button span:not(.dot) { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .dtabs .dot { position: absolute; top: 6px; right: calc(50% - 16px); }
+  }
+  @media (max-width: 900px) { .wide-only { display: none; } }
+  .acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; min-height: 22px; align-items: center; }
+  .act { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px;
+    background: color-mix(in srgb, var(--lp-accent) 14%, transparent); color: var(--primary-text-color); }
+  .act b { font-weight: 600; }
+  .act.dim { background: var(--secondary-background-color, rgba(127,127,127,.15)); color: var(--secondary-text-color); }
   .detail { display: grid; gap: 16px; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); align-items: start; }
   .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
   @media (max-width: 900px) { .detail { grid-template-columns: minmax(0, 1fr); } }
@@ -776,6 +809,7 @@ class BleLedPixelPanel extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._tab = "displays";
     this._detail = null; // entry_id of the open display
+    this._dtab = "now"; // tab within the open display
     this._drawTarget = null;
     this._overview = null;
     this._dialog = null;
@@ -957,6 +991,7 @@ class BleLedPixelPanel extends HTMLElement {
             <div class="preview" data-preview="${esc(d.entities.preview || "")}"></div>
             <div class="head">${this._kindPill(d)}
               <span class="muted grow t2" data-bind="now" data-entry="${esc(d.entry_id)}"></span></div>
+            ${this._activityHtml(d, true)}
             <div class="seg">
               <button data-action="toggle" data-entity="${esc(d.entities.power || "")}" data-bind="on">${icon("mdi:power", 16)} ${esc(pt(h, "power"))}</button>
               <button data-action="toggle" data-entity="${esc(d.entities.carousel || "")}" data-bind="on">${icon("mdi:view-carousel", 16)} ${esc(pt(h, "carousel"))}</button>
@@ -983,9 +1018,30 @@ class BleLedPixelPanel extends HTMLElement {
     });
   }
 
+  /** The tabs of an open display: only those it has. */
+  _detailTabs(d) {
+    const tabs = [{ key: "now", label: "control", icon: "mdi:gesture-tap" }];
+    if (d.carousel) tabs.push({ key: "carousel", label: "carousel", icon: "mdi:view-carousel", on: d.carousel.enabled });
+    if (d.wake_light) tabs.push({ key: "wake", label: "wake", icon: "mdi:alarm", on: d.wake_light.enabled || d.wake_light.ramp_enabled });
+    if (d.walkers) tabs.push({ key: "walkers", label: "walkers", icon: "mdi:paw", on: d.walkers.enabled });
+    tabs.push({ key: "settings", label: "settings", icon: "mdi:cog-outline" });
+    return tabs;
+  }
+
   _renderDetail(body, d) {
     const h = this._hass;
+    const tabs = this._detailTabs(d);
+    if (!tabs.some((t) => t.key === this._dtab)) this._dtab = "now";
+    const content = {
+      now: () => this._controlCardHtml(d) + this._notifyCardHtml(d),
+      carousel: () => this._carouselCardHtml(d),
+      wake: () => this._wakeCardHtml(d) + this._rampCardHtml(d),
+      walkers: () => this._walkersCardHtml(d),
+      settings: () => (d.kind === "group" ? this._layoutCardHtml(d) : this._rotationCardHtml(d)) + this._styleCardHtml(d),
+    }[this._dtab]();
     body.innerHTML = `
+      <div class="dtabs">${tabs.map((t) => `<button class="${t.key === this._dtab ? "on" : ""}" data-action="dtab" data-tab="${t.key}">
+        ${icon(t.icon, 18)}<span>${esc(pt(h, t.label))}</span>${t.on ? `<span class="dot on"></span>` : ""}</button>`).join("")}</div>
       <div class="detail">
         <div class="col">
           <div class="card">
@@ -995,7 +1051,19 @@ class BleLedPixelPanel extends HTMLElement {
             <div class="preview" data-preview="${esc(d.entities.preview || "")}"></div>
             <div class="muted" style="margin-top:10px" data-bind="now" data-entry="${esc(d.entry_id)}"></div>
           </div>
-          <div class="card">
+          <div class="card ${this._dtab === "now" ? "" : "wide-only"}">
+            <div class="section-head"><h3>${esc(pt(h, "doing"))}</h3></div>
+            ${this._activityHtml(d, false)}
+          </div>
+        </div>
+        <div class="col">${content}</div>
+      </div>`;
+    this._mountPreviews(body);
+  }
+
+  _controlCardHtml(d) {
+    const h = this._hass;
+    return `<div class="card">
             <div class="section-head"><h3>${esc(pt(h, "control"))}</h3></div>
             <div class="row"><span class="ic">${icon("mdi:power")}</span><span class="txt t1">${esc(pt(h, "power"))}</span>
               <button class="switch" data-action="toggle" data-bind="on" data-entity="${esc(d.entities.power || "")}"></button></div>
@@ -1007,18 +1075,64 @@ class BleLedPixelPanel extends HTMLElement {
               <button class="btn" data-action="show-text" data-entity="${esc(d.entities.display || "")}">${esc(pt(h, "show"))}</button></div>
             <div class="row click" data-action="open-draw" data-entry="${esc(d.entry_id)}"><span class="ic">${icon("mdi:draw")}</span>
               <span class="txt t1">${esc(pt(h, "open_editor"))}</span><span class="chev">${icon("mdi:chevron-right")}</span></div>
-          </div>
-          ${d.kind === "group" ? this._layoutCardHtml(d) : this._rotationCardHtml(d)}
-        </div>
-        <div class="col">
-          ${this._carouselCardHtml(d)}
-          ${this._styleCardHtml(d)}
-          ${this._wakeCardHtml(d)}
-          ${this._walkersCardHtml(d)}
-          ${this._notifyCardHtml(d)}
-        </div>
-      </div>`;
-    this._mountPreviews(body);
+          </div>`;
+  }
+
+  _dayList(days) {
+    const h = this._hass;
+    if (days.length === 7) return pt(h, "every_day");
+    return days.map((i) => new Date(2026, 11, 7 + i).toLocaleDateString(h.language || "en", { weekday: "short" }).replace(".", "").slice(0, 2)).join(" ");
+  }
+
+  _clock(iso) {
+    return new Date(iso).toLocaleTimeString(this._hass.language || "en", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  /** What a display does on its own: one line per thing that is switched on. */
+  _activity(d) {
+    const h = this._hass;
+    const items = [];
+    if (this._state(d.entities.power)?.state === "off") items.push({ icon: "mdi:power-off", tab: "now", label: "act_off", text: pt(h, "act_off"), dim: true });
+    const c = d.carousel;
+    if (c?.enabled) {
+      items.push({ icon: "mdi:view-carousel", tab: "carousel", label: "carousel", short: `${c.screens.length}`,
+        text: `${pt(h, "carousel")} · ${c.screens.length} ${pt(h, "act_screens")}${c.current ? ` · ${pt(h, "now")}: ${c.current}` : ""}` });
+    }
+    if (c?.queued) items.push({ icon: "mdi:message-alert-outline", tab: "now", label: "notifications", short: `${c.queued}`, text: `${c.queued} ${pt(h, "act_queued")}` });
+    const w = d.wake_light;
+    if (w?.enabled || (w && w.mode !== "auto")) {
+      const phase = w.phase && w.phase !== "off" ? ` · ${pt(h, "now")} ${pt(h, w.phase)}${w.progress != null && w.progress < 1 ? ` ${Math.round(w.progress * 100)}%` : ""}` : "";
+      const when = w.mode !== "auto" ? `${pt(h, "by_hand")}: ${pt(h, w.mode)}` : `${this._dayList(w.days)} · ${w.on_time}–${w.off_time}`;
+      items.push({ icon: "mdi:alarm", tab: "wake", label: "wake", short: w.mode !== "auto" ? pt(h, w.mode) : w.on_time, text: `${pt(h, "wake")} · ${when}${phase}` });
+    }
+    if (w?.ramp_enabled) {
+      const now = w.ramp_now != null ? ` · ${pt(h, "ramp_now")} ${w.ramp_now}%` : "";
+      items.push({ icon: "mdi:brightness-auto", tab: "wake", label: "ramp_short", short: w.ramp_start,
+        text: `${pt(h, "ramp")} · ${w.ramp_start}, ${w.ramp_minutes} ${pt(h, "minutes")} · ${w.ramp_from}% → ${w.ramp_to}%${now}` });
+    }
+    const k = d.walkers;
+    if (k?.enabled) {
+      const next = k.next_walk ? ` · ${pt(h, "walk_next")} ${this._clock(k.next_walk)}` : "";
+      items.push({ icon: "mdi:paw", tab: "walkers", label: "walkers", short: `${k.start_time}–${k.end_time}`,
+        text: `${pt(h, "walkers")} · ${this._dayList(k.days)} · ${k.start_time}–${k.end_time}${next}` });
+    }
+    return items;
+  }
+
+  _activityHtml(d, compact) {
+    const h = this._hass;
+    const items = this._activity(d);
+    if (compact) {
+      return `<div class="acts">${items.length ? items.map((it) => `<span class="act ${it.dim ? "dim" : ""}" title="${esc(it.text)}">${icon(it.icon, 14)}<b>${esc(pt(h, it.label))}</b>${it.short ? ` ${esc(it.short)}` : ""}</span>`).join("")
+        : `<span class="muted t2">${esc(pt(h, "act_none"))}</span>`}</div>`;
+    }
+    if (!items.length) return `<div class="muted" style="padding:4px 0">${esc(pt(h, "act_none"))}</div>`;
+    return items.map((it) => `<div class="row click" data-action="dtab" data-tab="${it.tab}"><span class="ic">${icon(it.icon)}</span>
+      <span class="txt"><div class="t1" style="white-space:normal">${esc(it.text)}</div></span><span class="chev">${icon("mdi:chevron-right")}</span></div>`).join("");
+  }
+
+  _offHtml() {
+    return `<div class="muted" style="padding:4px 0">${esc(pt(this._hass, "off_hint"))}</div>`;
   }
 
   _layoutCardHtml(d) {
@@ -1081,6 +1195,7 @@ class BleLedPixelPanel extends HTMLElement {
         <button class="btn link" data-action="press" data-bind="exists" data-entity="${esc(d.entities.carousel_next || "")}">${icon("mdi:skip-next", 18)} ${esc(pt(h, "next_screen"))}</button>
         <button class="switch" data-action="toggle" data-bind="on" data-entity="${esc(d.entities.carousel || "")}"></button></div>
       <div class="hint">${esc(pt(h, "carousel_hint"))}</div>
+      ${!d.carousel?.enabled ? this._offHtml() : `
       ${screens.length ? screens.map((s, i) => `
         <div class="row click" data-action="edit-screen" data-index="${i}">
           <span class="ic">${icon(widgetIcon(s))}</span>
@@ -1089,7 +1204,7 @@ class BleLedPixelPanel extends HTMLElement {
           <button data-action="move-screen" data-index="${i}" data-delta="1" title="${esc(pt(h, "down"))}">▼</button></span>
           <span class="chev">${icon("mdi:chevron-right")}</span>
         </div>`).join("") : `<div class="muted" style="padding:8px 0">${esc(pt(h, "no_screens"))}</div>`}
-      <div class="actions"><button class="btn" data-action="add-screen">${icon("mdi:plus", 18)} ${esc(pt(h, "add_screen"))}</button></div>
+      <div class="actions"><button class="btn" data-action="add-screen">${icon("mdi:plus", 18)} ${esc(pt(h, "add_screen"))}</button></div>`}
     </div>`;
   }
 
@@ -1103,11 +1218,14 @@ class BleLedPixelPanel extends HTMLElement {
     const dots = (list) => list.map((c) => `<span class="dot-c" style="background:${esc(c)}"></span>`).join("");
     return `<div class="card">
       <div class="section-head"><h3>${esc(pt(h, "style"))}</h3></div>
-      <div class="hint">${esc(pt(h, "style_hint"))}</div>
+      <div class="hint">${esc(pt(h, "style_hint2"))}</div>
       <div class="row sub wrap"><span class="ic">${icon("mdi:transition")}</span>
         <canvas class="tr" width="64" height="16" data-tr="${esc(tr)}" data-colors="${esc(colors.join(","))}"></canvas>
         <select class="grow fx-pick" data-change="style" data-key="transition">${TRANSITION_CHOICES.map((x) => `<option value="${x}" ${x === tr ? "selected" : ""}>${esc(pt(h, `tr_${x}`))}</option>`).join("")}</select>
       </div>
+      ${tr === "none" ? "" : `<div class="row wrap"><span class="ic">${icon("mdi:format-text")}</span>
+        <span class="txt" style="flex:1 1 180px;min-width:0"><div class="t1">${esc(pt(h, "tr_text"))}</div><div class="t2" style="white-space:normal">${esc(pt(h, "tr_text_hint"))}</div></span>
+        <button class="switch ${d.carousel.transition_text ?? true ? "on" : ""}" data-action="tr-text"></button></div>`}
       <div class="field" style="margin-top:12px"><label>${esc(pt(h, "theme"))}</label>
         <div class="themes">${Object.entries(THEMES).map(([name, list]) => `
           <button class="theme-tile ${theme.name === name ? "on" : ""}" data-action="theme" data-theme="${name}">
@@ -1148,10 +1266,10 @@ class BleLedPixelPanel extends HTMLElement {
       <div class="section-head"><h3>${esc(pt(h, "wake"))}</h3>
         <button class="switch ${w.enabled ? "on" : ""}" data-action="wake-enabled"></button></div>
       <div class="hint">${esc(pt(h, "wake_hint"))}</div>
-      <div class="wake-state"><span class="swatch" style="background:${phaseColor}"></span>
+      ${off ? this._offHtml() : `<div class="wake-state"><span class="swatch" style="background:${phaseColor}"></span>
         <span class="grow">${esc(pt(h, "now"))}: <b>${esc(pt(h, phase))}</b>${phase !== "off" && w.progress != null && w.progress < 1 ? ` <span class="muted">· ${Math.round(w.progress * 100)}%</span>` : ""}${w.mode !== "auto" ? ` <span class="muted">· ${esc(pt(h, "wake_by_hand"))}</span>` : ""}</span></div>
       <div class="seg">${["auto", "red", "green", "off"].map((m) => `<button class="${m === w.mode ? "on" : ""}" data-action="wake-mode" data-mode="${m}">${m === "red" || m === "green" ? `<span class="swatch" style="background:${rgbToHex(w[`${m}_color`])}"></span>` : icon(m === "auto" ? "mdi:calendar-clock" : "mdi:power-off", 16)} ${esc(pt(h, m))}</button>`).join("")}</div>
-      <div style="${off ? "opacity:.55" : ""}">
+      <div>
       <div class="row wrap"><span class="ic">${icon("mdi:calendar-week")}</span><span class="txt t1">${esc(pt(h, "days"))}</span>
         <span class="days">${dayNames.map((n, i) => `<button class="${w.days.includes(i) ? "on" : ""}" data-action="wake-day" data-day="${i}">${esc(n)}</button>`).join("")}</span></div>
       <div class="row"><span class="ic">${icon("mdi:weather-night")}</span><span class="txt t1">${esc(pt(h, "red_from"))}</span>
@@ -1171,9 +1289,15 @@ class BleLedPixelPanel extends HTMLElement {
         <span class="muted" style="width:40px;text-align:right" data-label-of="wake-strength">${esc(w.strength ?? 100)}%</span></span></div>
       <div class="row"><span class="ic">${icon("mdi:power-off")}</span><span class="txt t1">${esc(pt(h, "turn_off_end"))}</span>
         <button class="switch ${w.turn_off ? "on" : ""}" data-action="wake-turn-off"></button></div>
-      </div>
-      ${this._rampHtml(w)}
+      </div>`}
     </div>`;
+  }
+
+  /** The brightness ramp, on the wake light's days but switched on by itself. */
+  _rampCardHtml(d) {
+    const w = d.wake_light;
+    if (!w) return "";
+    return `<div class="card">${this._rampHtml(w)}</div>`;
   }
 
   /** The brightness ramp: from when, how long, from what to what, which way. */
@@ -1181,9 +1305,9 @@ class BleLedPixelPanel extends HTMLElement {
     const h = this._hass;
     const on = !!w.ramp_enabled;
     const now = w.ramp_now != null ? ` <span class="muted">· ${esc(pt(h, "ramp_now"))} ${esc(w.ramp_now)}%</span>` : "";
-    return `<div class="row wrap" style="margin-top:8px"><span class="ic">${icon("mdi:brightness-auto")}</span>
-        <span class="txt" style="flex:1 1 180px;min-width:0"><div class="t1">${esc(pt(h, "ramp"))}${now}</div><div class="t2" style="white-space:normal">${esc(pt(h, "ramp_hint"))}</div></span>
+    return `<div class="section-head"><h3>${esc(pt(h, "ramp"))}${now}</h3>
         <button class="switch ${on ? "on" : ""}" data-action="wake-ramp"></button></div>
+      <div class="hint">${esc(pt(h, "ramp_hint"))}</div>
       ${on ? `<div class="row sub wrap"><span class="ic">${icon("mdi:clock-start")}</span>
         <span class="muted">${esc(pt(h, "ramp_start"))}</span>
         <input type="time" data-change="wake" data-key="ramp_start" value="${esc(w.ramp_start)}">
@@ -1221,9 +1345,9 @@ class BleLedPixelPanel extends HTMLElement {
       <div class="section-head"><h3>${esc(pt(h, "walkers"))}</h3>
         <button class="switch ${w.enabled ? "on" : ""}" data-action="walk-enabled"></button></div>
       <div class="hint">${esc(pt(h, "walkers_hint"))}${w.enabled && next ? ` <span class="muted">· ${esc(pt(h, "walk_next"))} ${esc(next)}</span>` : ""}</div>
-      <div class="animals">${Object.keys(sprites).map((a) => `<button class="animal ${w.animals.includes(a) ? "on" : ""}" data-action="walk-animal" data-animal="${esc(a)}">
+      ${w.enabled ? `<div class="animals">${Object.keys(sprites).map((a) => `<button class="animal ${w.animals.includes(a) ? "on" : ""}" data-action="walk-animal" data-animal="${esc(a)}">
         <canvas class="walk" width="32" height="16" data-animal="${esc(a)}"></canvas><span>${esc(pt(h, `an_${a}`))}</span></button>`).join("")}</div>
-      <div style="${w.enabled ? "" : "opacity:.55"}">
+      <div>
       <div class="row wrap"><span class="ic">${icon("mdi:calendar-week")}</span><span class="txt t1">${esc(pt(h, "days"))}</span>
         <span class="days">${dayNames.map((n, i) => `<button class="${w.days.includes(i) ? "on" : ""}" data-action="walk-day" data-day="${i}">${esc(n)}</button>`).join("")}</span></div>
       <div class="row wrap"><span class="ic">${icon("mdi:clock-outline")}</span><span class="txt t1">${esc(pt(h, "walk_between"))}</span>
@@ -1241,7 +1365,7 @@ class BleLedPixelPanel extends HTMLElement {
       <div class="row wrap"><span class="ic">${icon("mdi:draw")}</span>
         <span class="txt" style="flex:1 1 180px;min-width:0"><div class="t1">${esc(pt(h, "walk_drawings"))}</div><div class="t2" style="white-space:normal">${esc(pt(h, "walk_drawings_hint"))}</div></span></div>
       <div class="row sub wrap">${drawings.length ? drawings.map((x) => `<button class="chip-btn ${w.drawings.includes(x.name) ? "on" : ""}" data-action="walk-drawing" data-name="${esc(x.name)}">${esc(x.name)}</button>`).join("") : `<span class="muted">${esc(pt(h, "walk_none"))}</span>`}</div>
-      </div>
+      </div>` : this._offHtml()}
       <div class="row"><select class="grow" data-walk-pick>${choices.map((c) => `<option value="${esc(c.value)}">${esc(c.label)}</option>`).join("")}</select>
         <button class="btn primary" data-action="walk-now">${icon("mdi:paw", 16)} ${esc(pt(h, "walk_now"))}</button></div>
     </div>`;
@@ -1429,7 +1553,9 @@ class BleLedPixelPanel extends HTMLElement {
     switch (a) {
       case "tab": this._tab = target.dataset.tab; this._render(); break;
       case "open":
-        this._detail = target.dataset.entry; this._layoutDraft = null; this._render(); window.scrollTo(0, 0); break;
+        this._detail = target.dataset.entry; this._dtab = "now"; this._layoutDraft = null; this._render(); window.scrollTo(0, 0); break;
+      case "dtab": this._dtab = target.dataset.tab; this._render(); break;
+      case "tr-text": await this._style(d, { transition_text: !(d.carousel?.transition_text ?? true) }); break;
       case "back": this._detail = null; this._render(); break;
       case "open-draw": this._detail = null; this._tab = "draw"; this._drawTarget = target.dataset.entry; this._render(); break;
       case "draw-target": this._drawTarget = target.dataset.entry; this._render(); break;

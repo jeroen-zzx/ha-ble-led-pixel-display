@@ -145,6 +145,7 @@ def build_overview(hass: HomeAssistant) -> dict[str, Any]:
                 "screens": carousel.screens,
                 "transition": carousel.transition,
                 "theme": carousel.theme,
+                "transition_text": getattr(carousel, "transition_text", True),
                 "pinned": (carousel.pinned or {}).get("name"),
             },
         })

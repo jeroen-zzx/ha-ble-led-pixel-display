@@ -31,6 +31,7 @@ from typing import Any
 
 from PIL import Image
 
+from .gif import save_gif
 from .wake_effects import level as fill_level
 
 _LOGGER = logging.getLogger(__name__)
@@ -237,34 +238,6 @@ def build_gif(
     frames.append(new_img)
 
     return save_gif(frames, [FRAME_MS] * FRAMES + [HOLD_MS])
-
-
-def save_gif(frames: list[Image.Image], durations: list[int]) -> bytes:
-    """Frames as a GIF the panel plays right: whole frames, one colour table.
-
-    The panel's firmware only uses the GIF's first (global) colour table
-    and draws whole frames. Pillow by default gives each frame its own
-    colour table and stores only the part that changed; on the panel a
-    walking duck then became an orange trail. So: one palette made from
-    all frames together, every frame mapped onto it, and disposal=2 (which
-    makes Pillow write each frame whole, as the scrolling text does).
-    """
-    rgb = [f.convert("RGB") for f in frames]
-    width, height = rgb[0].size
-    strip = Image.new("RGB", (width, height * len(rgb)))
-    for i, frame in enumerate(rgb):
-        strip.paste(frame, (0, i * height))
-    palette = strip.quantize(colors=256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
-    indexed = [f.quantize(palette=palette, dither=Image.Dither.NONE) for f in rgb]
-    out = io.BytesIO()
-    indexed[0].save(
-        out, format="GIF", save_all=True, append_images=indexed[1:],
-        duration=durations, loop=0, disposal=2, optimize=False,
-        # Handing Pillow the palette is what keeps it from adding a colour
-        # table per frame.
-        palette=bytes(palette.getpalette()[:768]),
-    )
-    return out.getvalue()
 
 
 def transition_for_send(

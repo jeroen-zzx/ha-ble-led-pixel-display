@@ -321,3 +321,27 @@ def test_style_is_stored_and_checked():
         carousel_module.normalize_transition("spin")
     with pytest.raises(Exception):
         carousel_module.normalize_theme({"text": "#12"})
+
+
+def test_typed_text_uses_the_carousel_transition_unless_switched_off():
+    from custom_components.ble_led_pixel import transitions
+    from custom_components.ble_led_pixel.carousel import CAROUSELS_KEY, CarouselActions
+
+    class Display(CarouselActions):
+        _carousel_entry_id = "e1"
+
+    class Carousel:
+        transition = "flip"
+        theme = {"accent": [1, 2, 3]}
+        transition_text = True
+
+    display = Display()
+    display.hass = type("H", (), {"data": {CAROUSELS_KEY: {"e1": Carousel()}}})()
+    with display._typed_transition():
+        assert transitions.current()["effect"] == "flip"
+    Carousel.transition_text = False
+    with display._typed_transition():
+        assert transitions.current() is None
+    display.hass.data[CAROUSELS_KEY] = {}
+    with display._typed_transition():
+        assert transitions.current() is None

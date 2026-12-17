@@ -345,7 +345,7 @@ class SpanApi:
     def _resolved_dimensions(self, info):
         return info["width"], info["height"]
 
-    async def send_image_bytes(self, data, ext, resize_method="crop", save_slot=0, label=""):
+    async def send_image_bytes(self, data, ext, resize_method="crop", save_slot=0, label="", as_is=False):
         self.sent.append((data, ext, save_slot))
         return self.ok
 

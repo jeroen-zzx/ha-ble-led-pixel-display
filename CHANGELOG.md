@@ -617,6 +617,14 @@ out is easy and undoing it needs physical access to the power supply.
 
 ### Added
 
+- **The LED Panels page in tabs.** A display's page has tabs (Control,
+  Carousel, Wake light, Animals, Settings); parts that are switched off show
+  only their switch. **What it does** lists everything a display does by
+  itself, and the overview cards show it as small labels. The brightness
+  ramp has its own card.
+- **Text you send gets the transition.** Text typed into the Display, or
+  set by an automation, changes with the carousel's transition, unless
+  `transition_text` (in `set_carousel`) is off.
 - **Brightness that builds up.** The wake light can raise the panel's
   brightness step by step from a start time over a number of minutes, from
   one percentage to another, or the other way round (light to dark, then
@@ -642,6 +650,10 @@ out is easy and undoing it needs physical access to the power supply.
   field `theme`; `screens` is no longer required.
 
 ### Fixed
+
+- **Scrolling text and group pieces** had a colour table per frame too, which
+  the panel ignores. Every animation now goes through one writer (`gif.py`)
+  and is sent as is.
 
 - **Carousel transitions never played.** The transition was looked up in
   the executor thread that builds the picture, where the carousel's context

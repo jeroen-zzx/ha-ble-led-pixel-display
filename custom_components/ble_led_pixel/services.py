@@ -516,6 +516,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             vol.Optional("enabled"): cv.boolean,
             vol.Optional("transition"): vol.In(TRANSITION_CHOICES),
             vol.Optional("theme"): dict,
+            vol.Optional("transition_text"): cv.boolean,
         },
         func="async_set_carousel",
     )

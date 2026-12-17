@@ -1423,6 +1423,8 @@ class BleLedPixelAPI:
                 resize_method="crop",
                 device_info_dict=device_info,
                 save_slot=save_slot,
+                # A scrolling or blinking layout is our own GIF (gif.py).
+                as_is=file_ext == ".gif",
             )
 
             success = await self._bluetooth.send_plan(plan, ack_timeout=25.0, still_current=still_current)

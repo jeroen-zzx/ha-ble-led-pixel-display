@@ -32,6 +32,7 @@ restart; notifications are not.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import heapq
 import itertools
 import logging
@@ -260,6 +261,9 @@ class Carousel:
         self.screens: list[dict[str, Any]] = []
         self.transition = NO_TRANSITION
         self.theme: dict[str, Any] = dict(DEFAULT_THEME)
+        # Text typed into the Display (or set by an automation) changes with
+        # the same transition as the screens.
+        self.transition_text = True
         self._position = -1
         self._notes: list[tuple[int, int, dict[str, Any]]] = []  # heap: (-priority, order, note)
         self._order = itertools.count()
@@ -294,6 +298,7 @@ class Carousel:
         try:
             self.transition = normalize_transition(stored.get("transition") or NO_TRANSITION)
             self.theme = normalize_theme(stored.get("theme") or DEFAULT_THEME)
+            self.transition_text = bool(stored.get("transition_text", True))
         except ServiceValidationError as err:
             _LOGGER.warning("Ignoring the stored carousel style of %s: %s", self.key, err)
 
@@ -301,6 +306,7 @@ class Carousel:
         await self._store.async_save({
             "enabled": self.enabled, "screens": self.screens,
             "transition": self.transition, "theme": self.theme,
+            "transition_text": self.transition_text,
         })
 
     def add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
@@ -361,10 +367,14 @@ class Carousel:
         self._interrupt_screen()
         self._changed()
 
-    async def async_set_style(self, transition: str | None = None, theme: Any = None) -> None:
-        """Change the transition between screens and/or the colour theme."""
+    async def async_set_style(
+        self, transition: str | None = None, theme: Any = None, transition_text: bool | None = None,
+    ) -> None:
+        """Change the transition, the colour theme and/or whether typed text uses it."""
         if transition is not None:
             self.transition = normalize_transition(transition)
+        if transition_text is not None:
+            self.transition_text = bool(transition_text)
         if theme is not None:
             self.theme = normalize_theme(theme)
         await self._async_save()
@@ -650,17 +660,25 @@ class CarouselActions:
     async def _carousel_show_text(self, value: str) -> None:
         raise NotImplementedError
 
+    def _typed_transition(self) -> contextlib.AbstractContextManager[None]:
+        """The carousel's transition for text sent by hand, when that is on."""
+        carousel = self.hass.data.get(CAROUSELS_KEY, {}).get(self._carousel_entry_id)
+        if carousel is None or not carousel.transition_text:
+            return contextlib.nullcontext()
+        return use_transition(carousel.transition, carousel.theme["accent"])
+
     async def async_set_carousel(
         self,
         screens: list[dict[str, Any]] | None = None,
         enabled: bool | None = None,
         transition: str | None = None,
         theme: dict[str, Any] | None = None,
+        transition_text: bool | None = None,
     ) -> None:
         """Replace all screens and/or change the style (service: set_carousel)."""
         carousel = self._carousel()
-        if transition is not None or theme is not None:
-            await carousel.async_set_style(transition, theme)
+        if transition is not None or theme is not None or transition_text is not None:
+            await carousel.async_set_style(transition, theme, transition_text)
         if screens is not None:
             await carousel.async_set_screens(screens, enabled)
         elif enabled is not None:

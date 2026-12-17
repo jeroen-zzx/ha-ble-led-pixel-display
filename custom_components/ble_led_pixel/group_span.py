@@ -103,16 +103,13 @@ def split_media(data: bytes, boxes: list[Box]) -> list[tuple[bytes, str]]:
             for frame in ImageSequence.Iterator(img):
                 durations.append(frame.info.get("duration", 100))
                 frames.append(frame.convert("RGB"))
-            slices = []
-            for box in boxes:
-                parts = [f.crop(box) for f in frames]
-                out = io.BytesIO()
-                parts[0].save(
-                    out, format="GIF", save_all=True, append_images=parts[1:],
-                    duration=durations, loop=0, disposal=2,
-                )
-                slices.append((out.getvalue(), ".gif"))
-            return slices
+            from .gif import save_gif
+
+            loop = img.info.get("loop", 0)
+            return [
+                (save_gif([f.crop(box) for f in frames], durations, loop=loop), ".gif")
+                for box in boxes
+            ]
 
         still = img.convert("RGB")
         slices = []
@@ -174,6 +171,7 @@ async def async_span_picture(
         ok = await apis[index].send_image_bytes(
             piece, ext, resize_method="crop", save_slot=save_slot,
             label=f"slice {index + 1} of group '{group.name}'",
+            as_is=ext == ".gif",
         )
         if not ok:
             raise HomeAssistantError(
