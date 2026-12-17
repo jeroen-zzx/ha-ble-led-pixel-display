@@ -239,7 +239,10 @@ def build_gif(
     out = io.BytesIO()
     frames[0].save(
         out, format="GIF", save_all=True, append_images=frames[1:],
-        duration=[FRAME_MS] * FRAMES + [HOLD_MS], loop=0, disposal=1,
+        duration=[FRAME_MS] * FRAMES + [HOLD_MS], loop=0, disposal=2,
+        # disposal=2: Pillow writes every frame whole. With 1 it writes only
+        # the changed part, which the panel's firmware draws wrongly (a walk
+        # showed only a strip moving). The scrolling text does the same.
     )
     return out.getvalue()
 

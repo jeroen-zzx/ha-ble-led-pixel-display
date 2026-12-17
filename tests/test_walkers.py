@@ -202,3 +202,25 @@ def test_the_panel_remembers_the_still_picture_not_the_walk(monkeypatch):
     shown = Image.open(io.BytesIO(api.preview.image))
     assert getattr(shown, "n_frames", 1) == 1
     assert shown.convert("RGB").getpixel((0, 0)) == (0, 0, 200)
+
+
+def _frame_boxes(gif):
+    img = Image.open(io.BytesIO(gif))
+    boxes = []
+    for i in range(img.n_frames):
+        img.seek(i)
+        boxes.append(img.tile[0][1] if img.tile else None)
+    return boxes
+
+
+def test_every_frame_is_whole_because_the_panel_cannot_draw_partial_frames():
+    from custom_components.ble_led_pixel import transitions
+
+    base = Image.new("RGB", (64, 16), (0, 120, 0))
+    walk = walkers.build_walk_gif(base, walkers.animal_frames("duck"))
+    assert set(_frame_boxes(walk)) == {(0, 0, 64, 16)}
+    old, new = io.BytesIO(), io.BytesIO()
+    Image.new("RGB", (64, 16), (200, 0, 0)).save(old, "PNG")
+    base.save(new, "PNG")
+    tr = transitions.build_gif(old.getvalue(), new.getvalue(), 64, 16, "wipe")
+    assert set(_frame_boxes(tr)) == {(0, 0, 64, 16)}
