@@ -736,7 +736,8 @@ are the figure, black is see-through. Walks happen only between two times on
 the chosen days, at a random moment every *min* to *max* minutes, and are
 skipped while the panel is off, while the wake light is still filling in, and
 when the panel shows plain text it draws itself (there is no picture to walk
-over then). Panels only, not groups.
+over then). While an animal walks, the other LEDs go dark, unless *keep the picture
+behind* is on; either way the picture comes back afterwards. Panels only, not groups.
 
 ```yaml
 action: ble_led_pixel.set_walkers
@@ -751,6 +752,7 @@ data:
   max_minutes: 20
   animals: [rabbit, frog, bee, duck, horse]
   drawings: [my_drawing]
+  keep_background: false   # false: the other LEDs go dark while it walks
 ```
 
 `ble_led_pixel.show_walker` with `animal: duck` (or `drawing: my_drawing`)

@@ -224,3 +224,29 @@ def test_every_frame_is_whole_because_the_panel_cannot_draw_partial_frames():
     base.save(new, "PNG")
     tr = transitions.build_gif(old.getvalue(), new.getvalue(), 64, 16, "wipe")
     assert set(_frame_boxes(tr)) == {(0, 0, 64, 16)}
+
+
+def test_one_colour_table_for_all_frames_because_the_panel_uses_only_the_first():
+    from custom_components.ble_led_pixel import transitions
+    from tests.gif_tables import local_tables
+
+    base = Image.new("RGB", (64, 16), (0, 200, 0))
+    walk = walkers.build_walk_gif(base, walkers.animal_frames("duck"), leftward=True)
+    assert not any(local_tables(walk))
+    old, new = io.BytesIO(), io.BytesIO()
+    Image.new("RGB", (64, 16), (200, 0, 0)).save(old, "PNG")
+    base.save(new, "PNG")
+    tr = transitions.build_gif(old.getvalue(), new.getvalue(), 64, 16, "flip")
+    assert not any(local_tables(tr))
+    # The colours survive the shared palette.
+    frames = frames_of(walk)
+    assert (255, 210, 0) in {p for img, _ in frames for p in img.getdata()}
+
+
+def test_by_default_the_rest_goes_dark_while_an_animal_walks():
+    green = png(64, 16, (0, 200, 0))
+    dark = frames_of(walkers._animal_walk("duck", green, 64, 16, False))
+    assert (0, 200, 0) not in set(dark[len(dark) // 2][0].getdata())
+    assert set(dark[-1][0].getdata()) == {(0, 200, 0)}  # the picture comes back
+    kept = frames_of(walkers._animal_walk("duck", green, 64, 16, False, keep=True))
+    assert (0, 200, 0) in set(kept[len(kept) // 2][0].getdata())

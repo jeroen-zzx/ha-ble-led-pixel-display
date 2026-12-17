@@ -614,6 +614,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             vol.Optional("max_minutes"): vol.All(vol.Coerce(float), vol.Range(min=1, max=240)),
             vol.Optional("animals"): [vol.In(list(ANIMALS))],
             vol.Optional("drawings"): [cv.string],
+            vol.Optional("keep_background"): cv.boolean,
         },
         func="async_set_walkers",
     )
