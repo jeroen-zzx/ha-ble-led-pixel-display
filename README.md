@@ -383,7 +383,7 @@ panels, entities and automations stay as they are.
 
 1. Download the code of this fork: **Code → Download ZIP** on the `fork-main` branch, or the
    zip of a [tag](https://github.com/jeroen-zzx/ha-ble-led-pixel-display/tags) such as
-   `v2.6.0-fork.12`.
+   `v2.6.0-fork.13`.
 2. Replace the folder `custom_components/ble_led_pixel` in your Home Assistant configuration
    with the one from the zip.
 3. Restart Home Assistant.
@@ -391,8 +391,11 @@ panels, entities and automations stay as they are.
    and the cards load the new version. A tab that was already open keeps running the old one.
 
 **Through the Marketplace or HACS:** add `https://github.com/jeroen-zzx/ha-ble-led-pixel-display`
-as a *custom repository* of type *Integration*, then install **BLE LED Pixel Display** from it.
-This replaces the original from the default list.
+as a *custom repository* of type *Integration*, then install **BLE LED Pixel Display (jeroen-zzx
+fork)** from it, and restart Home Assistant. It replaces the original: do not install that one
+from the catalog as well. Updates then show up in the Marketplace like any other. As long as the
+fork has no GitHub releases, the Marketplace follows the `fork-main` branch and shows a commit id
+as the version; with releases it offers those.
 
 The sections below install the **original** integration, without this fork's additions.
 

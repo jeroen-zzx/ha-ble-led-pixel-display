@@ -1,7 +1,7 @@
 {
-  "name": "BLE LED Pixel Display",
+  "name": "BLE LED Pixel Display (jeroen-zzx fork)",
   "zip_release": false,
-  "hide_default_branch": true,
+  "hide_default_branch": false,
   "homeassistant": "2024.1.0",
   "hacs": "1.32.0"
 }
