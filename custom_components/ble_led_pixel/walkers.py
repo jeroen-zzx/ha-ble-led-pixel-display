@@ -569,7 +569,9 @@ async def async_setup_walkers(
         return True
 
     async def send(gif: bytes, still: bytes) -> bool:
-        return await api.send_image_bytes(gif, ".gif", label="walking animal", shown_as=still)
+        return await api.send_image_bytes(
+            gif, ".gif", label="walking animal", shown_as=still, as_is=True
+        )
 
     async def drawing(name: str) -> bytes:
         return await hass.async_add_executor_job(read_drawing, hass, name)

@@ -1112,6 +1112,7 @@ class BleLedPixelAPI:
                 job = dict(kwargs)
                 if made:
                     job["image_bytes"], job["file_extension"] = made
+                    job["as_is"] = True  # our own GIF: one palette, see save_gif
                 return make_image_command(**job)
 
             return await self._hass.async_add_executor_job(build)
@@ -1571,6 +1572,7 @@ class BleLedPixelAPI:
         save_slot: int = 0,
         label: str = "image",
         shown_as: bytes | None = None,
+        as_is: bool = False,
     ) -> bool:
         """Send an image or GIF held in memory to the panel.
 
@@ -1589,6 +1591,8 @@ class BleLedPixelAPI:
             shown_as: The still picture to remember as what the panel shows,
                 when that is not `image_bytes` itself: an animation that
                 plays once and ends on it (walking animals).
+            as_is: A GIF made at the panel's size, sent byte for byte (see
+                make_image_command).
         """
         return await self._send_image_bytes(
             image_bytes,
@@ -1598,6 +1602,7 @@ class BleLedPixelAPI:
             still_current=self._claim_image_content(save_slot),
             label=label,
             shown_as=shown_as,
+            as_is=as_is,
         )
 
     def _claim_image_content(self, save_slot: int) -> Callable[[], bool]:
@@ -1621,6 +1626,7 @@ class BleLedPixelAPI:
         still_current: Callable[[], bool],
         label: str,
         shown_as: bytes | None = None,
+        as_is: bool = False,
     ) -> bool:
         """Shared body of send_image_file and send_image_bytes."""
         if not file_extension.startswith("."):
@@ -1634,6 +1640,7 @@ class BleLedPixelAPI:
                 resize_method=resize_method,
                 device_info_dict=device_info,
                 save_slot=save_slot,
+                **({"as_is": True} if as_is else {}),
             )
 
             success = await self._bluetooth.send_plan(plan, ack_timeout=25.0, still_current=still_current)

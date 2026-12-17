@@ -10,6 +10,11 @@ except ImportError:
     send_image_hex = None
     SendPlan = None
 
+try:  # private in pypixelcolor: used only to send a finished GIF unchanged
+    from pypixelcolor.commands.send_image import _build_send_plan
+except ImportError:
+    _build_send_plan = None
+
 
 def make_image_command(
     image_bytes: bytes,
@@ -17,6 +22,7 @@ def make_image_command(
     resize_method: str = "crop",
     device_info_dict: Optional[dict] = None,
     save_slot: int = 0,
+    as_is: bool = False,
 ):
     """Build an image SendPlan using pypixelcolor.
 
@@ -34,6 +40,11 @@ def make_image_command(
                       'fit' will fit the entire image with black padding
         device_info_dict: Device information dict from api.get_device_info()
         save_slot: If >= 1, saves the image to that device memory slot.
+        as_is: Send a GIF exactly as given, already at the panel's size.
+            pypixelcolor otherwise re-encodes every GIF frame by frame, each
+            with its own colour palette, while the panel uses only the first
+            frame's palette: a walking animal (walkers.py) or a transition
+            then shows in the wrong colours, or not at all.
 
     Returns:
         A pypixelcolor SendPlan object, to be passed to
@@ -44,6 +55,9 @@ def make_image_command(
     """
     if send_image_hex is None:
         raise ImportError("pypixelcolor library is not installed")
+
+    if as_is and _build_send_plan is not None and file_extension.lower().endswith("gif"):
+        return _build_send_plan(image_bytes, True, plan_name="send_image_hex", save_slot=save_slot)
 
     # Convert bytes to hex string for pypixelcolor
     hex_string = image_bytes.hex()
