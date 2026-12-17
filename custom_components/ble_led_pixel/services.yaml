@@ -1966,6 +1966,14 @@ set_walkers:
       required: false
       selector:
         object:
+    keep_background:
+      name: Keep the picture behind
+      description: >
+        Off (default): the other LEDs go dark while an animal walks. On: it
+        walks over the picture. Either way the picture comes back afterwards.
+      required: false
+      selector:
+        boolean:
 
 show_walker:
   name: Let an animal walk across

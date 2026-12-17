@@ -33,7 +33,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
-from .transitions import HOLD_MS
+from .transitions import HOLD_MS, save_gif
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -215,6 +215,9 @@ DEFAULTS: dict[str, Any] = {
     "min_minutes": 10,
     "max_minutes": 20,
     "animals": list(ANIMALS),
+    # False: the other LEDs go dark while an animal walks; True: it walks
+    # over the picture. Either way the picture comes back afterwards.
+    "keep_background": False,
     # Drawings from the drawing card that walk along too.
     "drawings": [],
 }
@@ -266,8 +269,9 @@ def build_walk_gif(
     fly: bool = False,
     bob: bool = False,
     leftward: bool = False,
+    end: Image.Image | None = None,
 ) -> bytes:
-    """The walk over `base` as a GIF that ends on `base` and stays there."""
+    """The walk over `base` as a GIF that ends on `end` (or `base`) and stays there."""
     width, height = base.size
     if leftward:
         frames = [f.transpose(Image.FLIP_LEFT_RIGHT) for f in frames]
@@ -294,16 +298,11 @@ def build_walk_gif(
         # included: leave it out.
         if frame.tobytes() != plain:
             out_frames.append(frame)
-    out_frames.append(base.convert("RGB"))
-    out = io.BytesIO()
-    out_frames[0].save(
-        out, format="GIF", save_all=True, append_images=out_frames[1:],
-        duration=[FRAME_MS] * (len(out_frames) - 1) + [HOLD_MS], loop=0, disposal=2,
-        # disposal=2: Pillow writes every frame whole. With 1 it writes only
-        # the changed part, which the panel's firmware draws wrongly (a walk
-        # showed only a strip moving). The scrolling text does the same.
-    )
-    return out.getvalue()
+    last = (end or base).convert("RGB")
+    if out_frames and out_frames[-1].tobytes() == last.tobytes():
+        out_frames.pop()
+    out_frames.append(last)
+    return save_gif(out_frames, [FRAME_MS] * (len(out_frames) - 1) + [HOLD_MS])
 
 
 def still_of(data: bytes | None, width: int, height: int) -> Image.Image:
@@ -333,6 +332,7 @@ def normalize_settings(raw: dict[str, Any]) -> dict[str, Any]:
     """Check the settings and fill in defaults; raises ServiceValidationError."""
     settings = {**DEFAULTS, **{k: v for k, v in raw.items() if k in DEFAULTS and v is not None}}
     settings["enabled"] = bool(settings["enabled"])
+    settings["keep_background"] = bool(settings["keep_background"])
     settings["days"] = sorted({int(d) for d in settings["days"] if 0 <= int(d) <= 6})
     for key in ("start_time", "end_time"):
         settings[key] = _parse_time(settings[key], key).strftime("%H:%M")
@@ -484,16 +484,17 @@ class Walkers:
             return False
         width, height = self._size()
         leftward = self._rng.random() < 0.5
+        keep = self.settings["keep_background"]
         if who.startswith("drawing:"):
             png = await self._read_drawing(who.split(":", 1)[1])
             gif = await self.hass.async_add_executor_job(
-                _drawing_walk, png, base_bytes, width, height, leftward
+                _drawing_walk, png, base_bytes, width, height, leftward, keep
             )
         else:
             if who not in ANIMALS:
                 raise ServiceValidationError(f"Unknown animal {who}. Use: {', '.join(ANIMALS)}.")
             gif = await self.hass.async_add_executor_job(
-                _animal_walk, who, base_bytes, width, height, leftward
+                _animal_walk, who, base_bytes, width, height, leftward, keep
             )
         if gif is None:
             return False
@@ -503,21 +504,31 @@ class Walkers:
         return sent
 
 
-def _animal_walk(name: str, base: bytes, width: int, height: int, leftward: bool) -> bytes:
+def _backdrop(base: bytes, width: int, height: int, keep: bool) -> tuple[Image.Image, Image.Image]:
+    """(what the animal walks over, what stays afterwards)."""
+    picture = still_of(base, width, height)
+    return (picture if keep else Image.new("RGB", (width, height))), picture
+
+
+def _animal_walk(
+    name: str, base: bytes, width: int, height: int, leftward: bool, keep: bool = False,
+) -> bytes:
     spec = ANIMALS[name]
+    walk_over, end = _backdrop(base, width, height, keep)
     return build_walk_gif(
-        still_of(base, width, height), animal_frames(name),
-        lift=spec.get("lift"), fly=bool(spec.get("fly")), leftward=leftward,
+        walk_over, animal_frames(name),
+        lift=spec.get("lift"), fly=bool(spec.get("fly")), leftward=leftward, end=end,
     )
 
 
-def _drawing_walk(png: bytes, base: bytes, width: int, height: int, leftward: bool) -> bytes | None:
+def _drawing_walk(
+    png: bytes, base: bytes, width: int, height: int, leftward: bool, keep: bool = False,
+) -> bytes | None:
     figure = drawing_figure(png, height)
     if figure is None:
         return None
-    return build_walk_gif(
-        still_of(base, width, height), [figure, figure], bob=True, leftward=leftward,
-    )
+    walk_over, end = _backdrop(base, width, height, keep)
+    return build_walk_gif(walk_over, [figure, figure], bob=True, leftward=leftward, end=end)
 
 
 # --- set-up -------------------------------------------------------------------

@@ -56,6 +56,7 @@ const PANEL_TEXTS = {
     walk_between: "Between", walk_every: "Every", walk_to: "to", walk_now: "Walk now",
     walk_drawings: "Own drawings", walk_drawings_hint: "Lit pixels walk along; black is see-through. Draw one under Draw.",
     walk_none: "No drawings yet.", walk_next: "next around",
+    walk_keep: "Keep the picture behind", walk_keep_hint: "Off: the other LEDs go dark while an animal walks by.",
     an_rabbit: "Rabbit", an_frog: "Frog", an_bee: "Bee", an_duck: "Duck", an_horse: "Horse",
     fx_instant: "At once", fx_fade: "Slowly brighter", fx_left_to_right: "Bar, left to right",
     fx_right_to_left: "Bar, right to left", fx_bottom_up: "Rising from below", fx_center_out: "Circle, inside out",
@@ -125,6 +126,7 @@ const PANEL_TEXTS = {
     walk_between: "Tussen", walk_every: "Elke", walk_to: "tot", walk_now: "Nu laten lopen",
     walk_drawings: "Eigen tekeningen", walk_drawings_hint: "De verlichte pixels lopen mee; zwart is doorzichtig. Teken er een onder Tekenen.",
     walk_none: "Nog geen tekeningen.", walk_next: "volgende rond",
+    walk_keep: "Beeld erachter laten staan", walk_keep_hint: "Uit: de andere ledjes gaan uit als er een diertje langskomt.",
     an_rabbit: "Konijn", an_frog: "Kikker", an_bee: "Bij", an_duck: "Eend", an_horse: "Paard",
     fx_instant: "In één keer", fx_fade: "Langzaam feller", fx_left_to_right: "Laadbalk, links naar rechts",
     fx_right_to_left: "Laadbalk, rechts naar links", fx_bottom_up: "Van onder naar boven", fx_center_out: "Cirkel, van binnen naar buiten",
@@ -188,6 +190,7 @@ PANEL_TEXTS.de = {
   walk_between: "Zwischen", walk_every: "Alle", walk_to: "bis", walk_now: "Jetzt laufen lassen",
   walk_drawings: "Eigene Zeichnungen", walk_drawings_hint: "Leuchtende Pixel laufen mit; Schwarz ist durchsichtig.",
   walk_none: "Noch keine Zeichnungen.", walk_next: "nächstes etwa",
+  walk_keep: "Bild dahinter stehen lassen", walk_keep_hint: "Aus: die übrigen LEDs gehen aus, solange ein Tier vorbeiläuft.",
   an_rabbit: "Hase", an_frog: "Frosch", an_bee: "Biene", an_duck: "Ente", an_horse: "Pferd",
 };
 
@@ -1232,6 +1235,9 @@ class BleLedPixelPanel extends HTMLElement {
         <span class="muted">${esc(pt(h, "walk_to"))}</span>
         <input type="number" min="1" max="240" style="width:56px" data-change="walk" data-key="max_minutes" value="${esc(w.max_minutes)}">
         <span class="muted">${esc(pt(h, "minutes"))}</span></div>
+      <div class="row wrap"><span class="ic">${icon("mdi:image-filter-hdr")}</span>
+        <span class="txt" style="flex:1 1 180px;min-width:0"><div class="t1">${esc(pt(h, "walk_keep"))}</div><div class="t2" style="white-space:normal">${esc(pt(h, "walk_keep_hint"))}</div></span>
+        <button class="switch ${w.keep_background ? "on" : ""}" data-action="walk-keep"></button></div>
       <div class="row wrap"><span class="ic">${icon("mdi:draw")}</span>
         <span class="txt" style="flex:1 1 180px;min-width:0"><div class="t1">${esc(pt(h, "walk_drawings"))}</div><div class="t2" style="white-space:normal">${esc(pt(h, "walk_drawings_hint"))}</div></span></div>
       <div class="row sub wrap">${drawings.length ? drawings.map((x) => `<button class="chip-btn ${w.drawings.includes(x.name) ? "on" : ""}" data-action="walk-drawing" data-name="${esc(x.name)}">${esc(x.name)}</button>`).join("") : `<span class="muted">${esc(pt(h, "walk_none"))}</span>`}</div>
@@ -1514,6 +1520,7 @@ class BleLedPixelPanel extends HTMLElement {
       case "wake-ramp": await this._wake(d, { ramp_enabled: !d.wake_light.ramp_enabled }); break;
       case "wake-ramp-down": await this._wake(d, { ramp_down: !d.wake_light.ramp_down }); break;
       case "walk-enabled": await this._walkers(d, { enabled: !d.walkers.enabled }); break;
+      case "walk-keep": await this._walkers(d, { keep_background: !d.walkers.keep_background }); break;
       case "walk-day": {
         const day = Number(target.dataset.day);
         const days = d.walkers.days.includes(day) ? d.walkers.days.filter((x) => x !== day) : [...d.walkers.days, day];
