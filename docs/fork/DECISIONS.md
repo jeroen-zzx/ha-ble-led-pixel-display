@@ -307,4 +307,12 @@ palet van alle frames samen, geeft dat aan Pillow mee en schrijft met `disposal=
 frames). Tijdens een wandeling gaan de andere ledjes standaard uit; het beeld komt daarna terug.
 pypixelcolor codeert elke GIF zelf opnieuw (per frame een eigen palet); daarom gaan wandelingen
 en overgangen met `as_is` byte voor byte naar het paneel, via pypixelcolors `_build_send_plan`.
+Sinds fork.17 schrijft `gif.py` alle animaties (ook lopende tekst en groepsstukken); `as_is`
+geldt alleen voor een GIF op de maat van het paneel, anders schaalt pypixelcolor hem nog.
+
+**Pagina-indeling (2026-12-17):** per paneel tabbladen in plaats van één lange pagina, op
+verzoek van de gebruiker. Algemene zaken (draaiing/indeling, stijl en thema) onder
+Instellingen. Een onderdeel dat uit staat toont alleen zijn schakelaar. *Wat hij doet* staat
+naast elk tabblad (op de telefoon alleen bij Bediening), zodat je snel ziet wat een paneel
+uit zichzelf doet.
 

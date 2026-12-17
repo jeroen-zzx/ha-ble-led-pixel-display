@@ -24,7 +24,7 @@ deze volgorde, of een branch wordt eerst op `main` gerebased.
 ```
 main ── send-image-bytes ── panel-group ── pixel-art ── pixel-editor-card ── carousel ── group-layouts ── manage-panel ── group-size ── flow-menu-fix ── panel-redesign ── carousel-start-fix ── wake-effects ── photo-album ── startup-log-fix ── carousel-style ── transition-thread-fix ── wake-ramp-walkers
                                                                                                                                                                                                                                                                                                               │
-fork-main (docs + alles hierboven, versie 2.6.0-fork.16) ◄────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+fork-main (docs + alles hierboven, versie 2.6.0-fork.17) ◄────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 Stap 2 en 3 zitten samen in één branch, `feature/panel-group`: mirror en span delen
@@ -52,6 +52,7 @@ config flow, entiteiten en verzendlaag (zie [D-006](DECISIONS.md)).
 | fix | `feature/wake-ramp-walkers` | Op het paneel bewoog bij een wandeling alleen een strook (de kop van de eend): GIF-frames bevatten alleen het gewijzigde deel, dat de firmware verkeerd tekent. Nu hele frames (`disposal=2`), net als scrollende tekst; geldt ook voor de overgangen | 🔄 gevonden bij de test op kinderkamerLed01 |
 | fix | `feature/wake-ramp-walkers` | Eend werd een oranje spoor: de firmware gebruikt alleen de eerste kleurtabel van een GIF, Pillow gaf elk frame een eigen tabel. Nu één palet voor alle frames (`transitions.save_gif`). Diertjes lopen standaard over een donker paneel (`keep_background`) | 🔄 gevonden met een foto van het paneel |
 | fix | `feature/wake-ramp-walkers` | Wandeling haperde nog (video): pypixelcolor codeert elke GIF opnieuw met een palet per frame, waardoor het gedeelde palet verdween. Eigen GIFs gaan nu ongewijzigd naar het paneel (`as_is`) | 🔄 gevonden met een video van het paneel |
+| 6i | `feature/page-tabs` | Pagina per paneel in tabbladen (Bediening, Carrousel, Wekker, Diertjes, Instellingen); wat uit staat toont alleen de schakelaar; *Wat hij doet* en labels op de overzichtskaarten; overgang ook voor getypte tekst (`transition_text`); lichtende tekst en groepsstukken via dezelfde GIF-schrijver (`gif.py`) | ✅ |
 | 7 | — | Testen in HA met beide panelen ([INSTALL.md](INSTALL.md)); bevindingen hieronder | ⬜ (Jeroen) |
 
 ## Wat na de test nog open staat
