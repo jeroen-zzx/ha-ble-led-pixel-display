@@ -57,7 +57,14 @@ def make_image_command(
         raise ImportError("pypixelcolor library is not installed")
 
     if as_is and _build_send_plan is not None and file_extension.lower().endswith("gif"):
-        return _build_send_plan(image_bytes, True, plan_name="send_image_hex", save_slot=save_slot)
+        from ..gif import size_of
+
+        size = size_of(image_bytes)
+        wanted = None if device_info_dict is None else (device_info_dict["width"], device_info_dict["height"])
+        # Only a GIF at the panel's own size: anything else still needs
+        # pypixelcolor's resizing.
+        if size is not None and (wanted is None or size == wanted):
+            return _build_send_plan(image_bytes, True, plan_name="send_image_hex", save_slot=save_slot)
 
     # Convert bytes to hex string for pypixelcolor
     hex_string = image_bytes.hex()

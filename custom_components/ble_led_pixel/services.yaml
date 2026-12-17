@@ -1558,6 +1558,14 @@ set_carousel:
       example: '{"name": "ocean", "text": "#7fdfff", "icon": "#00a0ff", "background": "#000814", "accent": "#00ffcc"}'
       selector:
         object:
+    transition_text:
+      name: Transition for typed text too
+      description: >-
+        On (default): text typed into the Display, or set by an automation,
+        changes with the same transition as the carousel screens.
+      required: false
+      selector:
+        boolean:
 
 carousel_add_screen:
   name: Add Carousel Screen

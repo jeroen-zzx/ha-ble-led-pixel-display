@@ -867,14 +867,8 @@ def _render_layout_media(
             merged_frames.append(frame)
             durations.append(scroll_frame_ms)
 
-    quantized = [
-        f.convert("RGB").quantize(colors=32, method=Image.Quantize.MEDIANCUT)
-        for f in merged_frames
-    ]
+    # One colour table for all frames (see gif.py): the panel uses only the
+    # first one, so a text in several colours kept the wrong ones.
+    from ..gif import save_gif
 
-    buf = io.BytesIO()
-    quantized[0].save(
-        buf, format="GIF", save_all=True, append_images=quantized[1:],
-        duration=durations, loop=0, disposal=2, optimize=True,
-    )
-    return buf.getvalue(), ".gif"
+    return save_gif(merged_frames, durations, colors=64), ".gif"

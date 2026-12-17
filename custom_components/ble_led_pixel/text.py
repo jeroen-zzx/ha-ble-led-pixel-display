@@ -149,8 +149,10 @@ class BleLedPixelTextDisplay(CarouselActions, TextEntity, RestoreEntity):
             template_resolved = await resolve_template_variables(self.hass, value)
             processed_text = template_resolved.replace('\\n', '\n').replace('\\t', '\t')
             
-            # Auto-update is enabled, proceed with display update
-            await self._update_display(processed_text)
+            # Auto-update is enabled, proceed with display update. With the
+            # carousel's transition, when that is on for typed text.
+            with self._typed_transition():
+                await self._update_display(processed_text)
                 
         except BleLedPixelConnectionError as err:
             _LOGGER.error("Connection error while displaying text: %s", err)

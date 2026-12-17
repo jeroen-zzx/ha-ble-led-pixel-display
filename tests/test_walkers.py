@@ -296,3 +296,30 @@ def test_walks_and_transitions_ask_for_as_is(monkeypatch):
     assert seen[-1].get("as_is") is True
     assert asyncio.run(api.send_image_bytes(png(64, 16), ".png"))
     assert "as_is" not in seen[-1]
+
+
+def test_scrolling_layouts_and_group_pieces_share_one_colour_table():
+    from custom_components.ble_led_pixel import group_span
+    from custom_components.ble_led_pixel.gif import save_gif, size_of
+    from tests.gif_tables import local_tables
+
+    frames = [Image.new("RGB", (128, 16), c) for c in [(255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 210, 0)]]
+    whole = save_gif(frames, [80] * 4)
+    assert size_of(whole) == (128, 16) and not any(local_tables(whole))
+    for piece, ext in group_span.split_media(whole, [(0, 0, 64, 16), (64, 0, 128, 16)]):
+        assert ext == ".gif" and size_of(piece) == (64, 16)
+        assert not any(local_tables(piece))
+    # Only the colours it uses go in the table: a two-colour GIF stays small.
+    two = save_gif([Image.new("RGB", (64, 16)), Image.new("RGB", (64, 16), (255, 255, 255))], [80, 80])
+    assert len(two) < 200
+
+
+def test_as_is_only_for_a_gif_at_the_panels_size():
+    from custom_components.ble_led_pixel.device.image import make_image_command
+    from custom_components.ble_led_pixel.gif import save_gif
+
+    wide = save_gif([Image.new("RGB", (128, 16)), Image.new("RGB", (128, 16), (9, 9, 9))], [80, 80])
+    plan = make_image_command(image_bytes=wide, file_extension=".gif",
+                              device_info_dict={"width": 64, "height": 16}, as_is=True)
+    raw = b"".join(w.data for w in plan.windows)
+    assert wide not in raw  # resized by pypixelcolor instead

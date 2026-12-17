@@ -33,7 +33,8 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
-from .transitions import HOLD_MS, save_gif
+from .gif import save_gif
+from .transitions import HOLD_MS
 
 _LOGGER = logging.getLogger(__name__)
 

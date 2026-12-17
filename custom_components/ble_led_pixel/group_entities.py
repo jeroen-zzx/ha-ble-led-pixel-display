@@ -82,7 +82,8 @@ class BleLedPixelGroupDisplay(CarouselActions, TextEntity, RestoreEntity):
         return self._group.entry_id
 
     async def _carousel_show_text(self, value: str) -> None:
-        await self.async_set_value(value)
+        # The carousel has set the transition (or none, for the wake light).
+        await self._show_value(value)
 
     @property
     def native_value(self) -> str | None:
@@ -98,9 +99,13 @@ class BleLedPixelGroupDisplay(CarouselActions, TextEntity, RestoreEntity):
         Unlike a panel's Display this always sends: a group has no Auto Update
         switch of its own, and writing to the group is a request to show it.
         """
+        with self._typed_transition():
+            await self._show_value(value)
+
+    async def _show_value(self, value: str) -> None:
         self._current_text = value
         self.async_write_ha_state()
-        self._group.remember(lambda: self.async_set_value(value))
+        self._group.remember(lambda: self._show_value(value))
         resolved = await resolve_template_variables(self.hass, value)
         text = resolved.replace("\\n", "\n").replace("\\t", "\t")
 
