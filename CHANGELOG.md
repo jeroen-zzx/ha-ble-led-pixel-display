@@ -604,6 +604,10 @@ out is easy and undoing it needs physical access to the power supply.
 
 ### Fixed
 
+- **A walking animal became a coloured trail on the panel.** The firmware uses
+  only a GIF's first colour table; every frame now shares one. Applies to the
+  transitions too. While an animal walks the other LEDs now go dark, unless
+  `keep_background` is on.
 - **Walks and transitions played wrongly on the panel**: only a strip of the
   picture moved. The GIFs stored only the changed part of each frame, which
   the panel's firmware does not draw right; every frame is now whole.

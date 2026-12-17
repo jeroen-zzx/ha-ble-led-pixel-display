@@ -300,3 +300,9 @@ overgang van het juiste beeld uitgaan.
 weggelaten; de GIF-schrijver van Pillow zou het anders samenvoegen met het vastgehouden laatste
 frame. De pagina toont de dieren met dezelfde tekeningen, die het overzicht meestuurt.
 
+**Bevinding op het paneel (2026-12-17):** de firmware tekent alleen hele frames en gebruikt
+alleen de eerste (globale) kleurtabel van een GIF. Pillow schrijft standaard per frame alleen
+het gewijzigde deel en per frame een eigen kleurtabel. `transitions.save_gif` maakt daarom één
+palet van alle frames samen, geeft dat aan Pillow mee en schrijft met `disposal=2` (hele
+frames). Tijdens een wandeling gaan de andere ledjes standaard uit; het beeld komt daarna terug.
+
