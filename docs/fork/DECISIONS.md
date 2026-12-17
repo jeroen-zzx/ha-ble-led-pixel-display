@@ -305,4 +305,6 @@ alleen de eerste (globale) kleurtabel van een GIF. Pillow schrijft standaard per
 het gewijzigde deel en per frame een eigen kleurtabel. `transitions.save_gif` maakt daarom één
 palet van alle frames samen, geeft dat aan Pillow mee en schrijft met `disposal=2` (hele
 frames). Tijdens een wandeling gaan de andere ledjes standaard uit; het beeld komt daarna terug.
+pypixelcolor codeert elke GIF zelf opnieuw (per frame een eigen palet); daarom gaan wandelingen
+en overgangen met `as_is` byte voor byte naar het paneel, via pypixelcolors `_build_send_plan`.
 
