@@ -48,6 +48,15 @@ const PANEL_TEXTS = {
     wake_by_hand: "set by hand, until the schedule changes something",
     fill: "Comes on", fill_in: "in", minutes: "min", strength: "Colour strength",
     strength_hint: "Dims the colours themselves, darker than the lowest brightness.",
+    ramp: "Brightness builds up", ramp_hint: "On the wake light's days, separate from its colours.",
+    ramp_start: "From", ramp_takes: "takes", ramp_from_to: "Brightness", ramp_down: "Light to dark",
+    ramp_down_hint: "The other way round, then the panel goes off: a night light that slowly goes out.",
+    ramp_now: "now",
+    walkers: "Animals", walkers_hint: "Now and then an animal walks across what the panel shows.",
+    walk_between: "Between", walk_every: "Every", walk_to: "to", walk_now: "Walk now",
+    walk_drawings: "Own drawings", walk_drawings_hint: "Lit pixels walk along; black is see-through. Draw one under Draw.",
+    walk_none: "No drawings yet.", walk_next: "next around",
+    an_rabbit: "Rabbit", an_frog: "Frog", an_bee: "Bee", an_duck: "Duck", an_horse: "Horse",
     fx_instant: "At once", fx_fade: "Slowly brighter", fx_left_to_right: "Bar, left to right",
     fx_right_to_left: "Bar, right to left", fx_bottom_up: "Rising from below", fx_center_out: "Circle, inside out",
     fx_outside_in: "From the edges inwards", fx_sunrise: "Sunrise", fx_sparkle: "Pixel by pixel",
@@ -108,6 +117,15 @@ const PANEL_TEXTS = {
     wake_by_hand: "met de hand gezet, tot het schema weer iets verandert",
     fill: "Gaat aan", fill_in: "in", minutes: "min", strength: "Kleursterkte",
     strength_hint: "Dimt de kleuren zelf, donkerder dan de laagste helderheid.",
+    ramp: "Helderheid opbouwen", ramp_hint: "Op de dagen van de wekker, los van de kleuren.",
+    ramp_start: "Vanaf", ramp_takes: "duurt", ramp_from_to: "Helderheid", ramp_down: "Van licht naar donker",
+    ramp_down_hint: "Andersom, en daarna gaat het paneel uit: een nachtlampje dat langzaam uitgaat.",
+    ramp_now: "nu",
+    walkers: "Diertjes", walkers_hint: "Af en toe loopt er een diertje over wat het paneel laat zien.",
+    walk_between: "Tussen", walk_every: "Elke", walk_to: "tot", walk_now: "Nu laten lopen",
+    walk_drawings: "Eigen tekeningen", walk_drawings_hint: "De verlichte pixels lopen mee; zwart is doorzichtig. Teken er een onder Tekenen.",
+    walk_none: "Nog geen tekeningen.", walk_next: "volgende rond",
+    an_rabbit: "Konijn", an_frog: "Kikker", an_bee: "Bij", an_duck: "Eend", an_horse: "Paard",
     fx_instant: "In één keer", fx_fade: "Langzaam feller", fx_left_to_right: "Laadbalk, links naar rechts",
     fx_right_to_left: "Laadbalk, rechts naar links", fx_bottom_up: "Van onder naar boven", fx_center_out: "Cirkel, van binnen naar buiten",
     fx_outside_in: "Van buiten naar binnen", fx_sunrise: "Zonsopkomst", fx_sparkle: "Pixel voor pixel",
@@ -162,6 +180,15 @@ PANEL_TEXTS.de = {
   tr_push: "Zur Seite schieben", tr_slide_up: "Nach oben schieben", tr_wipe: "Ladebalken", tr_circle: "Kreis", tr_fade: "Überblenden",
   th_classic: "Klassisch", th_ocean: "Ozean", th_sunset: "Sonnenuntergang", th_forest: "Wald", th_night: "Nacht (gedimmt)", th_custom: "Eigene",
   auto: "Auto", delete: "Löschen", cancel: "Abbrechen",
+  ramp: "Helligkeit aufbauen", ramp_hint: "An den Tagen des Wecklichts, unabhängig von den Farben.",
+  ramp_start: "Ab", ramp_takes: "dauert", ramp_from_to: "Helligkeit", ramp_down: "Von hell nach dunkel",
+  ramp_down_hint: "Umgekehrt, danach geht das Panel aus: ein Nachtlicht, das langsam ausgeht.",
+  ramp_now: "jetzt",
+  walkers: "Tiere", walkers_hint: "Ab und zu läuft ein Tier über das, was das Panel zeigt.",
+  walk_between: "Zwischen", walk_every: "Alle", walk_to: "bis", walk_now: "Jetzt laufen lassen",
+  walk_drawings: "Eigene Zeichnungen", walk_drawings_hint: "Leuchtende Pixel laufen mit; Schwarz ist durchsichtig.",
+  walk_none: "Noch keine Zeichnungen.", walk_next: "nächstes etwa",
+  an_rabbit: "Hase", an_frog: "Frosch", an_bee: "Biene", an_duck: "Ente", an_horse: "Pferd",
 };
 
 function pt(hass, key) {
@@ -661,6 +688,13 @@ const STYLES = `
   .btn:disabled { opacity: .45; cursor: default; }
   .grow { flex: 1; min-width: 0; }
   .days { display: flex; gap: 4px; flex-wrap: wrap; }
+  .animals { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+  .animal { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border-radius: 10px;
+    border: var(--lp-border); background: none; color: inherit; font: inherit; font-size: 12px; cursor: pointer; opacity: .5; }
+  .animal.on { opacity: 1; border-color: var(--lp-accent); }
+  .animal canvas { width: 64px; height: 32px; image-rendering: pixelated; background: #000; border-radius: 4px; }
+  .chip-btn { border: var(--lp-border); background: none; color: inherit; font: inherit; border-radius: 14px; padding: 4px 10px; cursor: pointer; }
+  .chip-btn.on { background: var(--lp-accent); border-color: var(--lp-accent); color: var(--text-primary-color, #fff); }
   .days button { width: 36px; height: 32px; border-radius: 8px; border: var(--lp-border); background: none;
     color: var(--secondary-text-color); font: inherit; font-size: 12px; cursor: pointer; }
   .days button.on { background: var(--lp-accent); border-color: var(--lp-accent); color: var(--text-primary-color, #fff); }
@@ -977,6 +1011,7 @@ class BleLedPixelPanel extends HTMLElement {
           ${this._carouselCardHtml(d)}
           ${this._styleCardHtml(d)}
           ${this._wakeCardHtml(d)}
+          ${this._walkersCardHtml(d)}
           ${this._notifyCardHtml(d)}
         </div>
       </div>`;
@@ -1134,6 +1169,75 @@ class BleLedPixelPanel extends HTMLElement {
       <div class="row"><span class="ic">${icon("mdi:power-off")}</span><span class="txt t1">${esc(pt(h, "turn_off_end"))}</span>
         <button class="switch ${w.turn_off ? "on" : ""}" data-action="wake-turn-off"></button></div>
       </div>
+      ${this._rampHtml(w)}
+    </div>`;
+  }
+
+  /** The brightness ramp: from when, how long, from what to what, which way. */
+  _rampHtml(w) {
+    const h = this._hass;
+    const on = !!w.ramp_enabled;
+    const now = w.ramp_now != null ? ` <span class="muted">· ${esc(pt(h, "ramp_now"))} ${esc(w.ramp_now)}%</span>` : "";
+    return `<div class="row wrap" style="margin-top:8px"><span class="ic">${icon("mdi:brightness-auto")}</span>
+        <span class="txt" style="flex:1 1 180px;min-width:0"><div class="t1">${esc(pt(h, "ramp"))}${now}</div><div class="t2" style="white-space:normal">${esc(pt(h, "ramp_hint"))}</div></span>
+        <button class="switch ${on ? "on" : ""}" data-action="wake-ramp"></button></div>
+      ${on ? `<div class="row sub wrap"><span class="ic">${icon("mdi:clock-start")}</span>
+        <span class="muted">${esc(pt(h, "ramp_start"))}</span>
+        <input type="time" data-change="wake" data-key="ramp_start" value="${esc(w.ramp_start)}">
+        <span class="muted">${esc(pt(h, "ramp_takes"))}</span>
+        <input type="number" min="1" max="240" style="width:64px" data-change="wake" data-key="ramp_minutes" value="${esc(w.ramp_minutes)}">
+        <span class="muted">${esc(pt(h, "minutes"))}</span></div>
+      <div class="row sub wrap"><span class="ic">${icon("mdi:brightness-6")}</span>
+        <span class="muted">${esc(pt(h, "ramp_from_to"))}</span>
+        <input type="number" min="1" max="100" style="width:56px" data-change="wake" data-key="ramp_from" value="${esc(w.ramp_from)}">
+        <span class="muted">% → </span>
+        <input type="number" min="1" max="100" style="width:56px" data-change="wake" data-key="ramp_to" value="${esc(w.ramp_to)}">
+        <span class="muted">%</span></div>
+      <div class="row sub wrap"><span class="ic">${icon("mdi:weather-night")}</span>
+        <span class="txt" style="flex:1 1 180px;min-width:0"><div class="t1">${esc(pt(h, "ramp_down"))}</div><div class="t2" style="white-space:normal">${esc(pt(h, "ramp_down_hint"))}</div></span>
+        <button class="switch ${w.ramp_down ? "on" : ""}" data-action="wake-ramp-down"></button></div>` : ""}`;
+  }
+
+  /** Animals that now and then walk across the panel (panels only). */
+  _walkersCardHtml(d) {
+    const h = this._hass;
+    const w = d.walkers;
+    if (!w) return "";
+    if (this._drawings === null || this._drawings === undefined) {
+      this._drawings = [];
+      this._loadDrawings().then(() => this._render());
+    }
+    const dayNames = [...Array(7)].map((_, i) =>
+      new Date(2026, 11, 7 + i).toLocaleDateString(h.language || "en", { weekday: "short" }).replace(".", "").slice(0, 2));
+    const sprites = this._overview?.animals?.sprites || {};
+    const next = w.next_walk ? new Date(w.next_walk).toLocaleTimeString(h.language || "en", { hour: "2-digit", minute: "2-digit" }) : "";
+    const drawings = this._drawings || [];
+    const choices = [...Object.keys(sprites).map((a) => ({ value: a, label: pt(h, `an_${a}`) })),
+      ...drawings.map((x) => ({ value: `drawing:${x.name}`, label: x.name }))];
+    return `<div class="card">
+      <div class="section-head"><h3>${esc(pt(h, "walkers"))}</h3>
+        <button class="switch ${w.enabled ? "on" : ""}" data-action="walk-enabled"></button></div>
+      <div class="hint">${esc(pt(h, "walkers_hint"))}${w.enabled && next ? ` <span class="muted">· ${esc(pt(h, "walk_next"))} ${esc(next)}</span>` : ""}</div>
+      <div class="animals">${Object.keys(sprites).map((a) => `<button class="animal ${w.animals.includes(a) ? "on" : ""}" data-action="walk-animal" data-animal="${esc(a)}">
+        <canvas class="walk" width="32" height="16" data-animal="${esc(a)}"></canvas><span>${esc(pt(h, `an_${a}`))}</span></button>`).join("")}</div>
+      <div style="${w.enabled ? "" : "opacity:.55"}">
+      <div class="row wrap"><span class="ic">${icon("mdi:calendar-week")}</span><span class="txt t1">${esc(pt(h, "days"))}</span>
+        <span class="days">${dayNames.map((n, i) => `<button class="${w.days.includes(i) ? "on" : ""}" data-action="walk-day" data-day="${i}">${esc(n)}</button>`).join("")}</span></div>
+      <div class="row wrap"><span class="ic">${icon("mdi:clock-outline")}</span><span class="txt t1">${esc(pt(h, "walk_between"))}</span>
+        <input type="time" data-change="walk" data-key="start_time" value="${esc(w.start_time)}">
+        <span class="muted">${esc(pt(h, "walk_to"))}</span>
+        <input type="time" data-change="walk" data-key="end_time" value="${esc(w.end_time)}"></div>
+      <div class="row wrap"><span class="ic">${icon("mdi:timer-sand")}</span><span class="txt t1">${esc(pt(h, "walk_every"))}</span>
+        <input type="number" min="1" max="240" style="width:56px" data-change="walk" data-key="min_minutes" value="${esc(w.min_minutes)}">
+        <span class="muted">${esc(pt(h, "walk_to"))}</span>
+        <input type="number" min="1" max="240" style="width:56px" data-change="walk" data-key="max_minutes" value="${esc(w.max_minutes)}">
+        <span class="muted">${esc(pt(h, "minutes"))}</span></div>
+      <div class="row wrap"><span class="ic">${icon("mdi:draw")}</span>
+        <span class="txt" style="flex:1 1 180px;min-width:0"><div class="t1">${esc(pt(h, "walk_drawings"))}</div><div class="t2" style="white-space:normal">${esc(pt(h, "walk_drawings_hint"))}</div></span></div>
+      <div class="row sub wrap">${drawings.length ? drawings.map((x) => `<button class="chip-btn ${w.drawings.includes(x.name) ? "on" : ""}" data-action="walk-drawing" data-name="${esc(x.name)}">${esc(x.name)}</button>`).join("") : `<span class="muted">${esc(pt(h, "walk_none"))}</span>`}</div>
+      </div>
+      <div class="row"><select class="grow" data-walk-pick>${choices.map((c) => `<option value="${esc(c.value)}">${esc(c.label)}</option>`).join("")}</select>
+        <button class="btn primary" data-action="walk-now">${icon("mdi:paw", 16)} ${esc(pt(h, "walk_now"))}</button></div>
     </div>`;
   }
 
@@ -1156,10 +1260,12 @@ class BleLedPixelPanel extends HTMLElement {
     cancelAnimationFrame(this._fxFrame);
     const canvases = [...this.shadowRoot.querySelectorAll("canvas.fx")];
     const previews = [...this.shadowRoot.querySelectorAll("canvas.tr")];
-    if (!canvases.length && !previews.length) return;
+    const animals = [...this.shadowRoot.querySelectorAll("canvas.walk")];
+    if (!canvases.length && !previews.length && !animals.length) return;
     const start = performance.now();
     const tick = (now) => {
       for (const c of previews) if (c.isConnected) this._drawTransition(c, (now - start) / 1000);
+      for (const c of animals) if (c.isConnected) this._drawAnimal(c, (now - start) / 1000);
       const t = ((now - start) / 1000) % 4;
       const progress = Math.min(1, t / 3);
       for (const c of canvases) {
@@ -1177,9 +1283,27 @@ class BleLedPixelPanel extends HTMLElement {
         }
         ctx.putImageData(img, 0, 0);
       }
-      if ([...canvases, ...previews].some((c) => c.isConnected)) this._fxFrame = requestAnimationFrame(tick);
+      if ([...canvases, ...previews, ...animals].some((c) => c.isConnected)) this._fxFrame = requestAnimationFrame(tick);
     };
     this._fxFrame = requestAnimationFrame(tick);
+  }
+
+  /** An animal's walking frames, swapping like on the panel (walkers.py). */
+  _drawAnimal(c, seconds) {
+    const { sprites = {}, palette = {} } = this._overview?.animals || {};
+    const frames = sprites[c.dataset.animal];
+    if (!frames) return;
+    // The first tick can come a hair before `start`: never a negative frame.
+    const rows = frames[Math.max(0, Math.floor(seconds / 0.14)) % frames.length];
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, c.width, c.height);
+    const x0 = Math.floor((c.width - rows[0].length) / 2), y0 = Math.floor((c.height - rows.length) / 2);
+    rows.forEach((row, y) => [...row].forEach((ch, x) => {
+      const rgb = palette[ch];
+      if (!rgb) return;
+      ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+      ctx.fillRect(x0 + x, y0 + y, 1, 1);
+    }));
   }
 
   /** One moment of the transition preview: 12:34 -> 21°C and back, every 2.5 s. */
@@ -1387,6 +1511,30 @@ class BleLedPixelPanel extends HTMLElement {
         this._render(); break;
       case "wake-enabled": await this._wake(d, { enabled: !d.wake_light.enabled }); break;
       case "wake-turn-off": await this._wake(d, { turn_off: !d.wake_light.turn_off }); break;
+      case "wake-ramp": await this._wake(d, { ramp_enabled: !d.wake_light.ramp_enabled }); break;
+      case "wake-ramp-down": await this._wake(d, { ramp_down: !d.wake_light.ramp_down }); break;
+      case "walk-enabled": await this._walkers(d, { enabled: !d.walkers.enabled }); break;
+      case "walk-day": {
+        const day = Number(target.dataset.day);
+        const days = d.walkers.days.includes(day) ? d.walkers.days.filter((x) => x !== day) : [...d.walkers.days, day];
+        await this._walkers(d, { days: days.sort() }); break;
+      }
+      case "walk-animal": {
+        const a = target.dataset.animal;
+        const list = d.walkers.animals.includes(a) ? d.walkers.animals.filter((x) => x !== a) : [...d.walkers.animals, a];
+        await this._walkers(d, { animals: list }); break;
+      }
+      case "walk-drawing": {
+        const n = target.dataset.name;
+        const list = d.walkers.drawings.includes(n) ? d.walkers.drawings.filter((x) => x !== n) : [...d.walkers.drawings, n];
+        await this._walkers(d, { drawings: list }); break;
+      }
+      case "walk-now": {
+        const pick = this.shadowRoot.querySelector("[data-walk-pick]")?.value || "";
+        const data = pick.startsWith("drawing:") ? { drawing: pick.slice(8) } : (pick ? { animal: pick } : {});
+        await this._call("ble_led_pixel", "show_walker", data, { entity_id: d.entities.display });
+        break;
+      }
       case "wake-mode": await this._wake(d, { mode: target.dataset.mode }); break;
       case "wake-day": {
         const day = Number(target.dataset.day);
@@ -1423,11 +1571,15 @@ class BleLedPixelPanel extends HTMLElement {
     } else if (el.dataset.change === "theme-color" && d) {
       const current = d.carousel?.theme || themeFromColors("classic", THEMES.classic);
       await this._style(d, { theme: { ...current, name: "custom", [el.dataset.role]: hexToRgb(el.value) } });
+    } else if (el.dataset.change === "walk" && d) {
+      const key = el.dataset.key;
+      const value = key.endsWith("_minutes") ? Number(el.value) : el.value;
+      await this._walkers(d, { [key]: value });
     } else if (el.dataset.change === "wake" && d) {
       const key = el.dataset.key;
       let value = el.value;
       if (key.endsWith("_color")) value = hexToRgb(value);
-      if (["brightness", "strength", "red_minutes", "green_minutes"].includes(key)) value = Number(value);
+      if (["brightness", "strength", "red_minutes", "green_minutes", "ramp_minutes", "ramp_from", "ramp_to"].includes(key)) value = Number(value);
       const change = { [key]: value };
       // An effect needs time to fill: give it some when it had none.
       const phase = key.replace("_effect", "");
@@ -1439,6 +1591,10 @@ class BleLedPixelPanel extends HTMLElement {
       this._collectDialog();
       this._render();
     }
+  }
+
+  async _walkers(d, data) {
+    if (await this._call("ble_led_pixel", "set_walkers", data, { entity_id: d.entities.display })) await this._load();
   }
 
   async _wake(d, data) {

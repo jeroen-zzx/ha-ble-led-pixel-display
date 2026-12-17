@@ -104,6 +104,9 @@ def build_overview(hass: HomeAssistant) -> dict[str, Any]:
 
     carousels = hass.data.get(CAROUSELS_KEY, {})
     wake_lights = hass.data.get(WAKE_LIGHTS_KEY, {})
+    from .walkers import ANIMALS, PALETTE, WALKERS_KEY
+
+    all_walkers = hass.data.get(WALKERS_KEY, {})
     loaded = hass.data.get(DOMAIN, {})
     displays: list[dict[str, Any]] = []
     for entry in hass.config_entries.async_entries(DOMAIN):
@@ -124,6 +127,7 @@ def build_overview(hass: HomeAssistant) -> dict[str, Any]:
         }
         carousel = carousels.get(entry.entry_id)
         wake = wake_lights.get(entry.entry_id)
+        walkers = all_walkers.get(entry.entry_id)
         displays.append({
             "entry_id": entry.entry_id,
             "title": entry.title or entry.data.get(CONF_NAME) or address,
@@ -133,6 +137,7 @@ def build_overview(hass: HomeAssistant) -> dict[str, Any]:
             "loaded": entry.entry_id in loaded,
             "entities": entities,
             "wake_light": None if wake is None else wake.as_dict(),
+            "walkers": None if walkers is None else walkers.as_dict(),
             "carousel": None if carousel is None else {
                 "enabled": carousel.enabled,
                 "current": carousel.current_name,
@@ -145,4 +150,11 @@ def build_overview(hass: HomeAssistant) -> dict[str, Any]:
         })
     # Panels first, then groups, each by name.
     displays.sort(key=lambda d: (d["kind"] != "panel", d["title"].lower()))
-    return {"displays": displays}
+    return {
+        "displays": displays,
+        # So the page can show the animals without a copy of the drawings.
+        "animals": {
+            "palette": {k: list(v) for k, v in PALETTE.items()},
+            "sprites": {name: spec["frames"] for name, spec in ANIMALS.items()},
+        },
+    }

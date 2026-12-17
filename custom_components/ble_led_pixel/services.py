@@ -588,8 +588,46 @@ def async_setup_services(hass: HomeAssistant) -> None:
             vol.Optional("red_minutes"): vol.All(vol.Coerce(float), vol.Range(min=0, max=120)),
             vol.Optional("green_minutes"): vol.All(vol.Coerce(float), vol.Range(min=0, max=120)),
             vol.Optional("strength"): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
+            vol.Optional("ramp_enabled"): cv.boolean,
+            vol.Optional("ramp_start"): time_string,
+            vol.Optional("ramp_minutes"): vol.All(vol.Coerce(float), vol.Range(min=1, max=240)),
+            vol.Optional("ramp_from"): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
+            vol.Optional("ramp_to"): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
+            vol.Optional("ramp_down"): cv.boolean,
         },
         func="async_set_wake_light",
+    )
+
+    from .walkers import ANIMALS
+
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        "set_walkers",
+        entity_domain=Platform.TEXT,
+        schema={
+            vol.Optional("enabled"): cv.boolean,
+            vol.Optional("days"): [vol.All(vol.Coerce(int), vol.Range(min=0, max=6))],
+            vol.Optional("start_time"): time_string,
+            vol.Optional("end_time"): time_string,
+            vol.Optional("min_minutes"): vol.All(vol.Coerce(float), vol.Range(min=1, max=240)),
+            vol.Optional("max_minutes"): vol.All(vol.Coerce(float), vol.Range(min=1, max=240)),
+            vol.Optional("animals"): [vol.In(list(ANIMALS))],
+            vol.Optional("drawings"): [cv.string],
+        },
+        func="async_set_walkers",
+    )
+
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        "show_walker",
+        entity_domain=Platform.TEXT,
+        schema={
+            vol.Optional("animal"): vol.In(list(ANIMALS)),
+            vol.Optional("drawing"): cv.string,
+        },
+        func="async_show_walker",
     )
 
     service.async_register_platform_entity_service(

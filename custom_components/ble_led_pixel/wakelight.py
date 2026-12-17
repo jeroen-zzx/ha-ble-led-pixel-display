@@ -7,6 +7,11 @@ again at ``off_time``. Each colour fills the display gradually with an effect
 minutes, so the room does not light up all at once; see wake_effects.py. While it runs it is pinned on the carousel, so screens
 and ordinary notifications wait (a critical notification still shows).
 
+Separately, the panel's brightness can build up: from ``ramp_start``, over
+``ramp_minutes``, from ``ramp_from`` to ``ramp_to`` per cent -- or, with
+``ramp_down``, the other way round, after which the panel goes off (a
+night light that slowly goes out).
+
 The colour can also be set by hand -- to teach that green means "you may get
 up", or for a nap. A colour set by hand lasts until the next moment the
 schedule changes something, so the next morning runs by itself again.
@@ -51,7 +56,17 @@ DEFAULTS: dict[str, Any] = {
     "green_minutes": 0,
     # The colours themselves at this %: dimmer than the lowest brightness.
     "strength": 100,
+    # The brightness builds up (or, ramp_down, dies away) on the same days.
+    "ramp_enabled": False,
+    "ramp_start": "07:00",
+    "ramp_minutes": 30,
+    "ramp_from": 1,
+    "ramp_to": 40,
+    "ramp_down": False,
 }
+
+# How often the schedule and the brightness ramp are checked.
+TICK_SECONDS = 5
 
 # A new picture at most this often while an effect runs.
 MIN_FRAME_SECONDS = 3.0
@@ -94,7 +109,49 @@ def normalize_settings(raw: dict[str, Any]) -> dict[str, Any]:
             )
         settings[f"{phase}_minutes"] = max(0.0, min(120.0, float(settings[f"{phase}_minutes"])))
     settings["strength"] = max(1, min(100, int(settings["strength"])))
+    settings["ramp_enabled"] = bool(settings["ramp_enabled"])
+    settings["ramp_down"] = bool(settings["ramp_down"])
+    settings["ramp_start"] = _parse_time(settings["ramp_start"], "ramp_start").strftime("%H:%M")
+    settings["ramp_minutes"] = max(1.0, min(240.0, float(settings["ramp_minutes"])))
+    for key in ("ramp_from", "ramp_to"):
+        settings[key] = max(1, min(100, int(settings[key])))
     return settings
+
+
+def ramp_level(settings: dict[str, Any], now: datetime) -> tuple[int, bool] | None:
+    """(brightness, finished) while the brightness ramp runs, else None.
+
+    The ramp may run past midnight: one that starts at 23:50 is still going
+    at 00:10, and belongs to the day it started on.
+    """
+    if not settings["ramp_enabled"]:
+        return None
+    moment = _parse_time(settings["ramp_start"], "ramp_start")
+    length = timedelta(minutes=settings["ramp_minutes"])
+    for back in (0, 1):
+        date = (now - timedelta(days=back)).date()
+        start = datetime.combine(date, moment, tzinfo=now.tzinfo)
+        if date.weekday() in settings["days"] and start <= now < start + length:
+            progress = (now - start) / length
+            low, high = settings["ramp_from"], settings["ramp_to"]
+            if settings["ramp_down"]:
+                low, high = high, low
+            return round(low + (high - low) * progress), False
+    return None
+
+
+def ramp_ended(settings: dict[str, Any], now: datetime, last_check: datetime) -> bool:
+    """Whether a ramp ended between the last check and now."""
+    if not settings["ramp_enabled"]:
+        return False
+    moment = _parse_time(settings["ramp_start"], "ramp_start")
+    length = timedelta(minutes=settings["ramp_minutes"])
+    for back in (0, 1):
+        date = (now - timedelta(days=back)).date()
+        end = datetime.combine(date, moment, tzinfo=now.tzinfo) + length
+        if date.weekday() in settings["days"] and last_check < end <= now:
+            return True
+    return False
 
 
 def scheduled_phase(settings: dict[str, Any], now: datetime) -> str:
@@ -162,6 +219,9 @@ class WakeLight:
         # The running effect: sends the next picture until the colour is full.
         self._animation: asyncio.Task | None = None
         self.progress = 0.0
+        # The brightness ramp: what was last sent, and when it was checked.
+        self.ramp_brightness: int | None = None
+        self._ramp_checked: datetime | None = None
 
     async def async_load(self) -> None:
         stored = await self._store.async_load() or {}
@@ -181,6 +241,7 @@ class WakeLight:
             "progress": round(self.progress, 2),
             "mode": self.override or "auto",
             "override_until": self.override_until.isoformat() if self.override_until else None,
+            "ramp_now": self.ramp_brightness,
         }
 
     def wanted_phase(self) -> str:
@@ -208,8 +269,48 @@ class WakeLight:
         # already on (and something else was typed over it since).
         await self.async_update(force=mode is not None or bool(settings))
 
+    def brightness_now(self) -> int:
+        """The brightness to use now: the ramp's while it runs."""
+        level = ramp_level(self.settings, self._now())
+        return self.settings["brightness"] if level is None else level[0]
+
     async def async_update(self, force: bool = False) -> None:
         """Bring the display in line with what the schedule or override asks."""
+        await self._update_phase(force)
+        await self._update_ramp()
+
+    async def _update_ramp(self) -> None:
+        """Follow the brightness ramp: a little brighter (or darker) each time."""
+        now = self._now()
+        last, self._ramp_checked = self._ramp_checked, now
+        level = ramp_level(self.settings, now)
+        if level is None:
+            if self.ramp_brightness is None:
+                return
+            self.ramp_brightness = None
+            ended = last is not None and ramp_ended(self.settings, now, last)
+            if ended:
+                # Up: stay at the end value. Down: the light goes out.
+                target = self.settings["ramp_from" if self.settings["ramp_down"] else "ramp_to"]
+                await self._service("number", "set_value", "brightness", "number", {"value": target})
+                if self.settings["ramp_down"]:
+                    await self._service("switch", "turn_off", "power", "switch")
+            self._notify()
+            return
+        value = level[0]
+        if value == self.ramp_brightness:
+            return
+        if self.ramp_brightness is None:
+            await self._service("switch", "turn_on", "power", "switch")
+        self.ramp_brightness = value
+        await self._service("number", "set_value", "brightness", "number", {"value": value})
+        self._notify()
+
+    def _notify(self) -> None:
+        for listener in list(self._listeners):
+            listener()
+
+    async def _update_phase(self, force: bool) -> None:
         wanted = self.wanted_phase()
         if wanted == self.phase and not (force and wanted != "off"):
             return
@@ -226,12 +327,11 @@ class WakeLight:
                     await self._service("switch", "turn_on", "power", "switch")
                     await self._service(
                         "number", "set_value", "brightness", "number",
-                        {"value": self.settings["brightness"]},
+                        {"value": self.brightness_now()},
                     )
                 await self._start_effect(wanted)
         finally:
-            for listener in list(self._listeners):
-                listener()
+            self._notify()
 
     # --- the effect ----------------------------------------------------------
 
@@ -337,7 +437,7 @@ class WakeLight:
 async def async_setup_wake_light(
     hass: HomeAssistant, entry: Any, address: str, carousel: Any
 ) -> WakeLight:
-    """Create the wake light of an entry and check it every 20 seconds."""
+    """Create the wake light of an entry and check it every 5 seconds."""
     from homeassistant.helpers.event import async_track_time_interval
     from homeassistant.helpers.start import async_at_started
 
@@ -359,7 +459,7 @@ async def async_setup_wake_light(
 
     # A coroutine function, so it runs on the event loop (see the carousel).
     async def _start(_hass: HomeAssistant) -> None:
-        entry.async_on_unload(async_track_time_interval(hass, _tick, timedelta(seconds=20)))
+        entry.async_on_unload(async_track_time_interval(hass, _tick, timedelta(seconds=TICK_SECONDS)))
         await _tick()
 
     entry.async_on_unload(async_at_started(hass, _start))

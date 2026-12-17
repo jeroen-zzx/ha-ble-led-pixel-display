@@ -1570,6 +1570,7 @@ class BleLedPixelAPI:
         resize_method: str = "crop",
         save_slot: int = 0,
         label: str = "image",
+        shown_as: bytes | None = None,
     ) -> bool:
         """Send an image or GIF held in memory to the panel.
 
@@ -1585,6 +1586,9 @@ class BleLedPixelAPI:
                 A picture that already has the panel's size is sent unchanged.
             save_slot: If >= 1, saves the picture to that device memory slot.
             label: How the picture is called in the log.
+            shown_as: The still picture to remember as what the panel shows,
+                when that is not `image_bytes` itself: an animation that
+                plays once and ends on it (walking animals).
         """
         return await self._send_image_bytes(
             image_bytes,
@@ -1593,6 +1597,7 @@ class BleLedPixelAPI:
             save_slot=save_slot,
             still_current=self._claim_image_content(save_slot),
             label=label,
+            shown_as=shown_as,
         )
 
     def _claim_image_content(self, save_slot: int) -> Callable[[], bool]:
@@ -1615,6 +1620,7 @@ class BleLedPixelAPI:
         save_slot: int,
         still_current: Callable[[], bool],
         label: str,
+        shown_as: bytes | None = None,
     ) -> bool:
         """Shared body of send_image_file and send_image_bytes."""
         if not file_extension.startswith("."):
@@ -1638,7 +1644,7 @@ class BleLedPixelAPI:
             try:
                 width, height = self._resolved_dimensions(device_info)
                 shown, shown_type = await self._hass.async_add_executor_job(
-                    fit_image, image_bytes, width, height, resize_method
+                    fit_image, shown_as or image_bytes, width, height, resize_method
                 )
                 self._record_image(
                     still_current, shown, shown_type, kind="image", mode="image",

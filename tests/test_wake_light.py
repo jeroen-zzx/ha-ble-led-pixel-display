@@ -262,3 +262,80 @@ def test_effect_settings_are_checked():
         wakelight.normalize_settings({"red_effect": "explode"})
     s = wakelight.normalize_settings({"red_minutes": 500, "strength": 0})
     assert s["red_minutes"] == 120 and s["strength"] == 1
+
+
+# --- brightness ramp ----------------------------------------------------------
+
+RAMP = wakelight.normalize_settings({
+    "days": [0, 1, 2, 3, 4], "ramp_enabled": True, "ramp_start": "07:00",
+    "ramp_minutes": 30, "ramp_from": 1, "ramp_to": 41,
+})
+
+
+@pytest.mark.parametrize("moment, level", [
+    (at(0, 6, 59), None), (at(0, 7, 0), 1), (at(0, 7, 15), 21), (at(0, 7, 29), 40),
+    (at(0, 7, 30), None), (at(5, 7, 15), None),  # Saturday is not one of the days
+])
+def test_ramp_level_builds_up(moment, level):
+    got = wakelight.ramp_level(RAMP, moment)
+    assert (got and got[0]) == level
+
+
+def test_ramp_down_runs_from_bright_to_dark_and_past_midnight():
+    night = {**RAMP, "ramp_down": True, "ramp_start": "23:50", "ramp_minutes": 20}
+    assert wakelight.ramp_level(night, at(0, 23, 50))[0] == 41
+    # Ten minutes in, the next day already: still Monday's ramp.
+    assert wakelight.ramp_level(night, at(1, 0, 0))[0] == 21
+    assert wakelight.ramp_level(night, at(1, 0, 10)) is None
+
+
+def test_the_ramp_is_off_unless_enabled():
+    assert wakelight.ramp_level({**RAMP, "ramp_enabled": False}, at(0, 7, 15)) is None
+
+
+def test_the_ramp_sets_the_panel_brightness_step_by_step():
+    clock = [at(0, 7, 0)]
+    light, carousel, calls = make_light(clock)
+    asyncio.run(light.async_configure(**{k: v for k, v in RAMP.items() if k.startswith("ramp") or k == "days"}))
+    calls.clear()
+
+    def tick(hh, mm):
+        clock[0] = at(0, hh, mm)
+        asyncio.run(light.async_update())
+
+    tick(7, 0)   # nothing new: the configure above already sent 1
+    tick(7, 15)
+    tick(7, 15)  # the same value is not sent twice
+    tick(7, 31)  # the end: stays at the bright end
+    values = [d["value"] for (dom, svc, d) in calls if svc == "set_value"]
+    assert values == [21, 41]
+    assert light.ramp_brightness is None
+    assert ("switch", "turn_off", {"entity_id": "switch.power"}) not in calls
+
+
+def test_a_ramp_down_turns_the_panel_off_at_the_end():
+    clock = [at(0, 20, 0)]
+    light, carousel, calls = make_light(clock)
+    asyncio.run(light.async_configure(
+        days=[0], ramp_enabled=True, ramp_start="20:00", ramp_minutes=10, ramp_from=1, ramp_to=50, ramp_down=True,
+    ))
+    assert ("switch", "turn_on", {"entity_id": "switch.power"}) in calls
+    assert ("number", "set_value", {"entity_id": "number.brightness", "value": 50}) in calls
+    calls.clear()
+    clock[0] = at(0, 20, 10)
+    asyncio.run(light.async_update())
+    assert calls == [
+        ("number", "set_value", {"entity_id": "number.brightness", "value": 1}),
+        ("switch", "turn_off", {"entity_id": "switch.power"}),
+    ]
+
+
+def test_the_wake_light_turns_on_at_the_ramp_brightness():
+    clock = [at(0, 7, 15)]
+    light, carousel, calls = make_light(clock)
+    asyncio.run(light.async_configure(
+        **{**{k: v for k, v in SETTINGS.items()}, "on_time": "07:10", "green_time": "07:40", "off_time": "08:00",
+           "ramp_enabled": True, "ramp_start": "07:00", "ramp_minutes": 30, "ramp_from": 1, "ramp_to": 41},
+    ))
+    values = [d["value"] for (dom, svc, d) in calls if svc == "set_value"]
+    assert values and set(values) == {21}
