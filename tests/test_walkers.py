@@ -250,3 +250,49 @@ def test_by_default_the_rest_goes_dark_while_an_animal_walks():
     assert set(dark[-1][0].getdata()) == {(0, 200, 0)}  # the picture comes back
     kept = frames_of(walkers._animal_walk("duck", green, 64, 16, False, keep=True))
     assert (0, 200, 0) in set(kept[len(kept) // 2][0].getdata())
+
+
+def _payload(plan):
+    """The picture bytes a SendPlan carries (the header of each window cut off)."""
+    data = b""
+    for window in plan.windows:
+        frame = window.data
+        start = frame.index(b"GIF89a") if not data else None
+        data += frame[start:] if start is not None else frame[frame.index(bytes([0x03, 0x00, 0x02])) + 13:]
+    return data
+
+
+def test_our_gif_reaches_the_panel_byte_for_byte():
+    from custom_components.ble_led_pixel.device.image import make_image_command
+    from tests.gif_tables import local_tables
+
+    base = Image.new("RGB", (64, 16), (0, 200, 0))
+    gif = walkers.build_walk_gif(base, walkers.animal_frames("duck"))
+    info = {"width": 64, "height": 16}
+    plan = make_image_command(image_bytes=gif, file_extension=".gif", device_info_dict=info, as_is=True)
+    assert gif in b"".join(w.data for w in plan.windows) or _payload(plan) == gif
+    # Without as_is pypixelcolor re-encodes it, a colour table per frame:
+    # the reason the panel showed the walk wrongly.
+    other = make_image_command(image_bytes=gif, file_extension=".gif", device_info_dict=info)
+    raw = b"".join(w.data for w in other.windows)
+    assert any(local_tables(raw[raw.index(b"GIF89a"):]))
+
+
+def test_walks_and_transitions_ask_for_as_is(monkeypatch):
+    from custom_components.ble_led_pixel import api as api_module
+
+    seen = []
+    monkeypatch.setattr(api_module, "make_image_command", lambda **kw: seen.append(kw) or object())
+    api = make_real_api()
+    # The real plan builder, which hands as_is on.
+    api._make_image_plan = api_module.BleLedPixelAPI._make_image_plan.__get__(api)
+
+    async def run(job, *args):
+        return job(*args)
+
+    api._hass.async_add_executor_job = run
+    gif = walkers.build_walk_gif(Image.new("RGB", (64, 16)), walkers.animal_frames("bee"))
+    assert asyncio.run(api.send_image_bytes(gif, ".gif", as_is=True))
+    assert seen[-1].get("as_is") is True
+    assert asyncio.run(api.send_image_bytes(png(64, 16), ".png"))
+    assert "as_is" not in seen[-1]
