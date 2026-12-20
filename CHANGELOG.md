@@ -604,6 +604,13 @@ out is easy and undoing it needs physical access to the power supply.
 
 ### Fixed
 
+- **A walk brought back the wake light's old colour.** When the colour ended
+  the panel kept it as "what it shows", so an animal that keeps the picture
+  behind walked over green again. The panel is now left empty unless the
+  carousel takes over.
+- **The animal picked under *Walk now* jumped back to the first one** after
+  every walk. It now stays.
+
 - **Walks still stuttered on the panel**: pypixelcolor re-encoded every GIF
   with a palette per frame, undoing the shared one. Walks and transitions are
   now sent byte for byte (`as_is`).
@@ -617,6 +624,24 @@ out is easy and undoing it needs physical access to the power supply.
 
 ### Added
 
+- **Week schedule** (schedule.py, action `set_schedule`, a Schedule tab):
+  blocks on chosen days for do not disturb (dark, and kept dark), carousel,
+  animals (with how often) and brightness. Nothing may overlap do not
+  disturb; outside carousel and animal blocks the panel is off; the wake
+  light goes first. Off until switched on.
+- **Own walking figures** (figures.py, `/api/ble_led_pixel/figures`): two
+  shapes that take turns and a motion (walk, run, jump with a height, fly),
+  drawn and saved in the new Draw tab of each display, walked like the
+  animals (`set_walkers` `figures`, `show_walker` `figure`).
+- **A pig, dog, cat and monkey** walk along too; `show_walker` takes
+  `animal: random`; `set_walkers` takes `count`, the number of walks spread
+  evenly over each stretch of `min_minutes` to `max_minutes`. The next walk
+  always waits until the last has crossed.
+- **The LED Panels page for every user**, not only administrators; drawings
+  and figures can be saved and deleted by everyone. Changing a group's
+  layout stays for administrators. The Draw tab moved into each display's
+  page, and the pixel editor got a *Save photo* button and asks before
+  replacing a drawing of the same name.
 - **MDI icons and colour tags in any font for `send_text` and `text` mode.**
   `[mdi:name]` now works in scrolling device text, and `[#rrggbb]...[/]`
   works in variable-width fonts, where pypixelcolor dropped it. Such text is

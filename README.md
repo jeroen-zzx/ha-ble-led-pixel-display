@@ -72,13 +72,14 @@ Assistant. In short:
 | 📷 | **Photo album**: pick photos on your phone, frame and save them, and the album shows the next one each time — between your other screens | [The LED Panels page](#the-led-panels-page) |
 | ⏰ | **Wake light** for a child's room: red until it is time to get up, then green, coming on slowly in a chosen way (loading bar, circle, sunrise, sparkle...) and dimmer than the panel's lowest brightness | [Wake light](#wake-light-red-until-it-is-time-to-get-up) |
 | 🌅 | **Brightness that builds up**: from a start time over a number of minutes, or the other way round as a night light that slowly goes out | [Wake light](#wake-light-red-until-it-is-time-to-get-up) |
-| 🐸 | **Animals walking across**: now and then a rabbit, frog, bee, duck, horse or your own drawing walks across the panel, only between two times | [Animals walking across](#animals-walking-across) |
+| 🐸 | **Animals walking across**: now and then a rabbit, frog, bee, duck, horse, pig, dog, cat, monkey, your own drawing or your own two-shape figure (walking, running, jumping or flying) walks across the panel, as often as you like | [Animals walking across](#animals-walking-across) |
+| 🗓️ | **Week schedule**: per day when the panel stays dark (do not disturb), when the carousel runs, when animals walk and how often, and how bright it is; the wake light goes first | [Week schedule](#week-schedule) |
 | 🗂️ | **LED Panels page** in the sidebar: every panel and group as a card, with a page per display for power, brightness, text, layout and rotation, carousel, style, wake light and notifications | [The LED Panels page](#the-led-panels-page) |
 
 New actions: `send_image_data`, `send_photo`, `show_drawing`,
 `set_carousel`, `carousel_add_screen`, `carousel_remove_screen`, `carousel_next`,
-`show_notification`, `dismiss_notification`, `set_wake_light`, `set_walkers` and
-`show_walker`. The full list of changes
+`show_notification`, `dismiss_notification`, `set_wake_light`, `set_walkers`,
+`show_walker` and `set_schedule`. The full list of changes
 is in the [changelog](CHANGELOG.md) under *Unreleased*.
 
 ## What this integration does
@@ -601,7 +602,8 @@ is what the pixel editor card sends.
 ## The LED Panels page
 
 As soon as the first panel is set up, a page called **LED Panels** appears in
-the sidebar (administrators only). Nothing to configure; it lists every panel
+the sidebar, for every user of Home Assistant (changing a group's layout stays
+for administrators). Nothing to configure; it lists every panel
 and group the integration knows, including ones added later.
 
 **Displays** shows a card per panel and group: live preview, on/off, what is
@@ -649,7 +651,15 @@ switch: their settings appear once you switch them on.
   the album gives photo 1, info, photo 2, info, and so on.
 - **Wake light**: the wake light and, as a card of its own, the brightness
   ramp (see below).
-- **Animals** (panels): see below.
+- **Animals** (panels): see below. The choice under *Walk now* stays after
+  a walk; *Random* picks a new one every time.
+- **Schedule**: see [Week schedule](#week-schedule).
+- **Draw**: the pixel editor (see [Pixel editor card](#pixel-editor-card-draw-and-send))
+  for this display, and your own walking figures: draw two shapes of up to
+  16×16 that take turns, choose how it moves (walk, run, jump with a height,
+  or fly in a wave), watch the preview, and save it. Saved figures can be
+  edited, tried on the panel and deleted. Drawings, photos and figures are
+  shared by all panels.
 - **Settings**: what applies to everything the display shows.
   **Rotation** (panels): 0°, 90°, 180° or 270°. **Layout** (groups): mirror,
   side by side, stacked or 2×2, and which panel goes where. Saving reloads
@@ -667,11 +677,12 @@ switch: their settings appear once you switch them on.
   *Also for text you send* is off, for text typed into the Display or set by
   an automation (`set_carousel` with `transition_text`).
 
-**Draw** has the pixel editor for the chosen panel or group. The **+** in the
-top bar opens the integration's page in Settings to add a panel or group.
+The **+** in the top bar opens the integration's page in Settings to add a
+panel or group.
 
 The page disappears again when the last panel or group is removed. It reads
-`GET /api/ble_led_pixel/overview`, saves a group's layout with
+`GET /api/ble_led_pixel/overview`, keeps own figures with
+`/api/ble_led_pixel/figures` (GET, POST, DELETE), saves a group's layout with
 `POST /api/ble_led_pixel/group_layout`, and changes everything else through
 the integration's own entities and actions.
 
@@ -753,10 +764,18 @@ data:
 ### Animals walking across
 
 Now and then an animal walks across whatever the panel shows: a rabbit, a
-frog, a bee, a duck or a horse, drawn for a panel 16 pixels high. Saved
-drawings (the pixel editor's **Save**) can walk along too: their lit pixels
-are the figure, black is see-through. Walks happen only between two times on
-the chosen days, at a random moment every *min* to *max* minutes, and are
+frog, a bee, a duck, a horse, a pig, a dog, a cat or a monkey, drawn for a
+panel 16 pixels high. Saved drawings (the pixel editor's **Save**) can walk
+along too: their lit pixels are the figure, black is see-through. So can your
+own figures from the **Draw** tab: two shapes that take turns, walking,
+running (twice as fast), jumping (every other step up by a chosen height) or
+flying (up and down in a wave). Walks happen only between two times on the
+chosen days. *count* walks share each stretch of *min* to *max* minutes,
+spread evenly: 10 with 1 to 2 minutes is one every 6 to 12 seconds. The next
+walk always waits until the last one has crossed the panel (about 10 seconds
+on a 64-pixel panel), so very short stretches give fewer walks than asked.
+With the [week schedule](#week-schedule) on, its animal blocks decide when
+and how often instead. Walks are
 skipped while the panel is off, while the wake light is still filling in, and
 when the panel shows plain text it draws itself (there is no picture to walk
 over then). While an animal walks, the other LEDs go dark, unless *keep the picture
@@ -774,14 +793,64 @@ data:
   min_minutes: 10
   max_minutes: 20
   animals: [rabbit, frog, bee, duck, horse]
+  count: 1                 # walks per stretch of min to max minutes
   drawings: [my_drawing]
+  figures: [my_figure]     # own figures from the Draw tab
   keep_background: false   # false: the other LEDs go dark while it walks
 ```
 
-`ble_led_pixel.show_walker` with `animal: duck` (or `drawing: my_drawing`)
-lets one walk across right away. Like the carousel's transitions, a walk is
+`ble_led_pixel.show_walker` with `animal: duck` (or `animal: random`,
+`drawing: my_drawing`, `figure: my_figure`) lets one walk across right away. Like the carousel's transitions, a walk is
 one GIF that the panel plays itself and that ends on the picture that was
-there, held for ten minutes.
+there, held for ten minutes. When the wake light's colour ends and the
+carousel does not take over, the panel is left empty, so an animal that keeps
+the picture behind walks over black instead of an old colour.
+
+### Week schedule
+
+The **Schedule** tab plans the week in four rows, each a list of blocks on
+days you choose (single days, weekdays, weekend or every day), with a start
+and an end time; a block that ends before it starts runs past midnight.
+
+| Row | During a block |
+|---|---|
+| Do not disturb | the panel is off and stays off: if anything switches the panel or the carousel on, the schedule switches it off again within 10 seconds |
+| Carousel | the carousel runs |
+| Animals | animals walk, *count* times per *min* to *max* minutes (see above) |
+| Brightness | the panel's brightness |
+
+Animals and brightness may overlap everything; the carousel and animals may
+run together. Nothing may overlap do not disturb: such a block cannot be
+saved, the page says why, and those times are hatched in the other rows.
+Outside carousel and animal blocks the panel is switched off. The schedule
+acts when a block starts or ends: switching something on by hand outside do
+not disturb holds until the next change. The schedule is off until you
+switch it on, and switching it on puts it into effect at once (as does a
+restart of Home Assistant).
+
+The wake light is not part of the schedule but is shown in it, read only, and
+goes first, even during do not disturb: while its colour shows or its
+brightness ramp runs, the schedule leaves the panel alone, and afterwards
+puts everything into effect again (including the brightness of a block that
+covers that time). A last row, **Outcome**, shows what the panel does over
+the day.
+
+```yaml
+action: ble_led_pixel.set_schedule
+target:
+  entity_id: text.bedroom_display
+data:
+  enabled: true
+  blocks:
+    - {layer: dnd, days: [0, 1, 2, 3, 4, 5, 6], start: "19:00", end: "06:00"}
+    - {layer: dnd, days: [0, 1, 2, 3, 4], start: "12:00", end: "15:00"}
+    - {layer: animals, days: [5, 6], start: "08:00", end: "12:00",
+       min_minutes: 1, max_minutes: 2, count: 10}
+    - {layer: carousel, days: [0, 1, 2, 3, 4], start: "15:00", end: "19:00"}
+    - {layer: brightness, days: [0, 1, 2, 3, 4, 5, 6], start: "06:00", end: "19:00", value: 30}
+```
+
+Days run from Monday 0 to Sunday 6. `blocks` replaces the whole list.
 
 ## Pixel editor card: draw and send
 
@@ -806,9 +875,11 @@ title: Draw
   integration choose, *Whole photo* keeps everything with black bars. Palette
   and number of colours can be changed and the photo is converted again.
 - **Send to panel** calls `send_image_data` on the Display entity.
-- **Save** (administrators) stores the drawing under a name as
+- **Save photo** appears under a photo you start from, with the file's name
+  filled in; it saves the converted photo like a drawing.
+- **Save** stores the drawing under a name as
   `<config>/ble_led_pixel/drawings/<name>.png`. Saved drawings are listed in
-  the card to open again, and automations show them by name:
+  the card to open again or delete, and automations show them by name:
 
 ```yaml
 action: ble_led_pixel.show_drawing

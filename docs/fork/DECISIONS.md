@@ -316,3 +316,47 @@ Instellingen. Een onderdeel dat uit staat toont alleen zijn schakelaar. *Wat hij
 naast elk tabblad (op de telefoon alleen bij Bediening), zodat je snel ziet wat een paneel
 uit zichzelf doet.
 
+
+## D-017 Weekschema in lagen; eigen figuurtjes; pagina voor iedereen
+
+**Wat (2026-12-20):** per paneel of groep een weekschema (`schedule.py`) met vier lagen: niet
+storen, carrousel, diertjes (met hoe vaak) en helderheid. Elk blok heeft eigen dagen en een
+begin- en eindtijd; eindigt het vóór het begin, dan loopt het door na middernacht (en hoort het
+bij de dag waarop het begint). Gekozen uit twee schetsen (optie B: rijen per laag plus een
+uitkomstregel) door de gebruiker.
+
+**Regels, zoals de gebruiker ze gaf:**
+- Niets mag over niet storen heen; de pagina en de backend weigeren zo'n blok, met uitleg, en
+  arceren die tijden in de andere rijen. Twee blokken van dezelfde laag mogen ook niet
+  overlappen (welke zou gelden?).
+- Tijdens niet storen is het paneel echt uit en gaat niets aan: elke 10 s zet het schema paneel
+  en carrousel weer uit als iets ze aanzette.
+- Buiten carrousel- en diertjesblokken is het paneel uit, maar wie zelf iets aanzet houdt dat
+  tot de volgende wissel (het schema handelt alleen bij een verandering).
+- Diertjes en helderheid mogen met alles samenvallen; carrousel en diertjes ook met elkaar.
+- De wekker (kleur én helderheid opbouwen) zit niet in het schema maar staat er alleen-lezen in
+  en gaat altijd voor, ook tijdens niet storen. Daarna zet het schema alles opnieuw, ook de
+  helderheid van een blok dat die tijd dekt.
+- Het schema staat standaard uit (stabiliteit): eerst invullen, dan aanzetten. Aan zetten (en
+  een herstart van HA) zet alles meteen goed.
+- Met het schema aan bepalen de diertjesblokken wanneer en hoe vaak; de diertjeskaart verwijst
+  dan naar het schema en houdt alleen welke dieren, tekeningen en figuurtjes, en het beeld
+  erachter.
+
+**Hoe vaak:** `count` wandelingen per tijdvak van min tot max minuten, gelijkmatig: de pauze is
+willekeurig(min, max) × 60 / count. De volgende wandeling wacht altijd tot de vorige voorbij is
+(oversteektijd plus 1 s); de gebruiker vond die ondergrens goed.
+
+**Eigen figuurtjes** (`figures.py`): twee vormen van maximaal 32×32 (de pagina tekent 16×16) en
+een beweging (lopen, rennen = dubbele stap, springen met hoogte, vliegen in een golf), als JSON
+naast de tekeningen. Gedeeld door alle panelen, net als tekeningen en foto's.
+
+**Pagina voor iedereen:** de gebruiker wil dat zijn vriendin (geen beheerder) de panelen kan
+bedienen. De pagina, het overzicht en tekeningen/figuurtjes opslaan en verwijderen zijn niet
+meer alleen voor beheerders; namen worden genormaliseerd (geen paden). Groepsindeling
+opslaan (laadt de groep opnieuw) blijft voor beheerders. RoomMind Hybrid krijgt hetzelfde in
+zijn eigen repo en release.
+
+**Lege achtergrond na de wekker:** als de kleur van de wekker eindigt, onthield de preview de
+kleur nog, zodat een diertje met *beeld erachter laten staan* weer over groen liep. Nu stuurt
+de wekker zwart, behalve als de carrousel het overneemt.

@@ -24,7 +24,7 @@ deze volgorde, of een branch wordt eerst op `main` gerebased.
 ```
 main ── send-image-bytes ── panel-group ── pixel-art ── pixel-editor-card ── carousel ── group-layouts ── manage-panel ── group-size ── flow-menu-fix ── panel-redesign ── carousel-start-fix ── wake-effects ── photo-album ── startup-log-fix ── carousel-style ── transition-thread-fix ── wake-ramp-walkers
                                                                                                                                                                                                                                                                                                               │
-fork-main (docs + alles hierboven, versie 2.6.0-fork.17) ◄────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+fork-main (docs + alles hierboven, versie 2.6.0-fork.18) ◄────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 Stap 2 en 3 zitten samen in één branch, `feature/panel-group`: mirror en span delen
@@ -53,6 +53,7 @@ config flow, entiteiten en verzendlaag (zie [D-006](DECISIONS.md)).
 | fix | `feature/wake-ramp-walkers` | Eend werd een oranje spoor: de firmware gebruikt alleen de eerste kleurtabel van een GIF, Pillow gaf elk frame een eigen tabel. Nu één palet voor alle frames (`transitions.save_gif`). Diertjes lopen standaard over een donker paneel (`keep_background`) | 🔄 gevonden met een foto van het paneel |
 | fix | `feature/wake-ramp-walkers` | Wandeling haperde nog (video): pypixelcolor codeert elke GIF opnieuw met een palet per frame, waardoor het gedeelde palet verdween. Eigen GIFs gaan nu ongewijzigd naar het paneel (`as_is`) | 🔄 gevonden met een video van het paneel |
 | 6i | `feature/page-tabs` | Pagina per paneel in tabbladen (Bediening, Carrousel, Wekker, Diertjes, Instellingen); wat uit staat toont alleen de schakelaar; *Wat hij doet* en labels op de overzichtskaarten; overgang ook voor getypte tekst (`transition_text`); lichtende tekst en groepsstukken via dezelfde GIF-schrijver (`gif.py`) | ✅ |
+| 6j | `feature/schedule` | Upstream (sphings79, 8 commits) samengevoegd. Weekschema in lagen (niet storen, carrousel, diertjes met frequentie, helderheid) met vrije dagkeuze, controle op overlap met niet storen en een uitkomstregel; wekker gaat voor. Diertjes: varken, hond, poes, aap, `count` per tijdvak, willekeurig, keuze blijft staan, lege achtergrond na de wekker. Eigen loopfiguurtjes (2 vormen + beweging). Tekenen per paneel; foto opslaan en verwijderen. Pagina voor alle gebruikers | 🔄 gebouwd, getest met unittests en in de browser met nep-HA; nog bekijken op het paneel |
 | 7 | — | Testen in HA met beide panelen ([INSTALL.md](INSTALL.md)); bevindingen hieronder | ⬜ (Jeroen) |
 
 ## Wat na de test nog open staat
