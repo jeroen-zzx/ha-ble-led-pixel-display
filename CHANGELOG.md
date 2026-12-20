@@ -617,6 +617,15 @@ out is easy and undoing it needs physical access to the power supply.
 
 ### Added
 
+- **MDI icons and colour tags in any font for `send_text` and `text` mode.**
+  `[mdi:name]` now works in scrolling device text, and `[#rrggbb]...[/]`
+  works in variable-width fonts, where pypixelcolor dropped it. Such text is
+  rendered by the integration (the `send_layout` renderer) and sent as the
+  panel's own one-colour text blocks, so the panel still scrolls it itself and
+  the upload stays at one or two kilobytes instead of a tens-of-kilobytes
+  animation. Colour changes start on an 8-pixel block boundary; the gap before
+  them is resized by a few pixels to get there. Plain text and colour tags in
+  fixed-width fonts are sent through pypixelcolor as before.
 - **The LED Panels page in tabs.** A display's page has tabs (Control,
   Carousel, Wake light, Animals, Settings); parts that are switched off show
   only their switch. **What it does** lists everything a display does by
