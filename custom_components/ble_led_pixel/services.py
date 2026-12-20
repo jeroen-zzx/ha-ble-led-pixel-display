@@ -624,6 +624,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
             vol.Optional("drawings"): [cv.string],
             vol.Optional("keep_background"): cv.boolean,
             vol.Optional("count"): vol.All(vol.Coerce(int), vol.Range(min=1, max=60)),
+            vol.Optional("figures"): [cv.string],
         },
         func="async_set_walkers",
     )
@@ -648,6 +649,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
         schema={
             vol.Optional("animal"): vol.In(["random", *ANIMALS]),
             vol.Optional("drawing"): cv.string,
+            vol.Optional("figure"): cv.string,
         },
         func="async_show_walker",
     )

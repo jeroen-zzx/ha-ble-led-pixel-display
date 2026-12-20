@@ -1994,6 +1994,12 @@ set_walkers:
           min: 1
           max: 60
           mode: box
+    figures:
+      name: Own figures
+      description: Names of figures made on the LED Panels page that walk along too.
+      required: false
+      selector:
+        object:
     keep_background:
       name: Keep the picture behind
       description: >
@@ -2059,6 +2065,12 @@ show_walker:
             - "dog"
             - "cat"
             - "monkey"
+    figure:
+      name: Own figure
+      description: The name of a figure made on the LED Panels page.
+      required: false
+      selector:
+        text:
     drawing:
       name: Drawing
       description: The name of a saved drawing.

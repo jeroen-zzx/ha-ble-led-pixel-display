@@ -72,10 +72,17 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await async_register_card(hass)
 
     # Lets the pixel editor card preview a photo as pixel art.
-    from .http_api import DrawingsView, GroupLayoutView, OverviewView, PixelArtPreviewView
+    from .http_api import (
+        DrawingsView,
+        FiguresView,
+        GroupLayoutView,
+        OverviewView,
+        PixelArtPreviewView,
+    )
 
     hass.http.register_view(PixelArtPreviewView())
     hass.http.register_view(DrawingsView())
+    hass.http.register_view(FiguresView())
     hass.http.register_view(OverviewView())
     hass.http.register_view(GroupLayoutView())
     return True

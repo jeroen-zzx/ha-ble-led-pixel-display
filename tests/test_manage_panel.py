@@ -18,7 +18,7 @@ def test_page_file_exists():
     assert panel.PANEL_FILE.is_file()
 
 
-def test_page_is_registered_once_for_admins(monkeypatch):
+def test_page_is_registered_once_for_every_user(monkeypatch):
     calls = []
 
     async def register(hass, **kwargs):
@@ -45,7 +45,7 @@ def test_page_is_registered_once_for_admins(monkeypatch):
     asyncio.run(panel.async_ensure_panel(hass))
     asyncio.run(panel.async_ensure_panel(hass))
     assert len(calls) == 1 and len(statics) == 1
-    assert calls[0]["require_admin"] is True
+    assert calls[0]["require_admin"] is False
     assert calls[0]["frontend_url_path"] == "ble-led-pixel"
     assert calls[0]["module_url"].startswith("/ble_led_pixel/ble-led-pixel-panel.js?v=")
 

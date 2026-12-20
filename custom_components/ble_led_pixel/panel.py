@@ -72,7 +72,8 @@ async def async_ensure_panel(hass: HomeAssistant) -> None:
             sidebar_title=PANEL_TITLE,
             sidebar_icon=PANEL_ICON,
             module_url=f"{PANEL_JS_URL}?v={version}",
-            require_admin=True,
+            # For every user: the household uses the panels, not only admins.
+            require_admin=False,
             config={},
         )
     except Exception as err:  # noqa: BLE001

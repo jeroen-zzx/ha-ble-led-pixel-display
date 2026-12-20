@@ -100,8 +100,9 @@ DRAWINGS_URL = "/api/ble_led_pixel/drawings"
 class DrawingsView(HomeAssistantView):
     """List, save and delete the pixel editor's drawings.
 
-    Anyone logged in may look at them; saving and deleting writes files in
-    the configuration directory and is for administrators only.
+    Anyone logged in may look at them, save them and delete them: the LED
+    Panels page is for every user of the household. The files stay inside
+    the drawings folder (normalize_name allows no paths).
     """
 
     url = DRAWINGS_URL
@@ -120,9 +121,6 @@ class DrawingsView(HomeAssistantView):
         from .drawings import normalize_name, save_drawing
 
         hass = request.app["hass"]
-        user = request.get("hass_user")
-        if user is None or not user.is_admin:
-            return self.json_message("Only administrators can save drawings", 403)
         try:
             body = await request.json()
             name = normalize_name(body["name"])
@@ -143,12 +141,52 @@ class DrawingsView(HomeAssistantView):
         from .drawings import delete_drawing
 
         hass = request.app["hass"]
-        user = request.get("hass_user")
-        if user is None or not user.is_admin:
-            return self.json_message("Only administrators can delete drawings", 403)
         try:
             removed = await hass.async_add_executor_job(
                 delete_drawing, hass, request.query.get("name", "")
+            )
+        except HomeAssistantError as err:
+            return self.json_message(str(err), 400)
+        return self.json({"removed": removed})
+
+
+class FiguresView(HomeAssistantView):
+    """List, save and delete your own walking figures (figures.py)."""
+
+    url = "/api/ble_led_pixel/figures"
+    name = "api:ble_led_pixel:figures"
+    requires_auth = True
+
+    async def get(self, request: web.Request) -> web.Response:
+        from .figures import list_figures
+
+        hass = request.app["hass"]
+        return self.json({"figures": await hass.async_add_executor_job(list_figures, hass)})
+
+    async def post(self, request: web.Request) -> web.Response:
+        from homeassistant.exceptions import HomeAssistantError
+
+        from .figures import save_figure
+
+        hass = request.app["hass"]
+        try:
+            body = await request.json()
+            figure = await hass.async_add_executor_job(save_figure, hass, body)
+        except (TypeError, ValueError):
+            return self.json_message("Expected JSON with name, motion, height and two frames", 400)
+        except HomeAssistantError as err:
+            return self.json_message(str(err), 400)
+        return self.json({"name": figure["name"]})
+
+    async def delete(self, request: web.Request) -> web.Response:
+        from homeassistant.exceptions import HomeAssistantError
+
+        from .figures import delete_figure
+
+        hass = request.app["hass"]
+        try:
+            removed = await hass.async_add_executor_job(
+                delete_figure, hass, request.query.get("name", "")
             )
         except HomeAssistantError as err:
             return self.json_message(str(err), 400)
@@ -165,9 +203,7 @@ class OverviewView(HomeAssistantView):
     async def get(self, request: web.Request) -> web.Response:
         from .panel import build_overview
 
-        user = request.get("hass_user")
-        if user is None or not user.is_admin:
-            return self.json_message("Administrators only", 403)
+        # Every logged-in user: the page is for the whole household.
         return self.json(build_overview(request.app["hass"]))
 
 

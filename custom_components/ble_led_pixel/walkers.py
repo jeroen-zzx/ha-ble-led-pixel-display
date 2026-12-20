@@ -343,6 +343,8 @@ DEFAULTS: dict[str, Any] = {
     "keep_background": False,
     # Drawings from the drawing card that walk along too.
     "drawings": [],
+    # Your own figures (figures.py) that walk along too.
+    "figures": [],
 }
 
 MAX_COUNT = 60
@@ -400,6 +402,7 @@ def build_walk_gif(
     bob: bool = False,
     leftward: bool = False,
     end: Image.Image | None = None,
+    step: int = STEP,
 ) -> bytes:
     """The walk over `base` as a GIF that ends on `end` (or `base`) and stays there."""
     width, height = base.size
@@ -411,7 +414,7 @@ def build_walk_gif(
     plain = base.convert("RGB").tobytes()
     # From just peeking in to just gone: no frame equals the picture alone,
     # or the GIF writer would merge it into the held last frame.
-    positions = range(-sprite_w + STEP, width, STEP)
+    positions = range(-sprite_w + step, width, step)
     for i, pos in enumerate(positions):
         k = (i // 2) % len(frames)
         sprite = frames[k]
@@ -477,6 +480,7 @@ def normalize_settings(raw: dict[str, Any]) -> dict[str, Any]:
         )
     settings["animals"] = [a for a in ANIMALS if a in settings["animals"]]
     settings["drawings"] = [str(d) for d in settings["drawings"] if str(d)]
+    settings["figures"] = [str(d) for d in settings["figures"] if str(d)]
     return settings
 
 
@@ -515,8 +519,10 @@ class Walkers:
         now: Callable[[], datetime] | None = None,
         sleep: Callable[[float], Awaitable[Any]] = asyncio.sleep,
         rng: random.Random | None = None,
+        read_figure: Callable[[str], Awaitable[dict[str, Any]]] | None = None,
     ) -> None:
         self.hass = hass
+        self._read_figure = read_figure
         self.key = key
         self._send = send
         self._current_picture = current_picture
@@ -624,7 +630,11 @@ class Walkers:
     # --- one walk -------------------------------------------------------------
 
     def choices(self) -> list[str]:
-        return [*self.settings["animals"], *(f"drawing:{d}" for d in self.settings["drawings"])]
+        return [
+            *self.settings["animals"],
+            *(f"drawing:{d}" for d in self.settings["drawings"]),
+            *(f"figure:{d}" for d in self.settings["figures"]),
+        ]
 
     async def walk(self, who: str | None = None, *, check: bool = True) -> bool:
         """Let `who` (an animal, or "drawing:<name>"; random if None) walk across.
@@ -652,6 +662,11 @@ class Walkers:
             png = await self._read_drawing(who.split(":", 1)[1])
             gif = await self.hass.async_add_executor_job(
                 _drawing_walk, png, base_bytes, width, height, leftward, keep
+            )
+        elif who.startswith("figure:"):
+            figure = await self._read_figure(who.split(":", 1)[1])
+            gif = await self.hass.async_add_executor_job(
+                _figure_walk, figure, base_bytes, width, height, leftward, keep
             )
         else:
             if who not in ANIMALS:
@@ -695,6 +710,60 @@ def _drawing_walk(
         return None
     walk_over, end = _backdrop(base, width, height, keep)
     return build_walk_gif(walk_over, [figure, figure], bob=True, leftward=leftward, end=end)
+
+
+def figure_frames(pngs: list[bytes], max_height: int) -> list[Image.Image] | None:
+    """The shapes of a figure, cut to one box so they line up (black is see-through)."""
+    images = [Image.open(io.BytesIO(p)).convert("RGB") for p in pngs]
+    width = max(i.width for i in images)
+    height = max(i.height for i in images)
+    images = [_padded(i, width, height) for i in images]
+    masks = [i.convert("L").point(lambda v: 255 if v > 12 else 0) for i in images]
+    boxes = [m.getbbox() for m in masks if m.getbbox() is not None]
+    if not boxes:
+        return None
+    box = (min(b[0] for b in boxes), min(b[1] for b in boxes),
+           max(b[2] for b in boxes), max(b[3] for b in boxes))
+    frames = []
+    for img, mask in zip(images, masks):
+        frame = img.crop(box).convert("RGBA")
+        frame.putalpha(mask.crop(box))
+        if frame.height > max_height:
+            scale = max_height / frame.height
+            frame = frame.resize((max(1, round(frame.width * scale)), max_height), Image.NEAREST)
+        frames.append(frame)
+    return frames
+
+
+def _padded(img: Image.Image, width: int, height: int) -> Image.Image:
+    if img.size == (width, height):
+        return img
+    out = Image.new("RGB", (width, height))
+    out.paste(img, (0, 0))
+    return out
+
+
+def _figure_walk(
+    figure: dict[str, Any], base: bytes, width: int, height: int, leftward: bool, keep: bool = False,
+) -> bytes | None:
+    import base64
+
+    motion = figure.get("motion", "walk")
+    hop = int(figure.get("height", 0))
+    frames = figure_frames(
+        [base64.b64decode(f) for f in figure["frames"]],
+        height - (hop if motion == "hop" else 0),
+    )
+    if frames is None:
+        return None
+    walk_over, end = _backdrop(base, width, height, keep)
+    return build_walk_gif(
+        walk_over, frames,
+        lift=[0, hop] if motion == "hop" else None,
+        fly=motion == "fly",
+        step=STEP * 2 if motion == "run" else STEP,
+        leftward=leftward, end=end,
+    )
 
 
 # --- set-up -------------------------------------------------------------------
@@ -742,9 +811,14 @@ async def async_setup_walkers(
     async def drawing(name: str) -> bytes:
         return await hass.async_add_executor_job(read_drawing, hass, name)
 
+    async def figure(name: str) -> dict[str, Any]:
+        from .figures import read_figure
+
+        return await hass.async_add_executor_job(read_figure, hass, name)
+
     walkers = Walkers(
         hass, address, send=send, current_picture=current_picture, size=size,
-        may_walk=may_walk, read_drawing=drawing,
+        may_walk=may_walk, read_drawing=drawing, read_figure=figure,
     )
     await walkers.async_load()
     entry.async_on_unload(walkers.stop)
