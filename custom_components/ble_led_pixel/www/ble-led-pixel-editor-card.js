@@ -33,6 +33,7 @@ const EDITOR_TEXTS = {
     vivid: "Vivid", grayscale: "Greys",
     save: "Save", name: "Name", saved: "Saved drawings", none: "No saved drawings yet",
     load: "Open", remove: "Delete", confirm_remove: "Delete this drawing?",
+    save_photo: "Save photo", photo_saved: "Photo saved", overwrite: "There is already a drawing with this name. Replace it?",
     entity: "Display entity", title: "Title",
     width: "Width (empty = from the panel)", height: "Height (empty = from the panel)",
     admin_only: "Only administrators can save drawings",
@@ -48,6 +49,7 @@ const EDITOR_TEXTS = {
     vivid: "Fel", grayscale: "Grijstinten",
     save: "Opslaan", name: "Naam", saved: "Opgeslagen tekeningen", none: "Nog geen opgeslagen tekeningen",
     load: "Openen", remove: "Verwijderen", confirm_remove: "Deze tekening verwijderen?",
+    save_photo: "Foto opslaan", photo_saved: "Foto opgeslagen", overwrite: "Er is al een tekening met deze naam. Vervangen?",
     entity: "Display-entiteit", title: "Titel",
     width: "Breedte (leeg = van het paneel)", height: "Hoogte (leeg = van het paneel)",
     admin_only: "Alleen beheerders kunnen tekeningen opslaan",
@@ -63,6 +65,7 @@ const EDITOR_TEXTS = {
     vivid: "Kräftig", grayscale: "Graustufen",
     save: "Speichern", name: "Name", saved: "Gespeicherte Zeichnungen", none: "Noch keine Zeichnungen gespeichert",
     load: "Öffnen", remove: "Löschen", confirm_remove: "Diese Zeichnung löschen?",
+    save_photo: "Foto speichern", photo_saved: "Foto gespeichert", overwrite: "Es gibt schon eine Zeichnung mit diesem Namen. Ersetzen?",
     entity: "Display-Entität", title: "Titel",
     width: "Breite (leer = vom Panel)", height: "Höhe (leer = vom Panel)",
     admin_only: "Nur Administratoren können Zeichnungen speichern",
@@ -431,7 +434,6 @@ class BleLedPixelEditorCard extends HTMLElement {
     if (!this.shadowRoot) this.attachShadow({ mode: "open" });
     const title = this._config.title || "";
     const tools = ["pen", "eraser", "fill", "picker"];
-    const isAdmin = !!(h.user && h.user.is_admin);
     this.shadowRoot.innerHTML = `
       <style>
         ha-card { padding: 12px; }
@@ -469,8 +471,8 @@ class BleLedPixelEditorCard extends HTMLElement {
         </div>
         <div class="row">
           <button class="primary" data-act="send">${et(h, "send")}</button>
-          ${isAdmin ? `<input type="text" class="name" placeholder="${et(h, "name")}" size="12">
-          <button data-act="save">${et(h, "save")}</button>` : ""}
+          <input type="text" class="name" placeholder="${et(h, "name")}" size="12">
+          <button data-act="save">${et(h, "save")}</button>
         </div>
         <div class="status"></div>
         <details class="photo">
@@ -491,6 +493,10 @@ class BleLedPixelEditorCard extends HTMLElement {
               <input type="number" data-opt="colors" min="2" max="64" value="${this._photoOptions.colors}" style="width:4em"></label>
           </div>
           <ble-led-pixel-photo-frame></ble-led-pixel-photo-frame>
+          <div class="row photo-save" hidden>
+            <input type="text" class="photo-name" placeholder="${et(h, "name")}" size="12">
+            <button class="primary" data-act="save-photo">${et(h, "save_photo")}</button>
+          </div>
         </details>
         <details class="saved" open>
           <summary>${et(h, "saved")}</summary>
@@ -523,6 +529,7 @@ class BleLedPixelEditorCard extends HTMLElement {
     root.querySelector("[data-act=send]").addEventListener("click", () => this._send());
     const save = root.querySelector("[data-act=save]");
     if (save) save.addEventListener("click", () => this._save());
+    root.querySelector("[data-act=save-photo]").addEventListener("click", () => this._save("input.photo-name"));
     root.querySelector("input[type=file]").addEventListener("change", (ev) => this._photo(ev.target));
     root.querySelectorAll("[data-opt]").forEach((el) =>
       el.addEventListener("change", () => {
@@ -680,6 +687,11 @@ class BleLedPixelEditorCard extends HTMLElement {
     }
     this._frame = { focus_x: 0.5, focus_y: 0.5, zoom: 1 };
     this._showFrame();
+    // A clear way to keep the photo: name it (from the file) and save.
+    const row = this.shadowRoot.querySelector(".photo-save");
+    const name = row.querySelector("input.photo-name");
+    if (!name.value) name.value = file.name.replace(/\.[^.]*$/, "").toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^[-_]+|[-_]+$/g, "").slice(0, 40);
+    row.hidden = false;
     await this._convert();
   }
 
@@ -695,6 +707,8 @@ class BleLedPixelEditorCard extends HTMLElement {
 
   async _convert() {
     this._status(et(this._hass, "converting"));
+    const savePhoto = this.shadowRoot.querySelector("[data-act=save-photo]");
+    if (savePhoto) savePhoto.disabled = true;
     const { crop, ...rest } = this._photoOptions;
     const body = { data: this._photoData, width: this._grid.width, height: this._grid.height, ...rest };
     if (crop === "manual") Object.assign(body, { crop: "center" }, this._frame);
@@ -706,6 +720,7 @@ class BleLedPixelEditorCard extends HTMLElement {
     } catch (err) {
       this._status(`${et(this._hass, "failed")}: ${err.message || err.body?.message || err}`);
     }
+    if (savePhoto) savePhoto.disabled = false;
   }
 
   async _loadDrawings() {
@@ -722,7 +737,6 @@ class BleLedPixelEditorCard extends HTMLElement {
     const box = this.shadowRoot && this.shadowRoot.querySelector(".drawings");
     if (!box || this._drawings === null) return;
     const h = this._hass;
-    const isAdmin = !!(h.user && h.user.is_admin);
     if (!this._drawings.length) {
       box.textContent = et(h, "none");
       return;
@@ -742,7 +756,7 @@ class BleLedPixelEditorCard extends HTMLElement {
       const label = document.createElement("span");
       label.textContent = d.name;
       item.append(img, label);
-      if (isAdmin) {
+      {
         const del = document.createElement("button");
         del.textContent = et(h, "remove");
         del.addEventListener("click", async () => {
@@ -756,16 +770,17 @@ class BleLedPixelEditorCard extends HTMLElement {
     }
   }
 
-  async _save() {
+  async _save(field = "input.name") {
     const h = this._hass;
-    const name = (this.shadowRoot.querySelector("input.name").value || "").trim();
+    const name = (this.shadowRoot.querySelector(field).value || "").trim();
     if (!name) {
       this._status(et(h, "name"));
       return;
     }
+    if ((this._drawings || []).some((x) => x.name === name) && !confirm(et(h, "overwrite"))) return;
     try {
       const result = await h.callApi("POST", "ble_led_pixel/drawings", { name, data: this._png() });
-      this._status(`${et(h, "save")}: ${result.name}`);
+      this._status(`${et(h, field === "input.name" ? "save" : "photo_saved")}: ${result.name}`);
       this._loadDrawings();
     } catch (err) {
       this._status(`${et(h, "failed")}: ${err.body?.message || err.message || err}`);

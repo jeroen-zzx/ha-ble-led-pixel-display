@@ -63,6 +63,35 @@ const PANEL_TEXTS = {
     tr_text: "Also for text you send", tr_text_hint: "Text typed under Control, or set by an automation, changes with this transition. Notifications always do.",
     style_hint2: "How the panel changes from one picture to the next, and the colours screens use.",
     an_rabbit: "Rabbit", an_frog: "Frog", an_bee: "Bee", an_duck: "Duck", an_horse: "Horse",
+    an_pig: "Pig", an_dog: "Dog", an_cat: "Cat", an_monkey: "Monkey",
+    walk_random: "Random (a new one every time)", walk_count: "Times in each stretch",
+    walk_count_hint: "Spread evenly over the stretch; the next one always waits until the last has crossed.",
+    walk_figures: "Own figures", walk_figures_hint: "Made in the Draw tab.",
+    walk_sched: "When and how often they walk is set in the Schedule.", open_schedule: "Open the schedule",
+    draw_hint: "Draw on this panel or start from a photo. Drawings, photos and figures are shared by all panels.",
+    fig_title: "Own walking figure", fig_hint: "Draw two shapes that take turns while it moves. Black is see-through.",
+    fig_shape1: "Shape 1", fig_shape2: "Shape 2", fig_preview: "Preview", fig_pen: "Draw", fig_eraser: "Erase",
+    fig_copy: "Copy shape 1 to 2", fig_clear: "Clear", fig_clear_confirm: "Clear both shapes?",
+    fig_motion: "Motion", mo_walk: "Walk", mo_run: "Run", mo_hop: "Jump", mo_fly: "Fly",
+    fig_height: "Jump height", pixels: "pixels", fig_save: "Save figure", fig_saved: "Saved figures",
+    fig_none: "No figures yet.", fig_edit: "Edit", fig_try: "Let it walk", fig_delete: "Delete",
+    fig_confirm: "Delete this figure?", fig_need_name: "Give the figure a name first.",
+    fig_empty: "Draw something in both shapes first.", fig_saved_ok: "Figure saved",
+    schedule: "Schedule", sch_now: "now",
+    sch_hint: "Blocks per day for do not disturb, carousel, animals and brightness. Animals and brightness may overlap everything; nothing may overlap do not disturb.",
+    sch_off_hint: "The schedule is off: what is below only happens once you switch it on.",
+    sch_rules: "Outside carousel and animal blocks the panel is off. Switch something on by hand and it stays that way until the next block starts or ends.",
+    sch_wake_note: "The wake light and its brightness ramp are set in their own tab and always go first, even during do not disturb.",
+    ly_dnd: "Do not disturb", ly_carousel: "Carousel", ly_animals: "Animals", ly_brightness: "Brightness", ly_wake: "Wake light",
+    sch_outcome: "Outcome", out_wake: "Wake light", out_dnd: "Dark", out_off: "Off", out_on: "On",
+    sch_new: "New block", sch_edit: "Edit block", sch_from: "From",
+    q_work: "Weekdays", q_weekend: "Weekend", q_all: "Every day",
+    sch_save: "Save", sch_delete: "Delete", sch_confirm_delete: "Delete this block?",
+    sch_dnd_clash: "Do not disturb is already set for (part of) this time. Choose another time or other days.",
+    sch_dnd_over: "Another block is already planned in this time. Move that one first.",
+    sch_same_clash: "Another block of this kind already covers (part of) this time.",
+    sch_need_day: "Choose at least one day.", sch_blocks: "All blocks",
+    sch_none: "No blocks yet: add one with the + next to a row.", sch_every: "every",
     fx_instant: "At once", fx_fade: "Slowly brighter", fx_left_to_right: "Bar, left to right",
     fx_right_to_left: "Bar, right to left", fx_bottom_up: "Rising from below", fx_center_out: "Circle, inside out",
     fx_outside_in: "From the edges inwards", fx_sunrise: "Sunrise", fx_sparkle: "Pixel by pixel",
@@ -138,6 +167,35 @@ const PANEL_TEXTS = {
     tr_text: "Ook bij tekst die je stuurt", tr_text_hint: "Tekst die je bij Bediening typt, of die een automatisering stuurt, komt met deze overgang in beeld. Meldingen altijd.",
     style_hint2: "Hoe het paneel van het ene beeld naar het volgende gaat, en welke kleuren schermen gebruiken.",
     an_rabbit: "Konijn", an_frog: "Kikker", an_bee: "Bij", an_duck: "Eend", an_horse: "Paard",
+    an_pig: "Varken", an_dog: "Hond", an_cat: "Poes", an_monkey: "Aap",
+    walk_random: "Willekeurig (elke keer een ander)", walk_count: "Aantal keer per tijdvak",
+    walk_count_hint: "Gelijkmatig verdeeld over het tijdvak; de volgende wacht altijd tot de vorige voorbij is.",
+    walk_figures: "Eigen figuurtjes", walk_figures_hint: "Gemaakt in het tabblad Tekenen.",
+    walk_sched: "Wanneer en hoe vaak ze lopen, stel je in bij Schema.", open_schedule: "Schema openen",
+    draw_hint: "Teken op dit paneel of begin met een foto. Tekeningen, foto's en figuurtjes zijn van alle panelen samen.",
+    fig_title: "Eigen loopfiguurtje", fig_hint: "Teken twee vormen die elkaar afwisselen terwijl hij beweegt. Zwart is doorzichtig.",
+    fig_shape1: "Vorm 1", fig_shape2: "Vorm 2", fig_preview: "Voorbeeld", fig_pen: "Tekenen", fig_eraser: "Gummen",
+    fig_copy: "Vorm 1 naar 2 kopiëren", fig_clear: "Wissen", fig_clear_confirm: "Beide vormen wissen?",
+    fig_motion: "Beweging", mo_walk: "Lopen", mo_run: "Rennen", mo_hop: "Springen", mo_fly: "Vliegen",
+    fig_height: "Spronghoogte", pixels: "pixels", fig_save: "Figuurtje opslaan", fig_saved: "Opgeslagen figuurtjes",
+    fig_none: "Nog geen figuurtjes.", fig_edit: "Bewerken", fig_try: "Laten lopen", fig_delete: "Verwijderen",
+    fig_confirm: "Dit figuurtje verwijderen?", fig_need_name: "Geef het figuurtje eerst een naam.",
+    fig_empty: "Teken eerst iets in beide vormen.", fig_saved_ok: "Figuurtje opgeslagen",
+    schedule: "Schema", sch_now: "nu",
+    sch_hint: "Blokken per dag voor niet storen, carrousel, diertjes en helderheid. Diertjes en helderheid mogen met alles samenvallen; niets mag over niet storen heen.",
+    sch_off_hint: "Het schema staat uit: wat hieronder staat gebeurt pas als je het aanzet.",
+    sch_rules: "Buiten carrousel- en diertjesblokken is het paneel uit. Zet je zelf iets aan, dan blijft dat zo tot het volgende blok begint of eindigt.",
+    sch_wake_note: "De wekker en zijn helderheid-opbouw stel je in bij hun eigen tabblad; ze gaan altijd voor, ook tijdens niet storen.",
+    ly_dnd: "Niet storen", ly_carousel: "Carrousel", ly_animals: "Diertjes", ly_brightness: "Helderheid", ly_wake: "Wekker",
+    sch_outcome: "Uitkomst", out_wake: "Wekker", out_dnd: "Donker", out_off: "Uit", out_on: "Aan",
+    sch_new: "Nieuw blok", sch_edit: "Blok bewerken", sch_from: "Van",
+    q_work: "Werkdagen", q_weekend: "Weekend", q_all: "Alle dagen",
+    sch_save: "Opslaan", sch_delete: "Verwijderen", sch_confirm_delete: "Dit blok verwijderen?",
+    sch_dnd_clash: "Niet storen staat er al op (een deel van) deze tijd. Kies een andere tijd of andere dagen.",
+    sch_dnd_over: "Op deze tijd staat al een ander blok. Verplaats dat eerst.",
+    sch_same_clash: "Er staat al een blok van deze soort op (een deel van) deze tijd.",
+    sch_need_day: "Kies minstens één dag.", sch_blocks: "Alle blokken",
+    sch_none: "Nog geen blokken: voeg er een toe met de + bij een rij.", sch_every: "elke",
     fx_instant: "In één keer", fx_fade: "Langzaam feller", fx_left_to_right: "Laadbalk, links naar rechts",
     fx_right_to_left: "Laadbalk, rechts naar links", fx_bottom_up: "Van onder naar boven", fx_center_out: "Cirkel, van binnen naar buiten",
     fx_outside_in: "Van buiten naar binnen", fx_sunrise: "Zonsopkomst", fx_sparkle: "Pixel voor pixel",
@@ -207,6 +265,35 @@ PANEL_TEXTS.de = {
   tr_text: "Auch für gesendeten Text", tr_text_hint: "Text, den du unter Bedienung eingibst oder eine Automation sendet, kommt mit diesem Übergang. Meldungen immer.",
   style_hint2: "Wie das Panel von einem Bild zum nächsten wechselt, und welche Farben Bildschirme nutzen.",
   an_rabbit: "Hase", an_frog: "Frosch", an_bee: "Biene", an_duck: "Ente", an_horse: "Pferd",
+  an_pig: "Schwein", an_dog: "Hund", an_cat: "Katze", an_monkey: "Affe",
+  walk_random: "Zufällig (jedes Mal ein anderes)", walk_count: "Wie oft je Zeitraum",
+  walk_count_hint: "Gleichmäßig über den Zeitraum verteilt; das nächste wartet immer, bis das letzte durch ist.",
+  walk_figures: "Eigene Figuren", walk_figures_hint: "Im Tab Zeichnen gemacht.",
+  walk_sched: "Wann und wie oft sie laufen, stellst du im Zeitplan ein.", open_schedule: "Zeitplan öffnen",
+  draw_hint: "Auf diesem Panel zeichnen oder mit einem Foto beginnen. Zeichnungen, Fotos und Figuren teilen sich alle Panels.",
+  fig_title: "Eigene Lauffigur", fig_hint: "Zeichne zwei Formen, die sich beim Bewegen abwechseln. Schwarz ist durchsichtig.",
+  fig_shape1: "Form 1", fig_shape2: "Form 2", fig_preview: "Vorschau", fig_pen: "Zeichnen", fig_eraser: "Radieren",
+  fig_copy: "Form 1 nach 2 kopieren", fig_clear: "Leeren", fig_clear_confirm: "Beide Formen leeren?",
+  fig_motion: "Bewegung", mo_walk: "Gehen", mo_run: "Rennen", mo_hop: "Springen", mo_fly: "Fliegen",
+  fig_height: "Sprunghöhe", pixels: "Pixel", fig_save: "Figur speichern", fig_saved: "Gespeicherte Figuren",
+  fig_none: "Noch keine Figuren.", fig_edit: "Bearbeiten", fig_try: "Laufen lassen", fig_delete: "Löschen",
+  fig_confirm: "Diese Figur löschen?", fig_need_name: "Gib der Figur zuerst einen Namen.",
+  fig_empty: "Zeichne zuerst etwas in beide Formen.", fig_saved_ok: "Figur gespeichert",
+  schedule: "Zeitplan", sch_now: "jetzt",
+  sch_hint: "Blöcke pro Tag für Nicht stören, Karussell, Tiere und Helligkeit. Tiere und Helligkeit dürfen sich mit allem überschneiden; nichts darf Nicht stören überschneiden.",
+  sch_off_hint: "Der Zeitplan ist aus: was unten steht, passiert erst, wenn du ihn einschaltest.",
+  sch_rules: "Außerhalb von Karussell- und Tierblöcken ist das Panel aus. Schaltest du selbst etwas ein, bleibt es so, bis der nächste Block beginnt oder endet.",
+  sch_wake_note: "Das Wecklicht und sein Helligkeitsanstieg werden in ihrem eigenen Tab eingestellt und gehen immer vor, auch bei Nicht stören.",
+  ly_dnd: "Nicht stören", ly_carousel: "Karussell", ly_animals: "Tiere", ly_brightness: "Helligkeit", ly_wake: "Wecklicht",
+  sch_outcome: "Ergebnis", out_wake: "Wecklicht", out_dnd: "Dunkel", out_off: "Aus", out_on: "An",
+  sch_new: "Neuer Block", sch_edit: "Block bearbeiten", sch_from: "Von",
+  q_work: "Werktage", q_weekend: "Wochenende", q_all: "Alle Tage",
+  sch_save: "Speichern", sch_delete: "Löschen", sch_confirm_delete: "Diesen Block löschen?",
+  sch_dnd_clash: "Nicht stören ist für (einen Teil) dieser Zeit schon eingestellt. Wähle eine andere Zeit oder andere Tage.",
+  sch_dnd_over: "In dieser Zeit ist schon ein anderer Block geplant. Verschiebe ihn zuerst.",
+  sch_same_clash: "Ein Block dieser Art liegt schon in (einem Teil) dieser Zeit.",
+  sch_need_day: "Wähle mindestens einen Tag.", sch_blocks: "Alle Blöcke",
+  sch_none: "Noch keine Blöcke: füge einen mit dem + neben einer Zeile hinzu.", sch_every: "alle",
 };
 
 function pt(hass, key) {
@@ -235,6 +322,94 @@ const WIDGETS = [
   { type: "advanced", icon: "mdi:code-json" },
 ];
 
+// The week schedule (schedule.py): minutes of the week, Monday 00:00 is 0.
+const SCH_LAYERS = ["dnd", "carousel", "animals", "brightness"];
+const DAY_MIN = 1440;
+const WEEK_MIN = 7 * DAY_MIN;
+function schMin(t) {
+  const [hh, mm] = String(t || "0:0").split(":").map(Number);
+  return (hh || 0) * 60 + (mm || 0);
+}
+function schTime(minutes) {
+  const m = ((Math.round(minutes) % DAY_MIN) + DAY_MIN) % DAY_MIN;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+}
+/** A block as half-open minute spans of the week; past midnight runs into the next day. */
+function schSpans(b) {
+  const start = schMin(b.start);
+  const len = (((schMin(b.end) - start) % DAY_MIN) + DAY_MIN) % DAY_MIN || DAY_MIN;
+  const out = [];
+  for (const day of b.days || []) {
+    const first = day * DAY_MIN + start;
+    const last = first + len;
+    if (last <= WEEK_MIN) out.push([first, last]);
+    else out.push([first, WEEK_MIN], [0, last - WEEK_MIN]);
+  }
+  return out;
+}
+function schOverlap(a, b) {
+  const sb = schSpans(b);
+  return schSpans(a).some(([s1, e1]) => sb.some(([s2, e2]) => s1 < e2 && s2 < e1));
+}
+/** Why `block` cannot be saved next to `blocks` (a text key), or null. */
+function schClash(blocks, block, id) {
+  if (!block.days?.length) return "sch_need_day";
+  for (const other of blocks) {
+    if (other.id === id || !schOverlap(block, other)) continue;
+    if (other.layer === "dnd") return "sch_dnd_clash";
+    if (block.layer === "dnd") return "sch_dnd_over";
+    if (other.layer === block.layer) return "sch_same_clash";
+  }
+  return null;
+}
+/** The parts of `spans` on `day`, as [from, to] minutes of that day. */
+function schDayParts(spans, day) {
+  const lo = day * DAY_MIN;
+  const hi = lo + DAY_MIN;
+  return spans.filter(([a, b]) => a < hi && b > lo).map(([a, b]) => [Math.max(a, lo) - lo, Math.min(b, hi) - lo]);
+}
+/** The wake light's own times (colour and brightness ramp), for the read-only row. */
+function schWakeSpans(w) {
+  if (!w) return [];
+  const out = [];
+  if (w.enabled) out.push(...schSpans({ days: w.days, start: w.on_time, end: w.off_time }));
+  if (w.ramp_enabled && w.ramp_minutes > 0) {
+    out.push(...schSpans({ days: w.days, start: w.ramp_start, end: schTime(schMin(w.ramp_start) + Math.min(w.ramp_minutes, DAY_MIN - 1)) }));
+  }
+  // One row: the colour and the ramp together, overlaps joined.
+  out.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  for (const [a, b] of out) {
+    const last = merged[merged.length - 1];
+    if (last && a <= last[1]) last[1] = Math.max(last[1], b);
+    else merged.push([a, b]);
+  }
+  return merged;
+}
+/** What the schedule does on `day`, as [from, to, state] (wake, dnd, on, off). */
+function schOutcome(blocks, wakeSpans, day) {
+  const by = (layer) => blocks.filter((b) => b.layer === layer).flatMap(schSpans);
+  const dnd = by("dnd");
+  const on = [...by("carousel"), ...by("animals")];
+  const inside = (spans, m) => spans.some(([a, b]) => a <= m && m < b);
+  const cuts = new Set([0, DAY_MIN]);
+  for (const spans of [dnd, on, wakeSpans]) schDayParts(spans, day).forEach(([a, b]) => { cuts.add(a); cuts.add(b); });
+  const sorted = [...cuts].sort((a, b) => a - b);
+  const out = [];
+  for (let i = 0; i < sorted.length - 1; i++) {
+    const m = day * DAY_MIN + sorted[i];
+    const state = inside(wakeSpans, m) ? "wake" : inside(dnd, m) ? "dnd" : inside(on, m) ? "on" : "off";
+    const last = out[out.length - 1];
+    if (last && last[2] === state) last[1] = sorted[i + 1];
+    else out.push([sorted[i], sorted[i + 1], state]);
+  }
+  return out;
+}
+
+// Own walking figures: two FIG x FIG shapes (figures.py).
+const FIG = 16;
+const FIG_CELL = 10;
+const FIG_MOTIONS = ["walk", "run", "hop", "fly"];
 const TRANSITIONS = ["flip", "dissolve", "rain", "push", "slide_up", "wipe", "circle", "fade"];
 const TRANSITION_CHOICES = ["none", "random", ...TRANSITIONS];
 const THEME_ROLES = ["text", "icon", "background", "accent"];
@@ -791,6 +966,38 @@ const STYLES = `
   .thumb:not(.on) .n { display: none; }
   .thumb .cap { font-size: 12px; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .newphoto { border: var(--lp-border); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  .figgrids { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0; align-items: flex-start; }
+  .figgrid { display: flex; flex-direction: column; gap: 4px; }
+  .figgrid canvas[data-fig] { width: 140px; height: 140px; touch-action: none; border-radius: 6px; cursor: crosshair; }
+  .figgrid canvas.figprev { width: 256px; max-width: 100%; height: 64px; image-rendering: pixelated; background: #000; border-radius: 6px; }
+  .figitem { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-top: var(--lp-border); }
+  .figitem img { height: 32px; image-rendering: pixelated; background: #000; border-radius: 3px; }
+  .lanes { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; }
+  .lane { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 8px; align-items: center; }
+  .lane.out { margin-top: 4px; padding-top: 8px; border-top: var(--lp-border); }
+  .lane-label { display: flex; align-items: center; gap: 4px; font: inherit; font-size: 0.85em; background: none; border: none;
+    color: var(--primary-text-color); cursor: pointer; padding: 0; text-align: left; min-width: 0; }
+  .lane-label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lane-label.ro { color: var(--secondary-text-color); }
+  .bar { position: relative; height: 26px; border-radius: 6px; background: rgba(127, 127, 127, 0.14); overflow: hidden; }
+  .bar.ticks { background: none; height: 14px; overflow: visible; }
+  .bar.ticks span { position: absolute; font-size: 0.7em; color: var(--secondary-text-color); transform: translateX(-50%); }
+  .bar.ticks span:first-child { transform: none; }
+  .bar.ticks span:last-child { transform: translateX(-100%); }
+  .bar .sb { position: absolute; top: 2px; bottom: 2px; border-radius: 4px; border: none; font: inherit; font-size: 0.72em;
+    color: #fff; overflow: hidden; white-space: nowrap; padding: 0 4px; cursor: pointer; text-align: left; line-height: 22px; }
+  div.sb { cursor: default; }
+  .bar .shade { position: absolute; top: 0; bottom: 0; pointer-events: none;
+    background: repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.3) 0 4px, transparent 4px 8px); }
+  .bar .nowline { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--error-color, #e53935); pointer-events: none; }
+  .ly-dnd { background: #5e4b8b; } .ly-carousel { background: #1e88e5; } .ly-animals { background: #43a047; }
+  .ly-brightness { background: #f9a825; } .bar .ly-brightness { color: #222; } .ly-wake { background: #ff7043; }
+  .ly-on { background: #2e7d32; } .ly-off { background: #616161; }
+  .row[hidden] { display: none; }
+  .clash.note { color: var(--warning-color, #ffa600); }
+  .sch-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; }
+  .clash { display: flex; gap: 8px; align-items: center; color: var(--error-color, #db4437); padding: 6px 0; font-size: 0.9em; }
+  @media (max-width: 600px) { .lane { grid-template-columns: 92px minmax(0, 1fr); } .figgrid canvas[data-fig] { width: 120px; height: 120px; } }
   .toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 20; padding: 10px 16px;
     border-radius: 8px; background: var(--primary-text-color); color: var(--primary-background-color); font-size: 14px; }
   .empty { padding: 32px; text-align: center; color: var(--secondary-text-color); }
@@ -863,7 +1070,8 @@ class BleLedPixelPanel extends HTMLElement {
 
   _editing() {
     const el = this.shadowRoot.activeElement;
-    return el && ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) || this._tab === "draw";
+    // The Draw tab holds unsaved drawings: never redraw it on a quiet refresh.
+    return el && ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) || (this._detail && this._dtab === "draw");
   }
 
   async _loadDrawings() {
@@ -920,9 +1128,6 @@ class BleLedPixelPanel extends HTMLElement {
         <div class="title">${esc(d ? d.title : pt(h, "title"))}</div>
         <a class="icon-btn" href="/config/integrations/integration/ble_led_pixel" title="${esc(pt(h, "add"))}">${icon("mdi:plus", 22)}</a>
       </div>
-      ${d ? "" : `<div class="tabs">
-        ${["displays", "draw"].map((t) => `<button class="tab ${t === this._tab ? "on" : ""}" data-action="tab" data-tab="${t}">${esc(pt(h, t))}</button>`).join("")}
-      </div>`}
       <div class="content">${this._overview?.error ? `<div class="card" style="margin-bottom:16px">${esc(this._overview.error)}</div>` : ""}<div class="body"></div></div>
       ${this._dialog ? `<div class="backdrop" data-action="close-backdrop"><div class="dialog">${this._dialogHtml()}</div></div>` : ""}`;
 
@@ -937,7 +1142,6 @@ class BleLedPixelPanel extends HTMLElement {
     const body = this.shadowRoot.querySelector(".body");
     if (this._overview) {
       if (d) this._renderDetail(body, d);
-      else if (this._tab === "draw") this._renderDraw(body);
       else this._renderList(body);
     }
     if (this._dialog) this._wireDialog();
@@ -1023,7 +1227,9 @@ class BleLedPixelPanel extends HTMLElement {
     const tabs = [{ key: "now", label: "control", icon: "mdi:gesture-tap" }];
     if (d.carousel) tabs.push({ key: "carousel", label: "carousel", icon: "mdi:view-carousel", on: d.carousel.enabled });
     if (d.wake_light) tabs.push({ key: "wake", label: "wake", icon: "mdi:alarm", on: d.wake_light.enabled || d.wake_light.ramp_enabled });
-    if (d.walkers) tabs.push({ key: "walkers", label: "walkers", icon: "mdi:paw", on: d.walkers.enabled });
+    if (d.walkers) tabs.push({ key: "walkers", label: "walkers", icon: "mdi:paw", on: d.walkers.enabled || !!d.schedule?.enabled });
+    if (d.schedule) tabs.push({ key: "schedule", label: "schedule", icon: "mdi:calendar-clock", on: d.schedule.enabled });
+    tabs.push({ key: "draw", label: "draw", icon: "mdi:draw" });
     tabs.push({ key: "settings", label: "settings", icon: "mdi:cog-outline" });
     return tabs;
   }
@@ -1037,6 +1243,8 @@ class BleLedPixelPanel extends HTMLElement {
       carousel: () => this._carouselCardHtml(d),
       wake: () => this._wakeCardHtml(d) + this._rampCardHtml(d),
       walkers: () => this._walkersCardHtml(d),
+      schedule: () => this._scheduleCardHtml(d),
+      draw: () => this._drawCardHtml(d),
       settings: () => (d.kind === "group" ? this._layoutCardHtml(d) : this._rotationCardHtml(d)) + this._styleCardHtml(d),
     }[this._dtab]();
     body.innerHTML = `
@@ -1059,6 +1267,7 @@ class BleLedPixelPanel extends HTMLElement {
         <div class="col">${content}</div>
       </div>`;
     this._mountPreviews(body);
+    if (this._dtab === "draw") this._mountDraw(body, d);
   }
 
   _controlCardHtml(d) {
@@ -1110,8 +1319,14 @@ class BleLedPixelPanel extends HTMLElement {
       items.push({ icon: "mdi:brightness-auto", tab: "wake", label: "ramp_short", short: w.ramp_start,
         text: `${pt(h, "ramp")} · ${w.ramp_start}, ${w.ramp_minutes} ${pt(h, "minutes")} · ${w.ramp_from}% → ${w.ramp_to}%${now}` });
     }
+    const sc = d.schedule;
+    if (sc?.enabled) {
+      const state = sc.now?.state || "off";
+      items.push({ icon: "mdi:calendar-clock", tab: "schedule", label: "schedule", short: pt(h, `out_${state}`),
+        text: `${pt(h, "schedule")} · ${pt(h, "sch_now")}: ${pt(h, `out_${state}`)}${sc.now?.animals ? ` · ${pt(h, "ly_animals")}` : ""}` });
+    }
     const k = d.walkers;
-    if (k?.enabled) {
+    if (k?.enabled && !sc?.enabled) {
       const next = k.next_walk ? ` · ${pt(h, "walk_next")} ${this._clock(k.next_walk)}` : "";
       items.push({ icon: "mdi:paw", tab: "walkers", label: "walkers", short: `${k.start_time}–${k.end_time}`,
         text: `${pt(h, "walkers")} · ${this._dayList(k.days)} · ${k.start_time}–${k.end_time}${next}` });
@@ -1334,21 +1549,37 @@ class BleLedPixelPanel extends HTMLElement {
       this._drawings = [];
       this._loadDrawings().then(() => this._render());
     }
+    if (this._figures === null || this._figures === undefined) {
+      this._figures = [];
+      this._loadFigures().then(() => this._render());
+    }
     const dayNames = [...Array(7)].map((_, i) =>
       new Date(2026, 11, 7 + i).toLocaleDateString(h.language || "en", { weekday: "short" }).replace(".", "").slice(0, 2));
     const sprites = this._overview?.animals?.sprites || {};
-    const next = w.next_walk ? new Date(w.next_walk).toLocaleTimeString(h.language || "en", { hour: "2-digit", minute: "2-digit" }) : "";
+    // With the schedule on, the schedule decides when and how often.
+    const scheduled = !!d.schedule?.enabled;
+    const active = w.enabled || scheduled;
+    const next = w.next_walk ? new Date(w.next_walk).toLocaleTimeString(h.language || "en", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
     const drawings = this._drawings || [];
-    const choices = [...Object.keys(sprites).map((a) => ({ value: a, label: pt(h, `an_${a}`) })),
+    const figures = this._figures || [];
+    const wfigs = w.figures || [];
+    const choices = [{ value: "random", label: pt(h, "walk_random") },
+      ...Object.keys(sprites).map((a) => ({ value: a, label: pt(h, `an_${a}`) })),
+      ...figures.map((x) => ({ value: `figure:${x.name}`, label: `${x.name} (${pt(h, `mo_${x.motion}`)})` })),
       ...drawings.map((x) => ({ value: `drawing:${x.name}`, label: x.name }))];
+    // The choice stays after walking (it used to jump back to the first).
+    if (!choices.some((c) => c.value === this._walkPick)) this._walkPick = choices[1]?.value || "random";
     return `<div class="card">
       <div class="section-head"><h3>${esc(pt(h, "walkers"))}</h3>
-        <button class="switch ${w.enabled ? "on" : ""}" data-action="walk-enabled"></button></div>
-      <div class="hint">${esc(pt(h, "walkers_hint"))}${w.enabled && next ? ` <span class="muted">· ${esc(pt(h, "walk_next"))} ${esc(next)}</span>` : ""}</div>
-      ${w.enabled ? `<div class="animals">${Object.keys(sprites).map((a) => `<button class="animal ${w.animals.includes(a) ? "on" : ""}" data-action="walk-animal" data-animal="${esc(a)}">
+        ${scheduled ? `<span class="pill">${icon("mdi:calendar-clock", 14)} ${esc(pt(h, "schedule"))}</span>`
+          : `<button class="switch ${w.enabled ? "on" : ""}" data-action="walk-enabled"></button>`}</div>
+      <div class="hint">${esc(pt(h, "walkers_hint"))}${active && next ? ` <span class="muted">· ${esc(pt(h, "walk_next"))} ${esc(next)}</span>` : ""}</div>
+      ${active ? `<div class="animals">${Object.keys(sprites).map((a) => `<button class="animal ${w.animals.includes(a) ? "on" : ""}" data-action="walk-animal" data-animal="${esc(a)}">
         <canvas class="walk" width="32" height="16" data-animal="${esc(a)}"></canvas><span>${esc(pt(h, `an_${a}`))}</span></button>`).join("")}</div>
       <div>
-      <div class="row wrap"><span class="ic">${icon("mdi:calendar-week")}</span><span class="txt t1">${esc(pt(h, "days"))}</span>
+      ${scheduled ? `<div class="row click" data-action="dtab" data-tab="schedule"><span class="ic">${icon("mdi:calendar-clock")}</span>
+        <span class="txt"><div class="t1" style="white-space:normal">${esc(pt(h, "walk_sched"))}</div></span><span class="chev">${icon("mdi:chevron-right")}</span></div>`
+      : `<div class="row wrap"><span class="ic">${icon("mdi:calendar-week")}</span><span class="txt t1">${esc(pt(h, "days"))}</span>
         <span class="days">${dayNames.map((n, i) => `<button class="${w.days.includes(i) ? "on" : ""}" data-action="walk-day" data-day="${i}">${esc(n)}</button>`).join("")}</span></div>
       <div class="row wrap"><span class="ic">${icon("mdi:clock-outline")}</span><span class="txt t1">${esc(pt(h, "walk_between"))}</span>
         <input type="time" data-change="walk" data-key="start_time" value="${esc(w.start_time)}">
@@ -1359,16 +1590,396 @@ class BleLedPixelPanel extends HTMLElement {
         <span class="muted">${esc(pt(h, "walk_to"))}</span>
         <input type="number" min="1" max="240" style="width:56px" data-change="walk" data-key="max_minutes" value="${esc(w.max_minutes)}">
         <span class="muted">${esc(pt(h, "minutes"))}</span></div>
+      <div class="row wrap"><span class="ic">${icon("mdi:counter")}</span>
+        <span class="txt" style="flex:1 1 180px;min-width:0"><div class="t1">${esc(pt(h, "walk_count"))}</div><div class="t2" style="white-space:normal">${esc(pt(h, "walk_count_hint"))}</div></span>
+        <input type="number" min="1" max="60" style="width:56px" data-change="walk" data-key="count" value="${esc(w.count ?? 1)}"></div>`}
       <div class="row wrap"><span class="ic">${icon("mdi:image-filter-hdr")}</span>
         <span class="txt" style="flex:1 1 180px;min-width:0"><div class="t1">${esc(pt(h, "walk_keep"))}</div><div class="t2" style="white-space:normal">${esc(pt(h, "walk_keep_hint"))}</div></span>
         <button class="switch ${w.keep_background ? "on" : ""}" data-action="walk-keep"></button></div>
+      <div class="row wrap"><span class="ic">${icon("mdi:run")}</span>
+        <span class="txt" style="flex:1 1 180px;min-width:0"><div class="t1">${esc(pt(h, "walk_figures"))}</div><div class="t2" style="white-space:normal">${esc(pt(h, "walk_figures_hint"))}</div></span></div>
+      <div class="row sub wrap">${figures.length ? figures.map((x) => `<button class="chip-btn ${wfigs.includes(x.name) ? "on" : ""}" data-action="walk-figure" data-name="${esc(x.name)}">${esc(x.name)}</button>`).join("") : `<span class="muted">${esc(pt(h, "fig_none"))}</span>`}</div>
       <div class="row wrap"><span class="ic">${icon("mdi:draw")}</span>
         <span class="txt" style="flex:1 1 180px;min-width:0"><div class="t1">${esc(pt(h, "walk_drawings"))}</div><div class="t2" style="white-space:normal">${esc(pt(h, "walk_drawings_hint"))}</div></span></div>
       <div class="row sub wrap">${drawings.length ? drawings.map((x) => `<button class="chip-btn ${w.drawings.includes(x.name) ? "on" : ""}" data-action="walk-drawing" data-name="${esc(x.name)}">${esc(x.name)}</button>`).join("") : `<span class="muted">${esc(pt(h, "walk_none"))}</span>`}</div>
       </div>` : this._offHtml()}
-      <div class="row"><select class="grow" data-walk-pick>${choices.map((c) => `<option value="${esc(c.value)}">${esc(c.label)}</option>`).join("")}</select>
+      <div class="row"><select class="grow" data-walk-pick>${choices.map((c) => `<option value="${esc(c.value)}" ${c.value === this._walkPick ? "selected" : ""}>${esc(c.label)}</option>`).join("")}</select>
         <button class="btn primary" data-action="walk-now">${icon("mdi:paw", 16)} ${esc(pt(h, "walk_now"))}</button></div>
     </div>`;
+  }
+
+  _schState(d) {
+    if (this._sch?.entry !== d.entry_id) this._sch = { entry: d.entry_id, day: (new Date().getDay() + 6) % 7, edit: null };
+    return this._sch;
+  }
+
+  _scheduleCardHtml(d) {
+    const h = this._hass;
+    const sc = d.schedule;
+    if (!sc) return "";
+    const st = this._schState(d);
+    const blocks = sc.blocks || [];
+    const day = st.day;
+    const dayNames = [...Array(7)].map((_, i) =>
+      new Date(2026, 11, 7 + i).toLocaleDateString(h.language || "en", { weekday: "short" }).replace(".", "").slice(0, 2));
+    const pct = (m) => `${(m / DAY_MIN) * 100}%`;
+    const place = (a, b) => `left:${pct(a)};width:${pct(b - a)}`;
+    const dndParts = schDayParts(blocks.filter((b) => b.layer === "dnd").flatMap(schSpans), day);
+    const shade = dndParts.map(([a, b]) => `<div class="shade" style="${place(a, b)}"></div>`).join("");
+    const label = (b) => b.layer === "brightness" ? `${b.value}%`
+      : b.layer === "animals" ? `${b.count}× ${pt(h, "sch_every")} ${b.min_minutes}–${b.max_minutes} ${pt(h, "minutes")}` : `${b.start}–${b.end}`;
+    const today = (new Date().getDay() + 6) % 7;
+    const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+    const nowLine = day === today ? `<div class="nowline" style="left:${pct(nowMin)}"></div>` : "";
+    const lane = (layer) => {
+      const segs = blocks.filter((b) => b.layer === layer).flatMap((b) => schDayParts(schSpans(b), day).map(([a, e]) =>
+        `<button class="sb ly-${layer}" style="${place(a, e)}" data-action="sch-edit" data-id="${esc(b.id)}" title="${esc(`${pt(h, `ly_${layer}`)} ${b.start}–${b.end} · ${label(b)}`)}">${esc(label(b))}</button>`)).join("");
+      return `<div class="lane"><button class="lane-label" data-action="sch-add" data-layer="${layer}" title="${esc(pt(h, "sch_new"))}">
+        ${icon("mdi:plus", 14)}<span>${esc(pt(h, `ly_${layer}`))}</span></button>
+        <div class="bar">${layer === "dnd" ? "" : shade}${segs}${nowLine}</div></div>`;
+    };
+    const wakeParts = schDayParts(schWakeSpans(d.wake_light), day);
+    const outcome = schOutcome(blocks, schWakeSpans(d.wake_light), day);
+    const ticks = [0, 6, 12, 18, 24].map((t) => `<span style="left:${(t / 24) * 100}%">${t}</span>`).join("");
+    return `<div class="card">
+      <div class="section-head"><h3>${esc(pt(h, "schedule"))}</h3>
+        <button class="switch ${sc.enabled ? "on" : ""}" data-action="sch-enabled"></button></div>
+      <div class="hint">${esc(pt(h, "sch_hint"))}</div>
+      ${sc.enabled ? "" : `<div class="clash note">${icon("mdi:information-outline", 18)}<span>${esc(pt(h, "sch_off_hint"))}</span></div>`}
+      <div class="row wrap"><span class="days">${dayNames.map((n, i) => `<button class="${i === day ? "on" : ""}" data-action="sch-day" data-day="${i}">${esc(n)}</button>`).join("")}</span></div>
+      <div class="lanes">
+        <div class="lane"><span></span><div class="bar ticks">${ticks}</div></div>
+        <div class="lane"><button class="lane-label ro" data-action="dtab" data-tab="wake">${icon("mdi:alarm", 14)}<span>${esc(pt(h, "ly_wake"))}</span></button>
+          <div class="bar">${wakeParts.map(([a, b]) => `<button class="sb ly-wake" style="${place(a, b)}" data-action="dtab" data-tab="wake">${esc(`${schTime(a)}–${schTime(b)}`)}</button>`).join("")}${nowLine}</div></div>
+        ${SCH_LAYERS.map(lane).join("")}
+        <div class="lane out"><span class="lane-label ro">${icon("mdi:equal", 14)}<span>${esc(pt(h, "sch_outcome"))}</span></span>
+          <div class="bar">${outcome.map(([a, b, state]) => `<div class="sb ly-${state}" style="${place(a, b)}" title="${esc(`${schTime(a)}–${schTime(b)} ${pt(h, `out_${state}`)}`)}">${esc(pt(h, `out_${state}`))}</div>`).join("")}${nowLine}</div></div>
+      </div>
+      <div class="hint">${esc(pt(h, "sch_rules"))} ${esc(pt(h, "sch_wake_note"))}</div>
+    </div>
+    ${st.edit ? this._schEditHtml(d) : ""}
+    <div class="card"><div class="section-head"><h3>${esc(pt(h, "sch_blocks"))}</h3></div>
+      ${blocks.length ? SCH_LAYERS.flatMap((layer) => blocks.filter((b) => b.layer === layer).map((b) => `
+        <div class="row click" data-action="sch-edit" data-id="${esc(b.id)}"><span class="ic"><span class="sch-sw ly-${layer}"></span></span>
+          <span class="txt"><div class="t1">${esc(pt(h, `ly_${layer}`))} · ${esc(b.start)}–${esc(b.end)}</div>
+          <div class="t2">${esc(this._dayList(b.days))}${layer === "dnd" || layer === "carousel" ? "" : ` · ${esc(label(b))}`}</div></span>
+          <span class="chev">${icon("mdi:chevron-right")}</span></div>`)).join("")
+        : `<div class="muted" style="padding:4px 0">${esc(pt(h, "sch_none"))}</div>`}
+    </div>`;
+  }
+
+  _schEditHtml(d) {
+    const h = this._hass;
+    const e = this._sch.edit;
+    const b = e.block;
+    const dayNames = [...Array(7)].map((_, i) =>
+      new Date(2026, 11, 7 + i).toLocaleDateString(h.language || "en", { weekday: "short" }).replace(".", "").slice(0, 2));
+    const clash = schClash(d.schedule.blocks || [], b, e.id);
+    const quick = [["q_work", "0,1,2,3,4"], ["q_weekend", "5,6"], ["q_all", "0,1,2,3,4,5,6"]];
+    return `<div class="card sch-edit">
+      <div class="section-head"><h3><span class="sch-sw ly-${b.layer}"></span> ${esc(pt(h, `ly_${b.layer}`))} · ${esc(pt(h, e.id ? "sch_edit" : "sch_new"))}</h3></div>
+      <div class="row wrap"><span class="ic">${icon("mdi:calendar-week")}</span>
+        <span class="days">${dayNames.map((n, i) => `<button class="${b.days.includes(i) ? "on" : ""}" data-action="sch-eday" data-day="${i}">${esc(n)}</button>`).join("")}</span></div>
+      <div class="row sub wrap">${quick.map(([k, v]) => `<button class="chip-btn ${b.days.slice().sort().join(",") === v ? "on" : ""}" data-action="sch-quick" data-days="${v}">${esc(pt(h, k))}</button>`).join("")}</div>
+      <div class="row wrap"><span class="ic">${icon("mdi:clock-outline")}</span><span class="txt t1">${esc(pt(h, "sch_from"))}</span>
+        <input type="time" data-sch="start" value="${esc(b.start)}"><span class="muted">${esc(pt(h, "walk_to"))}</span>
+        <input type="time" data-sch="end" value="${esc(b.end)}"></div>
+      ${b.layer === "animals" ? `<div class="row wrap"><span class="ic">${icon("mdi:timer-sand")}</span><span class="txt t1">${esc(pt(h, "walk_every"))}</span>
+        <input type="number" min="1" max="240" style="width:56px" data-sch="min_minutes" value="${esc(b.min_minutes)}">
+        <span class="muted">${esc(pt(h, "walk_to"))}</span>
+        <input type="number" min="1" max="240" style="width:56px" data-sch="max_minutes" value="${esc(b.max_minutes)}">
+        <span class="muted">${esc(pt(h, "minutes"))}</span></div>
+      <div class="row wrap"><span class="ic">${icon("mdi:counter")}</span>
+        <span class="txt" style="flex:1 1 180px;min-width:0"><div class="t1">${esc(pt(h, "walk_count"))}</div><div class="t2" style="white-space:normal">${esc(pt(h, "walk_count_hint"))}</div></span>
+        <input type="number" min="1" max="60" style="width:56px" data-sch="count" value="${esc(b.count)}"></div>` : ""}
+      ${b.layer === "brightness" ? `<div class="row"><span class="ic">${icon("mdi:brightness-6")}</span>
+        <input type="range" min="1" max="100" data-sch="value" data-label="sch-value" value="${esc(b.value)}">
+        <span class="muted" style="width:40px;text-align:right" data-label-of="sch-value">${esc(b.value)}%</span></div>` : ""}
+      ${clash ? `<div class="clash">${icon("mdi:alert-circle-outline", 18)}<span>${esc(pt(h, clash))}</span></div>` : ""}
+      <div class="row"><button class="btn" data-action="sch-cancel">${esc(pt(h, "cancel"))}</button>
+        ${e.id ? `<button class="btn" data-action="sch-delete">${icon("mdi:delete-outline", 16)} ${esc(pt(h, "sch_delete"))}</button>` : ""}
+        <span class="grow"></span>
+        <button class="btn primary" data-action="sch-save" ${clash ? "disabled" : ""}>${esc(pt(h, "sch_save"))}</button></div>
+    </div>`;
+  }
+
+  async _setSchedule(d, data) {
+    if (await this._call("ble_led_pixel", "set_schedule", data, { entity_id: d.entities.display })) {
+      await this._load();
+      return true;
+    }
+    return false;
+  }
+
+  async _loadFigures() {
+    try {
+      this._figures = (await this._hass.callApi("GET", "ble_led_pixel/figures")).figures || [];
+    } catch (err) {
+      this._figures = [];
+    }
+  }
+
+  // --- the Draw tab: the pixel editor and own walking figures -----------------
+
+  _drawCardHtml(d) {
+    const h = this._hass;
+    return `<div class="hint" style="margin:0 0 8px">${esc(pt(h, "draw_hint"))}</div>
+      <div class="editor" style="margin-bottom:16px"></div>${this._figureCardHtml(d)}`;
+  }
+
+  _mountDraw(body, d) {
+    customElements.whenDefined("ble-led-pixel-editor-card").then(() => {
+      const slot = body.querySelector(".editor");
+      if (!slot || !slot.isConnected) return;
+      const el = document.createElement("ble-led-pixel-editor-card");
+      el.setConfig({ entity: d.entities.display });
+      el.hass = this._hass;
+      slot.append(el);
+    });
+    this._wireFigure(body, d);
+  }
+
+  _figState() {
+    if (!this._fig) {
+      this._fig = { name: "", motion: "walk", height: 3, color: "#ffc400", tool: "pen",
+        frames: [new Array(FIG * FIG).fill(null), new Array(FIG * FIG).fill(null)] };
+    }
+    return this._fig;
+  }
+
+  _figureCardHtml(d) {
+    const h = this._hass;
+    const f = this._figState();
+    return `<div class="card">
+      <div class="section-head"><h3>${esc(pt(h, "fig_title"))}</h3></div>
+      <div class="hint">${esc(pt(h, "fig_hint"))}</div>
+      <div class="figgrids">${[0, 1].map((k) => `<div class="figgrid"><div class="t2">${esc(pt(h, `fig_shape${k + 1}`))}</div>
+        <canvas data-fig="${k}" width="${FIG * FIG_CELL}" height="${FIG * FIG_CELL}"></canvas></div>`).join("")}
+        <div class="figgrid wide"><div class="t2">${esc(pt(h, "fig_preview"))}</div><canvas class="figprev" width="64" height="16"></canvas></div></div>
+      <div class="row wrap">
+        ${["pen", "eraser"].map((t) => `<button class="chip-btn ${f.tool === t ? "on" : ""}" data-fig-act="tool" data-tool="${t}">${icon(t === "pen" ? "mdi:pencil" : "mdi:eraser", 16)} ${esc(pt(h, `fig_${t}`))}</button>`).join("")}
+        <input type="color" data-fig-color value="${esc(f.color)}">
+        <button class="chip-btn" data-fig-act="copy">${icon("mdi:content-copy", 16)} ${esc(pt(h, "fig_copy"))}</button>
+        <button class="chip-btn" data-fig-act="clear">${icon("mdi:delete-sweep-outline", 16)} ${esc(pt(h, "fig_clear"))}</button></div>
+      <div class="row wrap"><span class="ic">${icon("mdi:run")}</span><span class="txt t1">${esc(pt(h, "fig_motion"))}</span>
+</div>
+      <div class="row sub wrap">${FIG_MOTIONS.map((m) => `<button class="chip-btn ${f.motion === m ? "on" : ""}" data-fig-act="motion" data-motion="${m}">${esc(pt(h, `mo_${m}`))}</button>`).join("")}</div>
+      <div class="row wrap" data-fig-hoprow ${f.motion === "hop" ? "" : "hidden"}><span class="ic">${icon("mdi:arrow-up-bold-outline")}</span>
+        <span class="txt t1">${esc(pt(h, "fig_height"))}</span>
+        <input type="number" min="1" max="8" style="width:56px" data-fig-height value="${esc(f.height)}"><span class="muted">${esc(pt(h, "pixels"))}</span></div>
+      <div class="row wrap"><input type="text" class="grow" data-fig-name placeholder="${esc(pt(h, "photo_name"))}" value="${esc(f.name)}">
+        <button class="btn primary" data-fig-act="save">${icon("mdi:content-save", 16)} ${esc(pt(h, "fig_save"))}</button></div>
+      <div class="section-head" style="margin-top:12px"><h3>${esc(pt(h, "fig_saved"))}</h3></div>
+      <div class="figlist"></div>
+    </div>`;
+  }
+
+  _paintFigure(canvas, frame) {
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#2a2a2a";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (let y = 0; y < FIG; y++) {
+      for (let x = 0; x < FIG; x++) {
+        ctx.fillStyle = frame[y * FIG + x] || "#000";
+        ctx.fillRect(x * FIG_CELL, y * FIG_CELL, FIG_CELL - 1, FIG_CELL - 1);
+      }
+    }
+  }
+
+  _wireFigure(root, d) {
+    const f = this._figState();
+    const canvases = [...root.querySelectorAll("canvas[data-fig]")];
+    const paint = () => canvases.forEach((c) => this._paintFigure(c, f.frames[Number(c.dataset.fig)]));
+    paint();
+    canvases.forEach((c) => {
+      const k = Number(c.dataset.fig);
+      let down = false;
+      const put = (ev) => {
+        const r = c.getBoundingClientRect();
+        const x = Math.floor(((ev.clientX - r.left) / r.width) * FIG);
+        const y = Math.floor(((ev.clientY - r.top) / r.height) * FIG);
+        if (x < 0 || y < 0 || x >= FIG || y >= FIG) return;
+        f.frames[k][y * FIG + x] = f.tool === "eraser" ? null : f.color;
+        this._paintFigure(c, f.frames[k]);
+      };
+      c.addEventListener("pointerdown", (ev) => { ev.preventDefault(); down = true; c.setPointerCapture?.(ev.pointerId); put(ev); });
+      c.addEventListener("pointermove", (ev) => { if (down) put(ev); });
+      ["pointerup", "pointercancel"].forEach((t) => c.addEventListener(t, () => { down = false; }));
+    });
+    root.querySelectorAll("[data-fig-act]").forEach((b) => b.addEventListener("click", () => this._figAct(b, root, d, paint)));
+    root.querySelector("[data-fig-color]")?.addEventListener("input", (ev) => { f.color = ev.target.value; });
+    root.querySelector("[data-fig-height]")?.addEventListener("change", (ev) => {
+      f.height = Math.max(1, Math.min(8, parseInt(ev.target.value, 10) || 3));
+      ev.target.value = f.height;
+    });
+    root.querySelector("[data-fig-name]")?.addEventListener("input", (ev) => { f.name = ev.target.value; });
+    this._figPreview(root.querySelector("canvas.figprev"));
+    if (this._figures === null || this._figures === undefined) {
+      this._figures = [];
+      this._loadFigures().then(() => this._showFigures(root, d));
+    }
+    this._showFigures(root, d);
+  }
+
+  /** The lit pixels of both shapes, cut to one box, as in figures.py. */
+  _figBox(frames) {
+    let x0 = FIG, y0 = FIG, x1 = -1, y1 = -1;
+    frames.forEach((fr) => fr.forEach((c, i) => {
+      if (!c) return;
+      const x = i % FIG, y = Math.floor(i / FIG);
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+    }));
+    return x1 < 0 ? null : { x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  }
+
+  _figPreview(canvas) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    let i = 0;
+    const tick = () => {
+      if (!canvas.isConnected) return;
+      const f = this._fig;
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, 64, 16);
+      const box = this._figBox(f.frames);
+      if (box) {
+        const step = f.motion === "run" ? 4 : 2;
+        const k = Math.floor(i / 2) % 2;
+        const x = ((i * step) % (64 + box.w)) - box.w + step;
+        let y = 16 - box.h;
+        if (f.motion === "hop" && k === 1) y -= f.height;
+        if (f.motion === "fly") y = Math.round((16 - box.h) / 2 + Math.sin(i / 2.5) * 2);
+        const fr = f.frames[k];
+        for (let py = 0; py < box.h; py++) {
+          for (let px = 0; px < box.w; px++) {
+            const c = fr[(box.y0 + py) * FIG + box.x0 + px];
+            if (c) { ctx.fillStyle = c; ctx.fillRect(x + px, y + py, 1, 1); }
+          }
+        }
+      }
+      i += 1;
+      setTimeout(tick, 100);
+    };
+    tick();
+  }
+
+  _figPng(frame) {
+    const c = document.createElement("canvas");
+    c.width = FIG; c.height = FIG;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#000";
+    ctx.fillRect(0, 0, FIG, FIG);
+    frame.forEach((col, i) => { if (col) { ctx.fillStyle = col; ctx.fillRect(i % FIG, Math.floor(i / FIG), 1, 1); } });
+    return c.toDataURL("image/png");
+  }
+
+  /** A saved shape back into the editor: dark pixels are see-through. */
+  _figFrame(b64) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = FIG; c.height = FIG;
+        const ctx = c.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        const px = ctx.getImageData(0, 0, FIG, FIG).data;
+        const frame = new Array(FIG * FIG).fill(null);
+        for (let i = 0; i < FIG * FIG; i++) {
+          const [r, g, b] = [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]];
+          if (0.299 * r + 0.587 * g + 0.114 * b > 12) frame[i] = rgbToHex([r, g, b]);
+        }
+        resolve(frame);
+      };
+      img.onerror = () => resolve(new Array(FIG * FIG).fill(null));
+      img.src = `data:image/png;base64,${b64}`;
+    });
+  }
+
+  async _figAct(b, root, d, paint) {
+    const h = this._hass;
+    const f = this._fig;
+    switch (b.dataset.figAct) {
+      case "tool":
+        f.tool = b.dataset.tool;
+        root.querySelectorAll('[data-fig-act="tool"]').forEach((o) => o.classList.toggle("on", o === b));
+        break;
+      case "motion":
+        f.motion = b.dataset.motion;
+        root.querySelectorAll('[data-fig-act="motion"]').forEach((o) => o.classList.toggle("on", o === b));
+        root.querySelector("[data-fig-hoprow]").hidden = f.motion !== "hop";
+        break;
+      case "copy": f.frames[1] = f.frames[0].slice(); paint(); break;
+      case "clear":
+        if (!confirm(pt(h, "fig_clear_confirm"))) return;
+        f.frames = [new Array(FIG * FIG).fill(null), new Array(FIG * FIG).fill(null)];
+        paint();
+        break;
+      case "save": {
+        const name = (f.name || "").trim();
+        if (!name) { this._toast(pt(h, "fig_need_name")); return; }
+        if (!f.frames.every((fr) => fr.some(Boolean))) { this._toast(pt(h, "fig_empty")); return; }
+        if ((this._figures || []).some((x) => x.name === name) && !confirm(pt(h, "overwrite"))) return;
+        try {
+          await h.callApi("POST", "ble_led_pixel/figures", {
+            name, motion: f.motion, height: f.height, frames: f.frames.map((fr) => this._figPng(fr)),
+          });
+          this._toast(pt(h, "fig_saved_ok"));
+          await this._loadFigures();
+          this._showFigures(root, d);
+        } catch (err) {
+          this._toast(`${pt(h, "failed")}: ${err?.body?.message || err?.message || err}`);
+        }
+        break;
+      }
+      default: break;
+    }
+  }
+
+  _showFigures(root, d) {
+    const box = root.querySelector(".figlist");
+    if (!box) return;
+    const h = this._hass;
+    const list = this._figures || [];
+    box.innerHTML = list.length ? list.map((x) => `<div class="figitem">
+        <img src="data:image/png;base64,${x.frames[0]}" alt=""><img src="data:image/png;base64,${x.frames[1]}" alt="">
+        <span class="txt"><div class="t1">${esc(x.name)}</div><div class="t2">${esc(pt(h, `mo_${x.motion}`))}</div></span>
+        <button class="chip-btn" data-fig-item="edit" data-name="${esc(x.name)}">${icon("mdi:pencil", 16)} ${esc(pt(h, "fig_edit"))}</button>
+        ${d.walkers ? `<button class="chip-btn" data-fig-item="try" data-name="${esc(x.name)}">${icon("mdi:paw", 16)} ${esc(pt(h, "fig_try"))}</button>` : ""}
+        <button class="chip-btn" data-fig-item="delete" data-name="${esc(x.name)}">${icon("mdi:delete-outline", 16)} ${esc(pt(h, "fig_delete"))}</button>
+      </div>`).join("") : `<span class="muted">${esc(pt(h, "fig_none"))}</span>`;
+    box.querySelectorAll("[data-fig-item]").forEach((b) => b.addEventListener("click", async () => {
+      const fig = list.find((x) => x.name === b.dataset.name);
+      if (!fig) return;
+      const f = this._fig;
+      if (b.dataset.figItem === "edit") {
+        f.frames = await Promise.all(fig.frames.map((x) => this._figFrame(x)));
+        Object.assign(f, { name: fig.name, motion: fig.motion, height: fig.height });
+        root.querySelector("[data-fig-name]").value = f.name;
+        root.querySelector("[data-fig-height]").value = f.height;
+        root.querySelector("[data-fig-hoprow]").hidden = f.motion !== "hop";
+        root.querySelectorAll('[data-fig-act="motion"]').forEach((o) => o.classList.toggle("on", o.dataset.motion === f.motion));
+        root.querySelectorAll("canvas[data-fig]").forEach((c) => this._paintFigure(c, f.frames[Number(c.dataset.fig)]));
+      } else if (b.dataset.figItem === "try") {
+        await this._call("ble_led_pixel", "show_walker", { figure: fig.name }, { entity_id: d.entities.display });
+      } else if (b.dataset.figItem === "delete") {
+        if (!confirm(pt(h, "fig_confirm"))) return;
+        try {
+          await h.callApi("DELETE", `ble_led_pixel/figures?name=${encodeURIComponent(fig.name)}`);
+        } catch (err) {
+          this._toast(`${pt(h, "failed")}: ${err?.body?.message || err?.message || err}`);
+          return;
+        }
+        // Figures are shared: take it out of every panel's walkers too.
+        for (const x of this._displays()) {
+          const figs = x.walkers?.figures || [];
+          if (figs.includes(fig.name)) {
+            await this._call("ble_led_pixel", "set_walkers", { figures: figs.filter((n) => n !== fig.name) }, { entity_id: x.entities.display });
+          }
+        }
+        await this._loadFigures();
+        this._showFigures(root, d);
+      }
+    }));
   }
 
   /** How a colour comes on: effect, minutes, and a little moving preview. */
@@ -1476,25 +2087,6 @@ class BleLedPixelPanel extends HTMLElement {
     </div>`;
   }
 
-  _renderDraw(body) {
-    const h = this._hass;
-    const displays = this._displays();
-    if (!displays.length) { body.innerHTML = `<div class="empty">${esc(pt(h, "no_displays"))}</div>`; return; }
-    if (!this._display(this._drawTarget)) this._drawTarget = displays[0].entry_id;
-    const d = this._display(this._drawTarget);
-    body.innerHTML = `
-      <div class="seg" style="margin-bottom:16px">${displays.map((x) => `<button class="${x.entry_id === d.entry_id ? "on" : ""}" data-action="draw-target" data-entry="${esc(x.entry_id)}">${icon(x.kind === "group" ? "mdi:view-grid-outline" : "mdi:led-strip-variant", 16)} ${esc(x.title)}</button>`).join("")}</div>
-      <div class="editor"></div>`;
-    customElements.whenDefined("ble-led-pixel-editor-card").then(() => {
-      const slot = body.querySelector(".editor");
-      if (!slot) return;
-      const el = document.createElement("ble-led-pixel-editor-card");
-      el.setConfig({ entity: d.entities.display });
-      el.hass = this._hass;
-      slot.append(el);
-    });
-  }
-
   /** Switches, sliders, texts and status, without rebuilding the page. */
   _updateLive() {
     const root = this.shadowRoot;
@@ -1537,7 +2129,7 @@ class BleLedPixelPanel extends HTMLElement {
     if (el.dataset.bind === "text") el.dataset.touched = "1";
     if (el.dataset.label) {
       const label = this.shadowRoot.querySelector(`[data-label-of="${el.dataset.label}"]`);
-      if (label) label.textContent = el.dataset.label === "wake-strength" ? `${el.value}%` : el.value;
+      if (label) label.textContent = ["wake-strength", "sch-value"].includes(el.dataset.label) ? `${el.value}%` : el.value;
     }
     if (el.dataset.bind === "number") {
       const label = this.shadowRoot.querySelector(`[data-bind="number-label"][data-entity="${el.dataset.entity}"]`);
@@ -1557,8 +2149,7 @@ class BleLedPixelPanel extends HTMLElement {
       case "dtab": this._dtab = target.dataset.tab; this._render(); break;
       case "tr-text": await this._style(d, { transition_text: !(d.carousel?.transition_text ?? true) }); break;
       case "back": this._detail = null; this._render(); break;
-      case "open-draw": this._detail = null; this._tab = "draw"; this._drawTarget = target.dataset.entry; this._render(); break;
-      case "draw-target": this._drawTarget = target.dataset.entry; this._render(); break;
+      case "open-draw": this._dtab = "draw"; this._render(); break;
       case "toggle": {
         const entity = target.dataset.entity;
         if (entity) await this._call(entity.split(".")[0], this._isOn(entity) ? "turn_off" : "turn_on", {}, { entity_id: entity });
@@ -1662,9 +2253,64 @@ class BleLedPixelPanel extends HTMLElement {
         const list = d.walkers.drawings.includes(n) ? d.walkers.drawings.filter((x) => x !== n) : [...d.walkers.drawings, n];
         await this._walkers(d, { drawings: list }); break;
       }
+      case "sch-enabled": await this._setSchedule(d, { enabled: !d.schedule.enabled }); break;
+      case "sch-day": this._sch.day = Number(target.dataset.day); this._render(); break;
+      case "sch-add": {
+        const layer = target.dataset.layer;
+        const [start, end] = layer === "dnd" ? ["19:00", "06:00"] : ["08:00", "12:00"];
+        const block = { layer, days: [this._sch.day], start, end };
+        if (layer === "animals") Object.assign(block, { min_minutes: 10, max_minutes: 20, count: 1 });
+        if (layer === "brightness") block.value = 50;
+        this._sch.edit = { id: null, block };
+        this._render();
+        this.shadowRoot.querySelector(".sch-edit")?.scrollIntoView({ block: "nearest" });
+        break;
+      }
+      case "sch-edit": {
+        const b = (d.schedule.blocks || []).find((x) => x.id === target.dataset.id);
+        if (!b) break;
+        this._sch.edit = { id: b.id, block: { ...b, days: b.days.slice() } };
+        this._render();
+        this.shadowRoot.querySelector(".sch-edit")?.scrollIntoView({ block: "nearest" });
+        break;
+      }
+      case "sch-eday": {
+        const b = this._sch.edit.block;
+        const day = Number(target.dataset.day);
+        b.days = b.days.includes(day) ? b.days.filter((x) => x !== day) : [...b.days, day].sort();
+        this._render(); break;
+      }
+      case "sch-quick": this._sch.edit.block.days = target.dataset.days.split(",").map(Number); this._render(); break;
+      case "sch-cancel": this._sch.edit = null; this._render(); break;
+      case "sch-save": {
+        const e = this._sch.edit;
+        const { id, ...block } = e.block;
+        const keep = { dnd: [], carousel: [], animals: ["min_minutes", "max_minutes", "count"], brightness: ["value"] }[block.layer];
+        const clean = { layer: block.layer, days: block.days, start: block.start, end: block.end };
+        keep.forEach((k) => { clean[k] = block[k]; });
+        if (e.id) clean.id = e.id;
+        const blocks = [...(d.schedule.blocks || []).filter((x) => x.id !== e.id), clean];
+        if (await this._setSchedule(d, { blocks })) { this._sch.edit = null; this._render(); }
+        break;
+      }
+      case "sch-delete": {
+        const e = this._sch.edit;
+        if (!confirm(pt(this._hass, "sch_confirm_delete"))) break;
+        if (await this._setSchedule(d, { blocks: (d.schedule.blocks || []).filter((x) => x.id !== e.id) })) {
+          this._sch.edit = null; this._render();
+        }
+        break;
+      }
+      case "walk-figure": {
+        const n = target.dataset.name;
+        const figs = d.walkers.figures || [];
+        await this._walkers(d, { figures: figs.includes(n) ? figs.filter((x) => x !== n) : [...figs, n] }); break;
+      }
       case "walk-now": {
         const pick = this.shadowRoot.querySelector("[data-walk-pick]")?.value || "";
-        const data = pick.startsWith("drawing:") ? { drawing: pick.slice(8) } : (pick ? { animal: pick } : {});
+        this._walkPick = pick;
+        const data = pick.startsWith("drawing:") ? { drawing: pick.slice(8) }
+          : pick.startsWith("figure:") ? { figure: pick.slice(7) } : (pick ? { animal: pick } : {});
         await this._call("ble_led_pixel", "show_walker", data, { entity_id: d.entities.display });
         break;
       }
@@ -1696,6 +2342,13 @@ class BleLedPixelPanel extends HTMLElement {
 
   async _onChange(ev) {
     const el = ev.target;
+    if (el.matches("[data-walk-pick]")) { this._walkPick = el.value; return; }
+    if (el.dataset.sch && this._sch?.edit) {
+      const k = el.dataset.sch;
+      this._sch.edit.block[k] = ["min_minutes", "max_minutes", "count", "value"].includes(k) ? Number(el.value) : el.value;
+      this._render();
+      return;
+    }
     const d = this._detail ? this._display(this._detail) : null;
     if (el.dataset.change === "brightness" && el.dataset.entity) {
       await this._call("number", "set_value", { value: Number(el.value) }, { entity_id: el.dataset.entity });
@@ -1706,7 +2359,7 @@ class BleLedPixelPanel extends HTMLElement {
       await this._style(d, { theme: { ...current, name: "custom", [el.dataset.role]: hexToRgb(el.value) } });
     } else if (el.dataset.change === "walk" && d) {
       const key = el.dataset.key;
-      const value = key.endsWith("_minutes") ? Number(el.value) : el.value;
+      const value = key.endsWith("_minutes") || key === "count" ? Number(el.value) : el.value;
       await this._walkers(d, { [key]: value });
     } else if (el.dataset.change === "wake" && d) {
       const key = el.dataset.key;
@@ -2044,4 +2697,5 @@ if (!customElements.get("ble-led-pixel-panel")) {
 globalThis.__bleLedPixelPanel = {
   moveItem, screensForService, screenToWidget, widgetToScreen, conditionExpr, positionKeys, wakeLevel, sparkleRank,
   transitionPixel, rainStart, THEMES, PANEL_VERSION,
+  schSpans, schClash, schDayParts, schWakeSpans, schOutcome,
 };
