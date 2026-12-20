@@ -16,9 +16,10 @@ The wake light is not part of the schedule (it has its own settings) but
 goes first: while it shows a colour or raises the brightness, the schedule
 leaves power and brightness alone.
 
-The schedule acts only when what it wants changes, at the edge of a block.
-Switching the panel or the carousel by hand in between is not undone until
-the next change.
+The schedule acts when what it wants changes, at the edge of a block.
+Outside do not disturb, switching the panel or the carousel by hand in
+between is not undone until the next change. During do not disturb nothing
+may come on: the panel and the carousel are switched off again.
 """
 from __future__ import annotations
 
@@ -297,6 +298,8 @@ class Schedule:
         }
         todo = {k: v for k, v in changes.items() if self._applied.get(k, object()) != v}
         if not todo:
+            if state == STATE_DND:
+                await self._keep_dark()
             return
         self._applied = {**self._applied, **changes}
         carousel = self._carousel()
@@ -312,6 +315,18 @@ class Schedule:
                 "number", "set_value", "brightness", "number", {"value": current["brightness"]}
             )
         self._changed()
+
+    async def _keep_dark(self) -> None:
+        """Do not disturb: whatever came on goes off again."""
+        carousel = self._carousel()
+        if carousel is not None and carousel.enabled:
+            _LOGGER.info("Schedule %s: do not disturb, the carousel goes off again", self.key)
+            await carousel.async_set_enabled(False)
+        power = self._entity_id("power", "switch")
+        state = self.hass.states.get(power) if power else None
+        if state is not None and state.state == "on":
+            _LOGGER.info("Schedule %s: do not disturb, the panel goes off again", self.key)
+            await self._service("switch", "turn_off", "power", "switch")
 
     async def _service(
         self, domain: str, service: str, suffix: str, platform: str,

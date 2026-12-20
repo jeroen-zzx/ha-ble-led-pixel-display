@@ -93,15 +93,17 @@ class Carousel:
         self.enabled = enabled
 
 
-def make(clock, wake=None):
+def make(clock, wake=None, power=None):
     calls = []
+    power = power if power is not None else ["off"]
 
     async def call(domain, service, data, blocking=False):
         calls.append((service, data.get("value")))
 
+    states = SimpleNamespace(get=lambda entity_id: SimpleNamespace(state=power[0]) if entity_id == "switch.power" else None)
     carousel = Carousel()
     s = sched.Schedule(
-        SimpleNamespace(services=SimpleNamespace(async_call=call)), "k",
+        SimpleNamespace(services=SimpleNamespace(async_call=call), states=states), "k",
         entity_id=lambda suffix, platform: f"{platform}.{suffix}",
         carousel=lambda: carousel, wake_busy=lambda: bool(wake and wake[0]),
         store=FakeStore(), now=lambda: clock[0],
@@ -151,3 +153,28 @@ def test_off_does_nothing_and_animals_follow_their_block():
     assert s.animal_timing()["active"] is False
     d = s.as_dict()
     assert d["enabled"] and d["now"]["state"] == "off" and len(d["blocks"]) == 1
+
+
+def test_during_do_not_disturb_nothing_comes_on_but_elsewhere_a_hand_switch_holds():
+    clock = [at(0, 20)]
+    power = ["off"]
+    s, carousel, calls = make(clock, power=power)
+    asyncio.run(s.async_configure(True, [NIGHT, CAROUSEL]))
+    assert calls == [("turn_off", None)]
+    calls.clear()
+    power[0] = "on"            # switched on by hand, or by something else
+    carousel.enabled = True
+    asyncio.run(s.async_update())
+    assert calls == [("turn_off", None)] and not carousel.enabled
+    # Outside any block (Saturday afternoon) a hand switch holds.
+    clock[0] = at(5, 16)
+    asyncio.run(s.async_update())
+    calls.clear()
+    power[0] = "on"
+    carousel.enabled = True
+    asyncio.run(s.async_update())
+    assert calls == [] and carousel.enabled
+    # The wake light may light it up even then.
+    s2, carousel2, calls2 = make([at(0, 5)], wake=[True], power=["on"])
+    asyncio.run(s2.async_configure(True, [NIGHT]))
+    assert calls2 == []
