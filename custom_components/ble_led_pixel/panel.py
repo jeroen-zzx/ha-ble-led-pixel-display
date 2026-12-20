@@ -107,6 +107,9 @@ def build_overview(hass: HomeAssistant) -> dict[str, Any]:
     from .walkers import ANIMALS, PALETTE, WALKERS_KEY
 
     all_walkers = hass.data.get(WALKERS_KEY, {})
+    from .schedule import SCHEDULES_KEY
+
+    schedules = hass.data.get(SCHEDULES_KEY, {})
     loaded = hass.data.get(DOMAIN, {})
     displays: list[dict[str, Any]] = []
     for entry in hass.config_entries.async_entries(DOMAIN):
@@ -138,6 +141,7 @@ def build_overview(hass: HomeAssistant) -> dict[str, Any]:
             "entities": entities,
             "wake_light": None if wake is None else wake.as_dict(),
             "walkers": None if walkers is None else walkers.as_dict(),
+            "schedule": None if entry.entry_id not in schedules else schedules[entry.entry_id].as_dict(),
             "carousel": None if carousel is None else {
                 "enabled": carousel.enabled,
                 "current": carousel.current_name,

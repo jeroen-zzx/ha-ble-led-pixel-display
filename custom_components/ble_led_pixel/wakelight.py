@@ -320,6 +320,8 @@ class WakeLight:
             if wanted == "off":
                 self.progress = 0.0
                 self._carousel.unpin()
+                if previous != "off":
+                    await self._clear()
                 if self.settings["turn_off"] and previous != "off":
                     await self._service("switch", "turn_off", "power", "switch")
             else:
@@ -332,6 +334,23 @@ class WakeLight:
                 await self._start_effect(wanted)
         finally:
             self._notify()
+
+    async def _clear(self) -> None:
+        """Leave the panel empty, unless the carousel takes over.
+
+        Letting go of the colour does not change the panel by itself: it
+        kept showing it, and the integration kept counting it as the
+        current picture. A walking animal that keeps the picture behind
+        then brought the old colour back on a panel that looked empty.
+        """
+        carousel = self._carousel
+        if getattr(carousel, "enabled", False) and getattr(carousel, "screens", None):
+            return
+        width, height = self._size()
+        black = render_png_base64("instant", width, height, 0.0, (0, 0, 0))
+        await self._service(
+            "ble_led_pixel", "send_image_data", "text_display", "text", {"data": black}
+        )
 
     # --- the effect ----------------------------------------------------------
 

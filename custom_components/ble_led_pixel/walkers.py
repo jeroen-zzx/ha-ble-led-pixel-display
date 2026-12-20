@@ -54,6 +54,9 @@ PALETTE: dict[str, tuple[int, int, int]] = {
     "L": (90, 220, 60),     # light green
     "C": (150, 215, 255),   # light blue
     "R": (220, 0, 0),
+    "M": (200, 60, 110),    # dark pink: snout, hooves
+    "G": (170, 170, 170),   # grey
+    "H": (90, 90, 90),      # dark grey
 }
 
 # Each animal faces right. "frames" alternate while it moves; "lift" raises
@@ -206,8 +209,124 @@ ANIMALS: dict[str, dict[str, Any]] = {
             ],
         ],
     },
+    "pig": {
+        "frames": [
+            [
+                "...........P...",
+                "..........PPP..",
+                "M.PPPPPPPPPPKP.",
+                ".MPPPPPPPPPPPMM",
+                "..PPPPPPPPPPPMM",
+                "..PPPPPPPPPPPP.",
+                "...PPPPPPPPPP..",
+                "...PP.PP.PP.PP.",
+                "...MM.MM.MM.MM.",
+            ],
+            [
+                "...........P...",
+                "..........PPP..",
+                "M.PPPPPPPPPPKP.",
+                ".MPPPPPPPPPPPMM",
+                "..PPPPPPPPPPPMM",
+                "..PPPPPPPPPPPP.",
+                "...PPPPPPPPPP..",
+                "....PPP...PPP..",
+                "....MMM...MMM..",
+            ],
+        ],
+    },
+    "dog": {
+        "frames": [
+            [
+                "...........DBB..",
+                "..........DBBBB.",
+                "..........DBKBBK",
+                "B.........BBBBB.",
+                ".B........BBB...",
+                "..BBBBBBBBBBB...",
+                "..BBBBBBBBBBB...",
+                "..BTTTTTTTTB....",
+                "..BB.BB..BB.BB..",
+                "..BB.BB..BB.BB..",
+                "..DD.DD..DD.DD..",
+            ],
+            [
+                "...........DBB..",
+                "..........DBBBB.",
+                "..........DBKBBK",
+                "..........BBBBB.",
+                "BB........BBB...",
+                "..BBBBBBBBBBB...",
+                "..BBBBBBBBBBB...",
+                "..BTTTTTTTTB....",
+                "...BB.BBBB.BB...",
+                "..BB...BB...BB..",
+                "..DD...DD...DD..",
+            ],
+        ],
+    },
+    "cat": {
+        "frames": [
+            [
+                "G..........G..G.",
+                "G..........GGGG.",
+                "G..........GGKGG",
+                ".G.........GGGGP",
+                ".G..........GGG.",
+                "..GGHGGHGGHGG...",
+                "..GGGGGGGGGGGG..",
+                "..GGGGGGGGGGG...",
+                "..GG.GG..GG.GG..",
+                "..HH.HH..HH.HH..",
+            ],
+            [
+                "...........G..G.",
+                "G..........GGGG.",
+                "G..........GGKGG",
+                "G..........GGGGP",
+                ".G..........GGG.",
+                "..GGHGGHGGHGG...",
+                "..GGGGGGGGGGGG..",
+                "..GGGGGGGGGGG...",
+                "..GG..GGGG..GG..",
+                ".HH...HH.HH...HH",
+            ],
+        ],
+    },
+    "monkey": {
+        "frames": [
+            [
+                "..........BBB.",
+                ".........BTTTB",
+                "........BBTKTT",
+                "........BBTTTT",
+                ".........BTTT.",
+                "...BBBBBBBBB..",
+                "..BBBBBBBBBBB.",
+                "B.BBBBBBBBBBTT",
+                "B..BBBBBBBB...",
+                ".B.BB....BB...",
+                "...BB....BB...",
+                "...TT....TT...",
+            ],
+            [
+                "..........BBB.",
+                ".........BTTTB",
+                "........BBTKTT",
+                "........BBTTTT",
+                "............TT",
+                "...BBBBBBBBBB.",
+                "..BBBBBBBBBBB.",
+                "BBBBBBBBBBBB..",
+                "...BBBBBBBB...",
+                "..BB......BB..",
+                ".TT........TT.",
+                "..............",
+            ],
+        ],
+        "lift": [0, 3],
+    },
 }
-
 DEFAULTS: dict[str, Any] = {
     "enabled": False,
     "days": [0, 1, 2, 3, 4, 5, 6],  # Monday is 0
@@ -215,6 +334,9 @@ DEFAULTS: dict[str, Any] = {
     "end_time": "19:30",
     "min_minutes": 10,
     "max_minutes": 20,
+    # How many walks in each stretch of min_minutes to max_minutes, spread
+    # evenly: 10 in 1 to 2 minutes is one every 6 to 12 seconds.
+    "count": 1,
     "animals": list(ANIMALS),
     # False: the other LEDs go dark while an animal walks; True: it walks
     # over the picture. Either way the picture comes back afterwards.
@@ -222,6 +344,13 @@ DEFAULTS: dict[str, Any] = {
     # Drawings from the drawing card that walk along too.
     "drawings": [],
 }
+
+MAX_COUNT = 60
+# Between two walks at least this long after the first has crossed: the
+# panel needs a moment to take the next GIF over Bluetooth.
+MIN_PAUSE = 1.0
+# Choose another animal or drawing for every walk.
+RANDOM = "random"
 
 # A walk: this many pixels per frame, this long per frame.
 STEP = 2
@@ -340,6 +469,7 @@ def normalize_settings(raw: dict[str, Any]) -> dict[str, Any]:
     low = max(1.0, min(240.0, float(settings["min_minutes"])))
     high = max(1.0, min(240.0, float(settings["max_minutes"])))
     settings["min_minutes"], settings["max_minutes"] = min(low, high), max(low, high)
+    settings["count"] = max(1, min(MAX_COUNT, int(settings["count"])))
     unknown = [a for a in settings["animals"] if a not in ANIMALS]
     if unknown:
         raise ServiceValidationError(
@@ -407,6 +537,12 @@ class Walkers:
         self.last_walk: str | None = None
         self.next_walk: datetime | None = None
         self._task: asyncio.Task | None = None
+        # Set by the schedule (schedule.py) when it decides when animals
+        # walk: returns None while the schedule is off, else whether they
+        # may walk now and how often (min_minutes, max_minutes, count).
+        self.timing: Callable[[], dict[str, Any] | None] | None = None
+        # Until when the last walk is still on the panel.
+        self._busy_until: datetime | None = None
 
     async def async_load(self) -> None:
         stored = await self._store.async_load() or {}
@@ -432,7 +568,8 @@ class Walkers:
     def start(self) -> None:
         """(Re)start waiting for the next walk."""
         self.stop()
-        if not self.settings["enabled"]:
+        scheduled = self.timing is not None and self.timing() is not None
+        if not self.settings["enabled"] and not scheduled:
             self.next_walk = None
             return
         create = getattr(self.hass, "async_create_background_task", None)
@@ -447,12 +584,35 @@ class Walkers:
         if task is not None and not task.done():
             task.cancel()
 
+    def _plan(self) -> dict[str, Any]:
+        """Whether animals may walk now, and how often."""
+        planned = self.timing() if self.timing is not None else None
+        if planned is not None:
+            return planned
+        return {
+            "active": in_window(self.settings, self._now()),
+            "min_minutes": self.settings["min_minutes"],
+            "max_minutes": self.settings["max_minutes"],
+            "count": self.settings["count"],
+        }
+
+    def _gap(self, plan: dict[str, Any]) -> float:
+        """Seconds until the next walk: one stretch shared by `count` walks."""
+        minutes = self._rng.uniform(plan["min_minutes"], plan["max_minutes"])
+        gap = minutes * 60 / max(1, int(plan.get("count") or 1))
+        if not plan["active"]:
+            # Not now: look again soon, so the start of a window is not missed.
+            gap = min(gap, 60.0)
+        if self._busy_until is not None:
+            gap = max(gap, (self._busy_until - self._now()).total_seconds() + MIN_PAUSE)
+        return max(1.0, gap)
+
     async def _run(self) -> None:
         while True:
-            minutes = self._rng.uniform(self.settings["min_minutes"], self.settings["max_minutes"])
-            self.next_walk = self._now() + timedelta(minutes=minutes)
-            await self._sleep(minutes * 60)
-            if not in_window(self.settings, self._now()):
+            seconds = self._gap(self._plan())
+            self.next_walk = self._now() + timedelta(seconds=seconds)
+            await self._sleep(seconds)
+            if not self._plan()["active"]:
                 continue
             try:
                 await self.walk()
@@ -475,6 +635,8 @@ class Walkers:
         if check and not self._may_walk():
             return False
         options = self.choices()
+        if who == RANDOM:
+            who = None
         if who is None:
             if not options:
                 return False
@@ -502,6 +664,9 @@ class Walkers:
         sent = await self._send(gif, base_bytes)
         if sent:
             self.last_walk = who
+            # The panel plays it from now: wait for it before the next one.
+            crossing = (width + 32) / STEP * FRAME_MS / 1000
+            self._busy_until = self._now() + timedelta(seconds=crossing)
         return sent
 
 

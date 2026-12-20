@@ -1972,12 +1972,28 @@ set_walkers:
             - "bee"
             - "duck"
             - "horse"
+            - "pig"
+            - "dog"
+            - "cat"
+            - "monkey"
     drawings:
       name: Drawings
       description: Names of saved drawings that walk along too.
       required: false
       selector:
         object:
+    count:
+      name: How many in each stretch
+      description: >
+        How many walks share each stretch of min to max minutes, spread
+        evenly: 10 with 1 to 2 minutes is one every 6 to 12 seconds. The next
+        one always waits until the last has crossed.
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 60
+          mode: box
     keep_background:
       name: Keep the picture behind
       description: >
@@ -1987,11 +2003,41 @@ set_walkers:
       selector:
         boolean:
 
+set_schedule:
+  name: Set the week schedule
+  description: >
+    When the display stays dark (do not disturb), when the carousel runs,
+    when animals walk and how often, and how bright it is. Outside carousel
+    and animals blocks the panel is switched off. The wake light goes first.
+    Nothing may overlap a do-not-disturb block; blocks of one layer may not
+    overlap each other.
+  target:
+    entity:
+      integration: ble_led_pixel
+      domain: text
+  fields:
+    enabled:
+      name: Schedule on
+      required: false
+      selector:
+        boolean:
+    blocks:
+      name: Blocks
+      description: >
+        A list of blocks: layer (dnd, carousel, animals, brightness), days
+        (Monday 0 to Sunday 6), start and end ("19:00", "06:00": past
+        midnight). Animals blocks: min_minutes, max_minutes, count.
+        Brightness blocks: value (1-100).
+      required: false
+      example: '[{"layer": "dnd", "days": [0,1,2,3,4,5,6], "start": "19:00", "end": "06:00"}]'
+      selector:
+        object:
+
 show_walker:
   name: Let an animal walk across
   description: >
     One walk right now, over what the panel shows. Without animal or drawing,
-    a random one from the chosen ones.
+    a random one from the chosen ones (also with animal: random).
   target:
     entity:
       integration: ble_led_pixel
@@ -2003,11 +2049,16 @@ show_walker:
       selector:
         select:
           options:
+            - "random"
             - "rabbit"
             - "frog"
             - "bee"
             - "duck"
             - "horse"
+            - "pig"
+            - "dog"
+            - "cat"
+            - "monkey"
     drawing:
       name: Drawing
       description: The name of a saved drawing.

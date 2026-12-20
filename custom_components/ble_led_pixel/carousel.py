@@ -711,6 +711,14 @@ class CarouselActions:
 
         await get_wake_light(self.hass, self._carousel_entry_id).async_configure(mode, **settings)
 
+    async def async_set_schedule(
+        self, enabled: bool | None = None, blocks: list[dict[str, Any]] | None = None,
+    ) -> None:
+        """Change the week schedule (service: set_schedule)."""
+        from .schedule import get_schedule
+
+        await get_schedule(self.hass, self._carousel_entry_id).async_configure(enabled, blocks)
+
     async def async_set_walkers(self, **settings: Any) -> None:
         """Change when animals walk across the panel (service: set_walkers)."""
         from .walkers import get_walkers

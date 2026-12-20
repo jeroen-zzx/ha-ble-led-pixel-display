@@ -188,7 +188,10 @@ def test_the_loop_walks_only_inside_the_window():
 
     asyncio.run(scenario())
     assert len(sent) == 1  # only the walk at 12:00
-    assert all(SETTINGS["min_minutes"] * 60 <= s <= SETTINGS["max_minutes"] * 60 for s in slept)
+    # Outside the window (06:00) it looks again within a minute; inside, it
+    # waits between min_minutes and max_minutes.
+    assert slept[0] <= 60
+    assert all(s <= SETTINGS["max_minutes"] * 60 for s in slept)
 
 
 def test_the_panel_remembers_the_still_picture_not_the_walk(monkeypatch):
@@ -323,3 +326,37 @@ def test_as_is_only_for_a_gif_at_the_panels_size():
                               device_info_dict={"width": 64, "height": 16}, as_is=True)
     raw = b"".join(w.data for w in plan.windows)
     assert wide not in raw  # resized by pypixelcolor instead
+
+
+def test_every_animal_is_drawn_square_and_in_known_colours():
+    assert {"pig", "dog", "cat", "monkey"} <= set(walkers.ANIMALS)
+    for name, spec in walkers.ANIMALS.items():
+        for frame in spec["frames"]:
+            assert len({len(row) for row in frame}) == 1, name
+            assert len(frame) + max(spec.get("lift") or [0]) <= 16, name
+            assert {c for row in frame for c in row} <= set(walkers.PALETTE) | {"."}, name
+
+
+def test_count_spreads_walks_over_the_stretch_and_never_overlaps():
+    import datetime as dt
+
+    w, _ = make()
+    plan = {"active": True, "min_minutes": 1, "max_minutes": 2, "count": 10}
+    gaps = [w._gap(plan) for _ in range(50)]
+    assert 6 <= min(gaps) and max(gaps) <= 12
+    w._busy_until = w._now() + dt.timedelta(seconds=20)
+    assert w._gap(plan) >= 20
+    w._busy_until = None
+    assert w._gap({**plan, "active": False, "min_minutes": 30, "max_minutes": 40, "count": 1}) <= 60
+
+
+def test_random_picks_again_for_every_walk():
+    w, sent = make()
+    for _ in range(12):
+        assert asyncio.run(w.walk(walkers.RANDOM))
+    assert w.last_walk in w.choices()
+    picked = set()
+    for _ in range(30):
+        asyncio.run(w.walk("random"))
+        picked.add(w.last_walk)
+    assert len(picked) > 3

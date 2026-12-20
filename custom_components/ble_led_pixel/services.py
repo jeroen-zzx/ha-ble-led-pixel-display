@@ -623,8 +623,21 @@ def async_setup_services(hass: HomeAssistant) -> None:
             vol.Optional("animals"): [vol.In(list(ANIMALS))],
             vol.Optional("drawings"): [cv.string],
             vol.Optional("keep_background"): cv.boolean,
+            vol.Optional("count"): vol.All(vol.Coerce(int), vol.Range(min=1, max=60)),
         },
         func="async_set_walkers",
+    )
+
+    service.async_register_platform_entity_service(
+        hass,
+        DOMAIN,
+        "set_schedule",
+        entity_domain=Platform.TEXT,
+        schema={
+            vol.Optional("enabled"): cv.boolean,
+            vol.Optional("blocks"): [dict],
+        },
+        func="async_set_schedule",
     )
 
     service.async_register_platform_entity_service(
@@ -633,7 +646,7 @@ def async_setup_services(hass: HomeAssistant) -> None:
         "show_walker",
         entity_domain=Platform.TEXT,
         schema={
-            vol.Optional("animal"): vol.In(list(ANIMALS)),
+            vol.Optional("animal"): vol.In(["random", *ANIMALS]),
             vol.Optional("drawing"): cv.string,
         },
         func="async_show_walker",

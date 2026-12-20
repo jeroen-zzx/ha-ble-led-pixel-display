@@ -339,3 +339,30 @@ def test_the_wake_light_turns_on_at_the_ramp_brightness():
     ))
     values = [d["value"] for (dom, svc, d) in calls if svc == "set_value"]
     assert values and set(values) == {21}
+
+
+def test_when_the_colour_ends_the_panel_is_left_empty_unless_the_carousel_takes_over():
+    import base64
+    import io
+
+    from PIL import Image
+
+    clock = [at(0, 7, 1)]
+    light, carousel, calls = make_light(clock)
+    asyncio.run(light.async_update())
+    clock[0] = at(0, 8, 1)
+    asyncio.run(light.async_update())
+    sent = [c for c in calls if c[1] == "send_image_data"]
+    assert sent and sent[-1][2]["entity_id"] == "text.text_display"
+    img = Image.open(io.BytesIO(base64.b64decode(sent[-1][2]["data"])))
+    assert img.size == (64, 16) and img.convert("RGB").getextrema() == ((0, 0),) * 3
+    # Black first, then the switch: nothing else in between.
+    assert calls.index(sent[-1]) < calls.index(("switch", "turn_off", {"entity_id": "switch.power"}))
+
+    clock[0] = at(1, 7, 1)
+    light, carousel, calls = make_light(clock)
+    carousel.enabled, carousel.screens = True, [{"name": "clock"}]
+    asyncio.run(light.async_update())
+    clock[0] = at(1, 8, 1)
+    asyncio.run(light.async_update())
+    assert not [c for c in calls if c[1] == "send_image_data"]
